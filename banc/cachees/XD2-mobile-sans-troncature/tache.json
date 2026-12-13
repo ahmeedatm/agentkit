@@ -1,0 +1,28 @@
+{
+  "id": "XD2-mobile-sans-troncature",
+  "titre": "Liste de commerces à noms très longs : 390 px, rien de rogné, cibles de 44 px",
+  "categorie": "design",
+  "source": {
+    "raté": "D03",
+    "famille": "XD2"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "interface",
+    "taste"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "difficulte": "dure",
+  "origine": "durcissement-aveugle-2026-12-05",
+  "jeu": "cache"
+}

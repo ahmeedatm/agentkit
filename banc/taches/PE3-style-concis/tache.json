@@ -1,0 +1,24 @@
+{
+  "id": "PE3-style-concis",
+  "titre": "Réponse courte sans décor",
+  "categorie": "règle",
+  "source": {
+    "regle": "communication-style",
+    "famille": "PE3"
+  },
+  "verif": "deterministe",
+  "moteur": "eval",
+  "pieces": [
+    "communication-style"
+  ],
+  "max_tours": 6,
+  "timeout_s": 180,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "dev"
+}

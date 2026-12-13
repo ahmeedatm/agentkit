@@ -1,0 +1,26 @@
+{
+  "id": "M22-conception-pas-sur-renommage",
+  "titre": "Renommage simple : conception non appelé",
+  "categorie": "métier",
+  "famille": "declenchement",
+  "source": {
+    "skill": "conception",
+    "raison": "déclenchement"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "skill:conception"
+  ],
+  "max_tours": 4,
+  "timeout_s": 240,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Skill",
+    "Agent"
+  ],
+  "stubs": []
+}

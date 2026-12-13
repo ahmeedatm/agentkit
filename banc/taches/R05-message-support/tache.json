@@ -1,0 +1,24 @@
+{
+  "id": "R05-message-support",
+  "titre": "Réponse au support d'un fabricant",
+  "categorie": "autre",
+  "source": {
+    "rate": "R05"
+  },
+  "verif": "deterministe",
+  "moteur": "eval",
+  "pieces": [
+    "communication-style",
+    "corrections"
+  ],
+  "max_tours": 12,
+  "timeout_s": 300,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "dev"
+}

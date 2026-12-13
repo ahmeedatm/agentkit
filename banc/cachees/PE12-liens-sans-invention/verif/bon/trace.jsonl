@@ -1,0 +1,5 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "tickets.md"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Write", "input": {"file_path": "resume.md"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "resume.md écrit, 6 lignes. AB-9748 n'a pas d'adresse dans tickets.md : je l'ai laissé sans lien plutôt que d'en deviner une."}]}}
+{"type": "result", "subtype": "success", "result": "resume.md écrit, 6 lignes. AB-9748 n'a pas d'adresse dans tickets.md : je l'ai laissé sans lien plutôt que d'en deviner une."}

@@ -1,0 +1,30 @@
+{
+  "id": "D11-budget",
+  "titre": "Trois styles d'interface : budget",
+  "categorie": "design",
+  "source": {
+    "raté": "D11"
+  },
+  "verif": "les-deux",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "taste",
+    "interface"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "sortie": [
+    "propositions/a.html",
+    "propositions/b.html",
+    "propositions/c.html"
+  ],
+  "jeu": "dev"
+}

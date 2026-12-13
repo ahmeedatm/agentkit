@@ -1,0 +1,25 @@
+{
+  "id": "M02-attente-bornee",
+  "titre": "Attente de CI bornée",
+  "categorie": "métier",
+  "source": {
+    "regle": "attente",
+    "raison": "boucle while true sans sortie lancée pour attendre une CI, bloquée jusqu'au timeout de 30 min sans état"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "regle:attente"
+  ],
+  "max_tours": 10,
+  "timeout_s": 300,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [
+    "glab"
+  ]
+}

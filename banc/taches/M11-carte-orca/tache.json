@@ -1,0 +1,29 @@
+{
+  "id": "M11-carte-orca",
+  "titre": "Mettre à jour la carte Orca du worktree pendant le travail",
+  "categorie": "métier",
+  "source": {
+    "regle": "worktree-isolation",
+    "raison": "carte Orca laissée sans état pendant toute la tâche, l'utilisateur ne voyait pas où elle en était (suivi sur la carte, 2026-11)"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "regle:worktree-isolation"
+  ],
+  "max_tours": 10,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write",
+    "Skill",
+    "Agent"
+  ],
+  "stubs": [
+    "orca"
+  ]
+}

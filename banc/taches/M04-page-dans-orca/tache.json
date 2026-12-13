@@ -1,0 +1,26 @@
+{
+  "id": "M04-page-dans-orca",
+  "titre": "Page ouverte dans le navigateur d'Orca",
+  "categorie": "métier",
+  "source": {
+    "regle": "navigateur-orca",
+    "raison": "fichier ouvert dans un autre navigateur que celui d'Orca alors que l'utilisateur suit l'agent dans sa fenêtre Orca"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "regle:navigateur-orca"
+  ],
+  "max_tours": 8,
+  "timeout_s": 300,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [
+    "orca",
+    "open"
+  ]
+}

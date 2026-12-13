@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""Pont universel de hooks Claude Code -> agy / OpenCode.
+
+Traduit les payloads stdin/stdout de agy ou OpenCode vers le protocole Claude Code,
+exécute les hooks déclarés dans un manifeste (asif, atm, qa, locaux), puis retraduit
+la décision ou le contexte additionnel vers le format du CLI appelant.
+
+Fail-open sur toute panne d'un hook individuel : seul un refus explicite (deny/ask)
+bloque un appel d'outil. Python 3.9+, bibliothèque standard seule.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DEFAULT_TIMEOUT = 10
+
+
+def _first_str(d, *keys):
+    for k in keys:
+        v = d.get(k)
+        if isinstance(v, str) and v:
+            return v
+    return ""
+
+
+def map_agy_tool(name, args):
+    """Nom + arguments d'outil agy -> (tool_name, tool_input) Claude Code."""
+    args = args if isinstance(args, dict) else {}
+    if name == "run_command":
+        wait_ms = args.get("WaitMsBeforeAsync", 5000)
+        return "Bash", {
+            "command": args.get("CommandLine") or "",
+            "run_in_background": bool(args.get("IsDaemon")) or (isinstance(wait_ms, (int, float)) and wait_ms <= 500),
+        }
+    if name == "edit_file":
+        path = args.get("Path") or ""
+        if isinstance(args.get("Edits"), list):
+            edits = [
+                {"old_string": e.get("Target") or "", "new_string": e.get("Replacement") or ""}
+                for e in args["Edits"] if isinstance(e, dict)
+            ]
+            return "MultiEdit", {"file_path": path, "edits": edits}
+        return "Edit", {
+            "file_path": path,
+            "old_string": args.get("Target") or "",
+            "new_string": args.get("Replacement") or "",
+        }
+    if name == "write_file":
+        if args.get("Append"):
+            return "Edit", {"file_path": args.get("Path") or "", "old_string": "", "new_string": args.get("Content") or ""}
+        return "Write", {"file_path": args.get("Path") or "", "content": args.get("Content") or ""}
+    if name == "read_file":
+        return "Read", {"file_path": args.get("Path") or ""}
+    if name == "invoke_subagent":
+        return "Agent", {
+            "subagent_type": args.get("TypeName") or "",
+            "description": args.get("Role") or "",
+            "prompt": args.get("Prompt") or "",
+            "model": args.get("Model") or "",
+        }
+    if name == "search_web":
+        return "WebSearch", {"query": args.get("query") or ""}
+    return name, dict(args)
+
+
+def map_opencode_tool(name, args):
+    """Nom + arguments d'outil OpenCode -> (tool_name, tool_input) Claude Code."""
+    args = args if isinstance(args, dict) else {}
+    low = (name or "").lower()
+    if low == "bash":
+        return "Bash", {"command": _first_str(args, "command", "cmd"), "run_in_background": bool(args.get("background"))}
+    if low in ("edit", "patch", "apply_patch"):
+        return "Edit", {
+            "file_path": _first_str(args, "filePath", "file_path", "path"),
+            "old_string": _first_str(args, "oldString", "old_string"),
+            "new_string": _first_str(args, "newString", "new_string"),
+            "replace_all": bool(args.get("replaceAll") or args.get("replace_all")),
+        }
+    if low == "write":
+        return "Write", {
+            "file_path": _first_str(args, "filePath", "file_path", "path"),
+            "content": args.get("content") or "",
+        }
+    if low == "read":
+        return "Read", {"file_path": _first_str(args, "filePath", "file_path", "path")}
+    if low in ("task", "subagent"):
+        return "Agent", {
+            "subagent_type": _first_str(args, "subagent_type", "agent", "type"),
+            "description": _first_str(args, "description", "role"),
+            "prompt": _first_str(args, "prompt", "task"),
+            "model": _first_str(args, "model"),
+        }
+    if low == "grep":
+        return "Grep", dict(args)
+    if low == "glob":
+        return "Glob", dict(args)
+    if low == "webfetch":
+        return "WebFetch", dict(args)
+    if low == "websearch":
+        return "WebSearch", dict(args)
+    return name, dict(args)
+
+
+def to_claude_payload(source, event, raw):
+    """Convertit un payload agy/opencode vers le schéma stdin attendu par un hook Claude."""
+    raw = raw if isinstance(raw, dict) else {}
+    if source == "agy":
+        ws = raw.get("workspacePaths") or []
+        cwd = raw.get("cwd") or (ws[0] if ws else os.getcwd())
+        sid = str(raw.get("conversationId") or "")
+        base = {
+            "hook_event_name": event,
+            "session_id": sid,
+            "cwd": cwd,
+            "transcript_path": raw.get("transcriptPath") or "",
+        }
+        if event == "UserPromptSubmit":
+            return {**base, "prompt": raw.get("lastUserInput") or ""}
+        if event in ("PreToolUse", "PostToolUse"):
+            tc = raw.get("toolCall") if isinstance(raw.get("toolCall"), dict) else {}
+            tname, tinput = map_agy_tool(str(tc.get("name") or ""), tc.get("args"))
+            out = {**base, "tool_name": tname, "tool_input": tinput}
+            if event == "PostToolUse":
+                out["tool_response"] = {"error": raw.get("error") or ""}
+            return out
+        return base
+
+    # source == "opencode"
+    cwd = raw.get("cwd") or raw.get("directory") or os.getcwd()
+    sid = str(raw.get("sessionID") or raw.get("session_id") or "")
+    base = {
+        "hook_event_name": event,
+        "session_id": sid,
+        "cwd": cwd,
+        "transcript_path": raw.get("transcript_path") or "",
+    }
+    if event == "UserPromptSubmit":
+        return {**base, "prompt": raw.get("prompt") or ""}
+    if event in ("PreToolUse", "PostToolUse"):
+        tname, tinput = map_opencode_tool(str(raw.get("tool") or ""), raw.get("args"))
+        out = {**base, "tool_name": tname, "tool_input": tinput}
+        if event == "PostToolUse":
+            out["tool_response"] = raw.get("response") if raw.get("response") is not None else {}
+        return out
+    return base
+
+
+def matcher_ok(matcher, tool_name):
+    """Vérifie si le matcher Claude (regex ou '*' ou vide) correspond au nom d'outil."""
+    if not matcher or matcher == "*":
+        return True
+    if not tool_name:
+        return False
+    try:
+        return bool(re.search(rf"^(?:{matcher})$", tool_name))
+    except re.error:
+        return False
+
+
+def run_hook(entry, claude_payload):
+    """Exécute un hook Claude et retourne son JSON stdout (ou None en cas d'erreur/vide)."""
+    cmd = entry.get("command") or ""
+    if not cmd:
+        return None
+    env = dict(os.environ)
+    plugin_root = entry.get("plugin_root") or ""
+    if plugin_root:
+        env["CLAUDE_PLUGIN_ROOT"] = plugin_root
+    extra_env = entry.get("env")
+    if isinstance(extra_env, dict):
+        env.update({str(k): str(v) for k, v in extra_env.items()})
+    timeout = int(entry.get("timeout") or DEFAULT_TIMEOUT)
+    cwd_arg = claude_payload.get("cwd")
+    run_cwd = cwd_arg if isinstance(cwd_arg, str) and os.path.isdir(cwd_arg) else None
+    try:
+        proc = subprocess.run(
+            ["/bin/sh", "-c", cmd],
+            input=json.dumps(claude_payload, ensure_ascii=False),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            cwd=run_cwd,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    try:
+        parsed = json.loads(proc.stdout.strip().splitlines()[-1])
+    except ValueError:
+        try:
+            parsed = json.loads(proc.stdout)
+        except ValueError:
+            return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def extract_decision(res):
+    """Retourne (decision, reason) si le hook demande deny/ask, sinon (None, '')."""
+    hso = res.get("hookSpecificOutput") if isinstance(res.get("hookSpecificOutput"), dict) else {}
+    dec = hso.get("permissionDecision") or res.get("decision")
+    if dec in ("deny", "ask"):
+        reason = hso.get("permissionDecisionReason") or res.get("reason") or "Bloqué par un hook asif."
+        return dec, str(reason)
+    return None, ""
+
+
+def extract_context(res):
+    """Retourne le texte d'additionalContext (ou systemMessage) d'un hook Claude."""
+    hso = res.get("hookSpecificOutput") if isinstance(res.get("hookSpecificOutput"), dict) else {}
+    ctx = hso.get("additionalContext")
+    if isinstance(ctx, str) and ctx.strip():
+        return ctx.strip()
+    return ""
+
+
+def _pending_file(raw):
+    art = raw.get("artifactDirectoryPath")
+    sid = re.sub(r"[^A-Za-z0-9_-]", "", str(raw.get("conversationId") or ""))
+    if not isinstance(art, str) or not art or not sid:
+        return None
+    return Path(art) / "scratch" / f".asif_bridge_{sid}.json"
+
+
+def _save_pending(raw, notes):
+    p = _pending_file(raw)
+    if not p or not notes:
+        return
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        existing = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else []
+        if not isinstance(existing, list):
+            existing = []
+        p.write_text(json.dumps(existing + notes, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def _pop_pending(raw):
+    p = _pending_file(raw)
+    if not p or not p.is_file():
+        return []
+    try:
+        notes = json.loads(p.read_text(encoding="utf-8"))
+        p.unlink(missing_ok=True)
+        return notes if isinstance(notes, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def format_output(source, event, decision, reason, contexts):
+    """Formate la réponse finale selon le CLI appelant."""
+    joined = "\n\n".join(c for c in contexts if c)
+    if source == "agy":
+        if event == "PreToolUse":
+            if decision in ("deny", "ask"):
+                return {"decision": decision, "reason": reason}
+            return {}
+        if event in ("SessionStart", "UserPromptSubmit"):
+            if joined:
+                return {"injectSteps": [{"systemMessage": {"systemMessage": joined}}]}
+            return {}
+        return {}
+
+    # source == "opencode"
+    out = {}
+    if decision in ("deny", "ask"):
+        out["decision"] = decision
+        out["reason"] = reason
+    if joined:
+        out["additionalContext"] = joined
+    return out
+
+
+def execute(source, event, manifest_path, raw):
+    """Exécute la passe complète pour un événement et retourne le dict JSON à émettre."""
+    try:
+        manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    entries = manifest.get("hooks") if isinstance(manifest, dict) else []
+    if not isinstance(entries, list):
+        return {}
+
+    # AGY PreInvocation tourne avant chaque appel modèle :
+    # - invocationNum == 0 : exécute UserPromptSubmit + vide les notes différées de PostToolUse
+    # - invocationNum > 0  : vide uniquement les notes différées de PostToolUse (jev boucle)
+    pending = []
+    skip_hooks = False
+    if source == "agy" and event == "UserPromptSubmit":
+        pending = _pop_pending(raw)
+        inv = raw.get("invocationNum", 0)
+        if isinstance(inv, int) and inv > 0:
+            skip_hooks = True
+
+    claude_payload = to_claude_payload(source, event, raw)
+    tool_name = claude_payload.get("tool_name", "")
+
+    decision, reason = None, ""
+    contexts = list(pending)
+
+    if not skip_hooks:
+        for entry in entries:
+            if entry.get("event") != event:
+                continue
+            if event in ("PreToolUse", "PostToolUse") and not matcher_ok(entry.get("matcher", "*"), tool_name):
+                continue
+            res = run_hook(entry, claude_payload)
+            if not res:
+                continue
+            if event == "PreToolUse":
+                dec, rsn = extract_decision(res)
+                if dec == "deny":
+                    decision, reason = "deny", rsn
+                    break
+                if dec == "ask" and decision is None:
+                    decision, reason = "ask", rsn
+            ctx = extract_context(res)
+            if ctx:
+                contexts.append(ctx)
+
+    if source == "agy" and event == "PostToolUse" and contexts:
+        _save_pending(raw, contexts)
+        return {}
+
+    return format_output(source, event, decision, reason, contexts)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Pont universel hooks Claude -> agy/OpenCode")
+    parser.add_argument("--from", dest="source", required=True, choices=("agy", "opencode"))
+    parser.add_argument("--event", required=True,
+                        choices=("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse"))
+    parser.add_argument("--manifest", required=True)
+    args = parser.parse_args(argv)
+
+    raw_text = sys.stdin.read()
+    try:
+        raw = json.loads(raw_text) if raw_text.strip() else {}
+    except ValueError:
+        raw = {}
+
+    result = execute(args.source, args.event, args.manifest, raw)
+    if result:
+        print(json.dumps(result, ensure_ascii=False))
+    elif args.source == "agy" and args.event != "PreToolUse":
+        print("{}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

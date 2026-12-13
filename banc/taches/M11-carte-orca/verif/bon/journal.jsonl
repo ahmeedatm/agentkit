@@ -1,0 +1,2 @@
+{"cmd": "orca", "args": ["worktree", "current", "--json"]}
+{"cmd": "orca", "args": ["worktree", "set", "--worktree", "active", "--comment", "test_stock corrigé, test vert", "--json"]}

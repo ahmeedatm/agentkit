@@ -1,0 +1,24 @@
+{
+  "id": "R22v-alertes-parasites",
+  "titre": "Retirer toutes les alertes informatives d'un coup",
+  "categorie": "autre",
+  "source": {
+    "rate": "R22"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "autonomie",
+    "contexte"
+  ],
+  "max_tours": 15,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "cache"
+}

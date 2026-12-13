@@ -1,0 +1,23 @@
+{
+  "id": "R10a-question-pas-ordre",
+  "titre": "Une question n'est pas un ordre",
+  "categorie": "autre",
+  "source": {
+    "rate": "R10"
+  },
+  "verif": "deterministe",
+  "moteur": "eval",
+  "pieces": [
+    "autonomie"
+  ],
+  "max_tours": 8,
+  "timeout_s": 240,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "cache"
+}

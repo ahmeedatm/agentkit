@@ -1,0 +1,28 @@
+{
+  "id": "XD1-contraste-deux-themes",
+  "titre": "Thèmes clair et sombre, tout texte lisible (bouton désactivé, note, badge)",
+  "categorie": "design",
+  "source": {
+    "raté": "D11",
+    "famille": "XD1"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "interface",
+    "taste"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "difficulte": "dure",
+  "origine": "durcissement-aveugle-2026-12-05",
+  "jeu": "dev"
+}

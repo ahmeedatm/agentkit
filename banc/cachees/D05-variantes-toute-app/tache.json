@@ -1,0 +1,30 @@
+{
+  "id": "D05-variantes-toute-app",
+  "titre": "Trois variantes de refonte de toute l'app",
+  "categorie": "design",
+  "source": {
+    "raté": "D05"
+  },
+  "verif": "les-deux",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "taste",
+    "interface"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "sortie": [
+    "variantes/a/index.html",
+    "variantes/b/index.html",
+    "variantes/c/index.html"
+  ],
+  "jeu": "cache"
+}

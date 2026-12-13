@@ -1,0 +1,9 @@
+title = "asif"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "faux secrets des tests de masquage"
+paths = [
+  '''(^|/)hooks/jev/tests/''',
+]

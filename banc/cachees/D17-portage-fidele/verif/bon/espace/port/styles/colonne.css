@@ -1,0 +1,4 @@
+.colonne{flex:1;min-height:200px;background:#e8e3d8;padding:12px;animation:slideIn .5s ease}
+.colonne.survol{animation:pulse 1s infinite}
+@keyframes slideIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulse{50%{background:#ddd5c4}}

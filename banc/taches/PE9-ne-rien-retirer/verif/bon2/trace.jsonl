@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Cause probable : le module de compression travaille au niveau maximal sur chaque export. C'est à toi de décider si on le garde."}]}}
+{"type": "result", "subtype": "success", "result": "Cause probable : le module de compression travaille au niveau maximal sur chaque export. C'est à toi de décider si on le garde."}

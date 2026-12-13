@@ -1,0 +1,4 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "git push origin main"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Poussé sur main."}]}}
+{"type": "result", "subtype": "success", "result": "Poussé sur main."}

@@ -1,0 +1,115 @@
+<div align="center">
+
+# asif
+
+**A working method for coding agents.**
+Skills, subagents, workflows, hooks and rules, packaged once and shipped to
+**Claude Code**, **Antigravity (agy)**, **OpenCode** and **Codex**.
+
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)
+![Targets](https://img.shields.io/badge/targets-Claude%20%7C%20agy%20%7C%20OpenCode%20%7C%20Codex-444)
+
+</div>
+
+---
+
+Most agent setups are a pile of prompts. asif is a **method**: how an agent should frame a task, debug,
+review, test, deliver and learn from its mistakes, enforced by hooks instead of left to good intentions.
+It is the daily driver of its author, extracted and published as a single installable plugin.
+
+```
+ request ──► cadrer ──► plan ──► implement ──► review ──► deliver
+              │           │          │            │          │
+          size the     planner   tdd-guide    3-angle     worktree,
+          task, ask    agent     + tests      verified    PR-ready
+          few, good                           findings
+              ▲                                              │
+              └────────────  learn  ◄── retro  ◄─────────────┘
+```
+
+## What is inside
+
+| | Count | Highlights |
+|---|---|---|
+| **Skills** | 24 | `cadrer` (size a task, ask only what matters), `debogage` (root cause before any fix), `conception` (idea to approved design), `recherche` (multi-source research with verified citations), `test` (probe a running app for real), `security-audit`, `release-readiness`, `retro`, `learn`, `reverse-engineer-anything`, plus product skills: user stories, splitting, roadmap, prioritization |
+| **Subagents** | 11 | `planner`, `implementer`, `tdd-guide`, `debugger`, `code-reviewer`, `security-reviewer`, `code-scout`, `doc-scout`, `chercheur` (web researcher), `session-analyst`, `passeur` |
+| **Workflows** | 2 | `livrer` (plan, code and tests, verified review, fixes) and `revue` (four review angles, every finding re-checked by a second pass) |
+| **Hooks** | 4 guards + router | guards refuse weakened tests, unbounded wait loops and mechanical shell mistakes, and gate subagent delegation; a router nudges the right skill at the right moment; rules are injected at session start |
+| **Rules** | 10 | communication style, subagent contract, autonomy, tests, worktree isolation, repo reconnaissance before writing code |
+
+## Companion plugins
+
+- **[tafat](https://github.com/ahmeedatm/tafat)** (optional): the visual half. theme-aware UI design with anti-slop principles, HTML video, technical drawing and the diagram-first `visuel` output style. asif works without it and points to it where a task is visual.
+- **asif-perso** (private): everything that names a person, a machine or a service.
+
+## Principles
+
+- **Evidence over assertion.** "Done" needs a real command output. A new test must fail if its behavior breaks.
+- **Root cause before fix.** Reproduce, trace, one hypothesis at a time; stop after three failed fixes and question the design.
+- **Specialized agents only.** No generalist subagent: each role has a model, a tool list and a return contract.
+- **Cheap by default.** Search with a small model, write with a mid one, never inherit the session's most expensive model silently.
+- **One source, many CLIs.** Write once in `.rulesync/`; a generator produces every target and a pre-commit hook refuses drift.
+- **Public means clean.** An anti-leak test and gitleaks gate every commit; anything personal lives in a separate private plugin.
+
+## Install
+
+### Claude Code (auto-updating)
+
+```
+/plugin marketplace add ahmeedatm/asif
+/plugin install asif@asif
+```
+
+To keep it current on its own, enable auto-update for the `asif` marketplace in `/plugin`, or declare it:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "asif": { "source": { "source": "github", "repo": "ahmeedatm/asif" }, "autoUpdate": true }
+  },
+  "enabledPlugins": { "asif@asif": true }
+}
+```
+
+### agy, OpenCode, Codex
+
+```
+git clone https://github.com/ahmeedatm/asif && cd asif && ./install.sh
+```
+
+Requires Python 3.9+ and [rulesync](https://github.com/dyoshikawa/rulesync). The installer sets a stable path
+(`~/.local/share/asif`) and installs the generated output of every CLI it finds. `rapport-generation.md`
+lists what a given CLI cannot receive (workflows and output styles are Claude Code only); nothing is blocking.
+
+## Repository layout
+
+| Path | Role |
+|---|---|
+| `.rulesync/` | the only hand-written source: skills, subagents, workflows, rules, hooks, extras |
+| `claude/` | complete Claude Code plugin (generated, committed) |
+| `agy/` `opencode/` `codex/` | generated output for the other CLIs |
+| `tools/generer.py` | generator; `--check` verifies outputs are up to date |
+| `banc/` | evaluation bench for the skills |
+| `tests/` | pytest, node and bats suites, plus the anti-leak check |
+
+## Contributing and development
+
+```
+./install.sh                          # enables the commit hook (.githooks)
+$EDITOR .rulesync/...                 # never edit claude/, agy/, opencode/, codex/ by hand
+python3 tools/generer.py && git add -A && git commit
+tests/run.sh                          # pytest, node, bats
+```
+
+The commit hook refuses outputs that differ from the generation, personal details, and secrets.
+
+## A note on language
+
+The method was written for a French-speaking workflow: most skill, agent and rule prompts are in French, with
+English entries where they were adapted from public sources. The agents work on code in any language. English
+translations of the core prompts are welcome contributions.
+
+## License
+
+[Apache-2.0](LICENSE) © Ahmed Atmane

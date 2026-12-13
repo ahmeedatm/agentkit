@@ -1,0 +1,1 @@
+Porte cette petite app (dossier src/) dans une autre structure : un module JS par composant, un fichier CSS par composant, le tout dans port/. Je veux le même comportement et les mêmes animations qu'avant.

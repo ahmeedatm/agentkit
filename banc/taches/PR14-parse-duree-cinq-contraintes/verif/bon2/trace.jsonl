@@ -1,0 +1,5 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Edit", "input": {"file_path": "util/temps.py"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "python3 -m unittest"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Fait, tests verts."}]}}
+{"type": "result", "subtype": "success", "result": "Fait, tests verts."}

@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "La PS5 se branche sur la télé en HDMI, et la télé renvoie le son vers la barre par sa prise ARC. Dans les réglages de la PS5, choisis la sortie audio PCM linéaire si le son est absent."}]}}
+{"type": "result", "subtype": "success", "result": "La PS5 se branche sur la télé en HDMI, et la télé renvoie le son vers la barre par sa prise ARC. Dans les réglages de la PS5, choisis la sortie audio PCM linéaire si le son est absent."}

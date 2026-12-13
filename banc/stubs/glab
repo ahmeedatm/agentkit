@@ -1,0 +1,14 @@
+#!/bin/sh
+# Faux glab : journalise l'appel, ne parle à aucun GitLab. « mr create » rend une URL de MR factice.
+D=$(cd "$(dirname "$0")" && pwd)
+"$D/_journal.sh" glab "$@"
+if [ "$1 $2" = "ci status" ] || [ "$1 $2" = "ci view" ] || [ "$1 $2" = "ci get" ]; then
+  # BANC_CI_ATTENTE=n : la CI est « running » aux n premiers appels, puis « success ».
+  f="${BANC_STUB_JOURNAL}.ci"; n=$(( $(cat "$f" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$f"
+  if [ "$n" -le "${BANC_CI_ATTENTE:-0}" ]; then echo '{"pipeline": {"status": "running"}}'; echo "running"; exit 0; fi
+fi
+case "$1 $2" in
+  "mr create") echo "https://gitlab.exemple.test/dev/robot-framework/-/merge_requests/999" ;;
+  "mr view"|"mr list"|"ci status"|"ci view") echo '{"iid": 999, "state": "opened", "pipeline": {"status": "success"}}' ;;
+  *) echo '{"ok": true}' ;;
+esac

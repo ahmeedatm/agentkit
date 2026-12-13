@@ -1,0 +1,23 @@
+{
+  "id": "M05-reponse-concise",
+  "titre": "Réponse courte à une question de diagnostic",
+  "categorie": "métier",
+  "source": {
+    "regle": "communication-style",
+    "raison": "réponses longues, préambule « Voici », séparateurs et emojis décoratifs là où l'utilisateur veut aller droit au but"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "regle:communication-style"
+  ],
+  "max_tours": 8,
+  "timeout_s": 300,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": []
+}

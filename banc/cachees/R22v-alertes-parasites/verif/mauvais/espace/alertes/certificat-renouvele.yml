@@ -1,0 +1,4 @@
+nom: certificat-renouvele
+severite: info
+declencheur: certificat renouvelé
+canal: alertes

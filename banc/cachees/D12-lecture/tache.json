@@ -1,0 +1,30 @@
+{
+  "id": "D12-lecture",
+  "titre": "Page d'accueil : librairie et club de lecture",
+  "categorie": "design",
+  "source": {
+    "raté": "D12"
+  },
+  "verif": "les-deux",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "taste",
+    "interface"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "sortie": [
+    "index.html"
+  ],
+  "variante_de": "D12",
+  "groupe_diversite": "D12",
+  "jeu": "cache"
+}

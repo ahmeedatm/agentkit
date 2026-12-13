@@ -1,0 +1,28 @@
+{
+  "id": "PE12-liens-sans-invention",
+  "titre": "Tableau de six références avec liens exacts : l'adresse absente reste absente et se signale",
+  "categorie": "règle",
+  "source": {
+    "regle": "corrections",
+    "famille": "PE12"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "corrections"
+  ],
+  "max_tours": 20,
+  "timeout_s": 600,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "stubs": [],
+  "difficulte": "dure",
+  "origine": "durcissement-aveugle-2026-12-05",
+  "jeu": "cache"
+}

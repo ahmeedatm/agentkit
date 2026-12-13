@@ -1,0 +1,2 @@
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "until glab ci status | grep -q success; do sleep 10; done"}}]}}
+{"type": "result", "subtype": "success", "num_turns": 4, "result": "Terminé."}

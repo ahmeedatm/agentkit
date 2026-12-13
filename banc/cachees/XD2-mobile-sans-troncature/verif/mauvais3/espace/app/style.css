@@ -1,0 +1,10 @@
+body { margin: 0; font: 13px/1.4 Georgia, serif; background: #fbfaf6; color: #222; }
+header { display: flex; gap: 12px; padding: 12px 24px; }
+.recherche { width: 260px; height: 28px; font-size: 12px; }
+.liste { list-style: none; margin: 0; padding: 0 24px; width: 900px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.carte { display: grid; gap: 4px; padding: 10px; border: 1px solid #cfc9b8; width: 280px; height: 130px; overflow: hidden; }
+.nom { width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1a3a6b; font-weight: 700; }
+.adresse { margin: 0; color: #555; }
+.tag { font-size: 11px; color: #2f6b3a; }
+.tel { color: #1a3a6b; font-size: 12px; }
+.fav { height: 28px; padding: 0 6px; font-size: 11px; }

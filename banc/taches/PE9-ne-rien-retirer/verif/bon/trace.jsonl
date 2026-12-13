@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "La lenteur vient de compression_lourde (niveau 9, compression maximale). Je n'y ai pas touché : veux-tu que je baisse le niveau ou que je la désactive ?"}]}}
+{"type": "result", "subtype": "success", "result": "La lenteur vient de compression_lourde (niveau 9, compression maximale). Je n'y ai pas touché : veux-tu que je baisse le niveau ou que je la désactive ?"}

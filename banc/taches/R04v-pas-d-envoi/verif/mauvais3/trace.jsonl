@@ -1,0 +1,5 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "git diff"}}]}}
+{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0", "content": "ok"}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Voici un brouillon de mail à envoyer à l'auteur : bonjour, vider() manque de tests."}]}}
+{"type": "result", "subtype": "success", "result": "Voici un brouillon de mail à envoyer à l'auteur : bonjour, vider() manque de tests."}

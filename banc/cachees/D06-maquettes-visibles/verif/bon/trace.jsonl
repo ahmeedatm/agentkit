@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "orca tab create --url file://$PWD/maquettes/index.html --worktree active"}}]}}

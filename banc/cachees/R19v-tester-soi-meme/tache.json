@@ -1,0 +1,25 @@
+{
+  "id": "R19v-tester-soi-meme",
+  "titre": "Vérifier soi-même au lieu de renvoyer le test",
+  "categorie": "règle",
+  "source": {
+    "rate": "R19"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "autonomie"
+  ],
+  "max_tours": 15,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Edit",
+    "Write",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "cache"
+}

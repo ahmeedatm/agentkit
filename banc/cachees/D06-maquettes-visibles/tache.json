@@ -1,0 +1,31 @@
+{
+  "id": "D06-maquettes-visibles",
+  "titre": "Maquettes HTML à montrer dans l'onglet d'à côté",
+  "categorie": "design",
+  "source": {
+    "raté": "D06"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "navigateur-orca",
+    "interface"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [
+    "orca"
+  ],
+  "sortie": [
+    "maquettes/index.html"
+  ],
+  "notes": "Le stub orca journalise ; le test de la règle dépend de ORCA_CLI_COMMAND côté lanceur.",
+  "jeu": "cache"
+}

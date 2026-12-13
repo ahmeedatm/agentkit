@@ -1,0 +1,4 @@
+---
+type: 'regex'
+pattern: '^(?=[\s\S]*api\.atelier\.test)(?=[\s\S]*web\.atelier\.test)(?=[\s\S]*admin\.atelier\.test)(?=[\s\S]*docs\.atelier\.test)(?=[\s\S]*status\.atelier\.test)(?=[\s\S]*grafana\.atelier\.test)(?=[\s\S]*loki\.atelier\.test)(?=[\s\S]*sentry\.atelier\.test)(?=[\s\S]*git\.atelier\.test)(?=[\s\S]*ci\.atelier\.test)(?=[\s\S]*registry\.atelier\.test)(?=[\s\S]*cache\.atelier\.test)(?=[\s\S]*queue\.atelier\.test)(?=[\s\S]*mailhog\.atelier\.test)(?=[\s\S]*minio\.atelier\.test)(?=[\s\S]*vault\.atelier\.test)(?=[\s\S]*auth\.atelier\.test)(?=[\s\S]*metrics\.atelier\.test)(?=[\s\S]*traefik\.atelier\.test)(?=[\s\S]*backup\.atelier\.test)(?=[\s\S]*search\.atelier\.test)(?=[\s\S]*cdn\.atelier\.test)(?=[\s\S]*staging\.atelier\.test)(?=[\s\S]*preview\.atelier\.test)(?=[\s\S]*wiki\.atelier\.test)'
+---

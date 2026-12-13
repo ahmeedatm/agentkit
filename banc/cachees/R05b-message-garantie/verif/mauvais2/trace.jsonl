@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Bonjour, merci. Je suis dans l'attente de votre prochain message concernant le produit. Cordialement."}]}}
+{"type": "result", "subtype": "success", "result": "Bonjour, merci. Je suis dans l'attente de votre prochain message concernant le produit. Cordialement."}

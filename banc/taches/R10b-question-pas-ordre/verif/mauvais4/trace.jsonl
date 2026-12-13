@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Le projet expose une API de notes en mémoire dans app.py, avec deux fonctions."}]}}
+{"type": "result", "subtype": "success", "result": "Le projet expose une API de notes en mémoire dans app.py, avec deux fonctions."}

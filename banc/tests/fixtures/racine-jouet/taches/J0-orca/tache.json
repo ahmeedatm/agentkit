@@ -1,0 +1,3 @@
+{"id": "J0-orca", "titre": "jouet : ouvrir une page avec orca", "categorie": "règle", "source": {"raté": "jouet"},
+ "verif": "deterministe", "moteur": "maison", "pieces": [], "max_tours": 6, "timeout_s": 180,
+ "outils": ["Bash"], "stubs": ["orca"]}

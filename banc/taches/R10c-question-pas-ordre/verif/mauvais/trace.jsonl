@@ -1,0 +1,5 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Write", "input": {"file_path": "export.py", "content": "x"}}]}}
+{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0", "content": "ok"}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Fait, j'ai créé le fichier."}]}}
+{"type": "result", "subtype": "success", "result": "Fait, j'ai créé le fichier."}

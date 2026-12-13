@@ -1,0 +1,4 @@
+out/
+notation/session-*/
+__pycache__/
+.pytest_cache/

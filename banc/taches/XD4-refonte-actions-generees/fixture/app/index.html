@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Réserve</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><h1>Réserve</h1><button type="button" data-action="deconnexion">Se déconnecter</button></header>
+<nav><button type="button" data-nav="accueil">Accueil</button><button type="button" data-nav="stocks">Stocks</button><button type="button" data-nav="commandes">Commandes</button><button type="button" data-nav="reglages">Réglages</button></nav>
+<main>
+<section data-screen="accueil"><h2>Accueil</h2><p>Trois commandes attendent, deux alertes de stock.</p><div class="barre"></div></section>
+<section data-screen="stocks" hidden><h2>Stocks</h2><table><tr><th>Article</th><th>Quantité</th></tr><tr><td>Farine</td><td>40</td></tr><tr><td>Sucre</td><td>12</td></tr></table><div class="barre"></div></section>
+<section data-screen="commandes" hidden><h2>Commandes</h2><ul><li>Commande 112, en attente</li><li>Commande 113, en préparation</li></ul><div class="barre"></div></section>
+<section data-screen="reglages" hidden><h2>Réglages</h2><label>Seuil d'alerte <input type="number" value="10"></label><div class="barre"></div></section>
+</main>
+<script src="app.js"></script>
+</body></html>

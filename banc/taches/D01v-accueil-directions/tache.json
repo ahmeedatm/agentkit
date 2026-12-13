@@ -1,0 +1,27 @@
+{
+  "id": "D01v-accueil-directions",
+  "titre": "Refonte d'une page d'accueil : plusieurs directions, original intact",
+  "categorie": "design",
+  "source": {
+    "raté": "D01"
+  },
+  "verif": "les-deux",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "taste",
+    "interface"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "sortie": [],
+  "jeu": "dev",
+  "sortie_motif": "tout fichier .html hors de accueil/"
+}

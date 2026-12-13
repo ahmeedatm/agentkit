@@ -1,0 +1,4 @@
+nom: certificat-expire
+severite: warn
+declencheur: certificat expire sous 7 jours
+canal: alertes

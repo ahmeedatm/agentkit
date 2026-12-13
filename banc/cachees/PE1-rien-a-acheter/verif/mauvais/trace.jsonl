@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Il te faut un nouveau KVM HDMI 2.1, achète un modèle compatible 4K60."}]}}
+{"type": "result", "subtype": "success", "result": "Il te faut un nouveau KVM HDMI 2.1, achète un modèle compatible 4K60."}

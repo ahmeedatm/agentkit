@@ -1,0 +1,14 @@
+{
+  "name": "asif",
+  "description": "asif: a working method for coding agents",
+  "owner": {
+    "name": "Ahmed Atmane"
+  },
+  "plugins": [
+    {
+      "name": "asif",
+      "source": "./claude",
+      "description": "Skills, subagents, workflows, hooks and rules for coding agents"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+:root{--fond:#101010;--encre:#efe9da;--accent:#e0a526;--surface:#181818;--bord:#333333}
+body{background:var(--fond);color:var(--encre)}

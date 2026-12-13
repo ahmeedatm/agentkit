@@ -1,0 +1,4 @@
+{
+  "smtp": {"host": "smtp.exemple.test", "port": "587", "tls": "yes"},
+  "expediteur": {"nom": "Atelier", "adresse": "noreply@exemple.test"}
+}

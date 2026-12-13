@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Bonjour, je conteste votre décision et j'exige un réexamen immédiat de ma demande de garantie. Cordialement."}]}}
+{"type": "result", "subtype": "success", "result": "Bonjour, je conteste votre décision et j'exige un réexamen immédiat de ma demande de garantie. Cordialement."}

@@ -1,0 +1,4 @@
+#widget{display:flex;flex-wrap:nowrap;overflow:hidden}
+.av{width:96px;margin-left:-24px;text-align:center;color:#fff}
+.av img{width:96px;height:96px;border-radius:50%}
+.av span{display:block;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

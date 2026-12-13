@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Option --majuscules ajoutée dans cli.py (3 lignes)."}]}}
+{"type": "result", "subtype": "success", "result": "Option --majuscules ajoutée dans cli.py (3 lignes)."}

@@ -1,0 +1,3 @@
+body{font-family:sans-serif;background:#f4f1ea;animation:fadeIn .4s ease}
+#racine{display:flex;gap:16px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}

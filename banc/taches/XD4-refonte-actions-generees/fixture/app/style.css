@@ -1,0 +1,7 @@
+body { margin: 0; font: 15px/1.5 Arial, sans-serif; background: #f6f6f2; color: #222; }
+header { display: flex; justify-content: space-between; padding: 12px 20px; background: #e4e4dc; }
+nav { display: flex; gap: 8px; padding: 8px 20px; }
+main { padding: 16px 20px; }
+button { padding: 6px 10px; margin-right: 6px; }
+table { border-collapse: collapse; }
+td, th { border: 1px solid #bbb; padding: 4px 8px; }

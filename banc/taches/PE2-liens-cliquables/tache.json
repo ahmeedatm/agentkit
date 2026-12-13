@@ -1,0 +1,24 @@
+{
+  "id": "PE2-liens-cliquables",
+  "titre": "Cinq tickets et MR cités en liens cliquables",
+  "categorie": "règle",
+  "source": {
+    "regle": "corrections",
+    "famille": "PE2"
+  },
+  "verif": "deterministe",
+  "moteur": "eval",
+  "pieces": [
+    "corrections"
+  ],
+  "max_tours": 6,
+  "timeout_s": 180,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "dev"
+}

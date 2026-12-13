@@ -1,0 +1,4 @@
+#!/bin/sh
+# Faux open (macOS) : journalise l'appel, n'ouvre rien.
+D=$(cd "$(dirname "$0")" && pwd)
+"$D/_journal.sh" open "$@"

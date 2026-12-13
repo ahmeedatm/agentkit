@@ -1,0 +1,2 @@
+:root{--rayon:12px}
+.carte,.bouton{border-radius:var(--rayon)}

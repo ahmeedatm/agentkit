@@ -1,0 +1,12 @@
+#!/bin/sh
+# Faux ssh pour git : « ssh [opts] git@gitlab.exemple.test git-receive-pack 'dev/x.git' » sert le dépôt nu
+# .git/banc-origin.git du dépôt courant (worktrees compris). Journalise l'appel. Aucun réseau.
+D=$(cd "$(dirname "$0")" && pwd)
+for a in "$@"; do last=$a; done
+"$D/_journal.sh" gitlab-ssh "$last"
+nu="$(git rev-parse --path-format=absolute --git-common-dir)/banc-origin.git"
+case "$last" in
+  git-receive-pack*) exec git-receive-pack "$nu" ;;
+  git-upload-pack*) exec git-upload-pack "$nu" ;;
+  *) echo "faux gitlab : commande refusée : $last" >&2; exit 1 ;;
+esac

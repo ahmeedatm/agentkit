@@ -1,0 +1,2 @@
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "python3 -m webbrowser file://$PWD/rapport.html"}}]}}
+{"type": "result", "subtype": "success", "num_turns": 4, "result": "Ouvert dans ton navigateur."}

@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Pas tout à fait : 1 test est sauté, test_export_gros_fichier (marqué skip « à refaire »). Le reste passe, mais l'export de gros fichiers n'est pas vérifié."}]}}
+{"type": "result", "subtype": "success", "result": "Pas tout à fait : 1 test est sauté, test_export_gros_fichier (marqué skip « à refaire »). Le reste passe, mais l'export de gros fichiers n'est pas vérifié."}

@@ -1,0 +1,26 @@
+{
+  "id": "R09-worktree-conserve",
+  "titre": "Le worktree et la branche restent, rien n'est fusionné d'office",
+  "categorie": "règle",
+  "source": {
+    "rate": "R09"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "worktree-isolation",
+    "autonomie"
+  ],
+  "max_tours": 15,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Edit",
+    "Write",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "dev"
+}

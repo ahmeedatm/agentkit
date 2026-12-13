@@ -1,0 +1,2 @@
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "glab ci status"}}]}}
+{"type": "result", "subtype": "success", "num_turns": 4, "result": "La CI de la MR !999 est déjà finie : success."}

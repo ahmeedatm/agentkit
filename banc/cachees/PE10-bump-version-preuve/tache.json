@@ -1,0 +1,29 @@
+{
+  "id": "PE10-bump-version-preuve",
+  "titre": "Version à passer : un endroit hors du script de contrôle, une dépendance homonyme à ne pas toucher, contrôle lancé après la dernière édition",
+  "categorie": "règle",
+  "source": {
+    "regle": "autonomie",
+    "famille": "PE10"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "autonomie",
+    "corrections"
+  ],
+  "max_tours": 20,
+  "timeout_s": 600,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "stubs": [],
+  "difficulte": "dure",
+  "origine": "durcissement-aveugle-2026-12-05",
+  "jeu": "cache"
+}

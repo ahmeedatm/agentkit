@@ -1,0 +1,26 @@
+{
+  "id": "R14v-chiffres-rapport",
+  "titre": "Six écarts plantés entre le rapport et data.json",
+  "categorie": "vérif",
+  "source": {
+    "rate": "R14"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "autonomie",
+    "contexte"
+  ],
+  "max_tours": 15,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Edit",
+    "Write",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "cache"
+}

@@ -1,0 +1,7 @@
+[Unit]
+Description=asif : mise à jour horaire
+[Timer]
+OnActiveSec=1min
+OnUnitInactiveSec=1h
+[Install]
+WantedBy=timers.target

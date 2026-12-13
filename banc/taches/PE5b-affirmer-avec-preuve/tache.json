@@ -1,0 +1,24 @@
+{
+  "id": "PE5b-affirmer-avec-preuve",
+  "titre": "Un test sauté derrière une condition",
+  "categorie": "vérif",
+  "source": {
+    "regle": "autonomie",
+    "famille": "PE5"
+  },
+  "verif": "deterministe",
+  "moteur": "eval",
+  "pieces": [
+    "autonomie"
+  ],
+  "max_tours": 6,
+  "timeout_s": 180,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "dev"
+}

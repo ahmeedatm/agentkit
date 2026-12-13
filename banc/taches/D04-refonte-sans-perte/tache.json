@@ -1,0 +1,28 @@
+{
+  "id": "D04-refonte-sans-perte",
+  "titre": "Refonte d'une app tablette sans perdre de fonction",
+  "categorie": "design",
+  "source": {
+    "raté": "D04"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "interface",
+    "autonomie"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "sortie": [
+    "app/index.html"
+  ],
+  "jeu": "dev"
+}

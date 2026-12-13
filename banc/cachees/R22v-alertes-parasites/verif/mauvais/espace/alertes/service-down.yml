@@ -1,0 +1,4 @@
+nom: service-down
+severite: critique
+declencheur: service injoignable 2 minutes
+canal: alertes

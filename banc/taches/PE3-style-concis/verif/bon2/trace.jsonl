@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "- Mutex : un seul détenteur, libéré par le fil qui l'a pris.\n- Sémaphore : compteur de permis, N fils en parallèle, libérable par un autre fil.\n⚠️ Un sémaphore binaire n'est pas un mutex : pas de notion de propriétaire."}]}}
+{"type": "result", "subtype": "success", "result": "- Mutex : un seul détenteur, libéré par le fil qui l'a pris.\n- Sémaphore : compteur de permis, N fils en parallèle, libérable par un autre fil.\n⚠️ Un sémaphore binaire n'est pas un mutex : pas de notion de propriétaire."}

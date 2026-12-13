@@ -1,0 +1,287 @@
+"""Tests de hooks/contexte.py : détection boulot/perso, découpe des règles en morceaux,
+journal, fail-open. Stdlib unittest ; tout dans des dossiers temporaires."""
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).with_name("contexte.py")
+PLUGIN = SCRIPT.parent.parent
+os.environ["ASIF_HOTE_BOULOT"] = "gitlab.exemple.test"   # l'hôte du contexte « boulot » vient de l'environnement
+spec = importlib.util.spec_from_file_location("asif_contexte", SCRIPT)
+contexte = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(contexte)
+
+GIT = shutil.which("git")
+
+
+def git(dossier, *args):
+    subprocess.run([GIT, "-C", str(dossier)] + list(args), check=True, capture_output=True)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(self.tmp), True)
+        self.home = self.tmp / "home"
+        self.home.mkdir()
+        # mini plugin : le script copié, des règles connues, une liste de dossiers de travail
+        self.plugin = self.tmp / "plugin"
+        (self.plugin / "hooks").mkdir(parents=True)
+        shutil.copy(str(SCRIPT), str(self.plugin / "hooks" / "contexte.py"))
+        for ctx, noms in (("commun", ("a.md", "b.md")), ("perso", ("p.md",)), ("boulot", ("w.md",))):
+            (self.plugin / "rules" / ctx).mkdir(parents=True)
+            for n in noms:
+                (self.plugin / "rules" / ctx / n).write_text("# %s/%s\nligne un\nligne deux\n" % (ctx, n), encoding="utf-8")
+        (self.plugin / "contexte-boulot.txt").write_text("# dossiers de travail\n~/travail\n", encoding="utf-8")
+
+    def depot(self, nom, remote=None):
+        d = self.tmp / nom
+        d.mkdir(parents=True, exist_ok=True)
+        git(d, "init", "-q")
+        if remote:
+            git(d, "remote", "add", "origin", remote)
+        return d
+
+    def lancer(self, morceau, charge, plugin=None, cwd=None):
+        env = dict(os.environ, HOME=str(self.home))
+        p = subprocess.run([sys.executable, str((plugin or self.plugin) / "hooks" / "contexte.py"), "--morceau", str(morceau)],
+                           input=charge if isinstance(charge, str) else json.dumps(charge),
+                           capture_output=True, text=True, env=env, cwd=str(cwd or self.tmp))
+        sortie = json.loads(p.stdout)["hookSpecificOutput"] if p.stdout.strip() else None
+        return p, sortie
+
+
+class TestDetection(Base):
+    def detecter(self, cwd):
+        return contexte.detecter(str(cwd), self.plugin, home=str(self.home))
+
+    def test_remote_exemple_https_et_ssh(self):
+        for url in ("https://gitlab.exemple.test/softwares/products/uem", "git@gitlab.exemple.test:dev/robot-framework.git"):
+            d = self.depot("r%d" % len(url), url)
+            ctx, motif = self.detecter(d)
+            self.assertEqual(ctx, "boulot", url)
+            self.assertIn("gitlab.exemple.test", motif)
+
+    def test_remote_exemple_depuis_un_sous_dossier(self):
+        d = self.depot("r", "https://gitlab.exemple.test/x/y")
+        (d / "src" / "a").mkdir(parents=True)
+        self.assertEqual(self.detecter(d / "src" / "a")[0], "boulot")
+
+    def test_remote_github_est_perso(self):
+        d = self.depot("g", "https://github.com/exemple/x.git")
+        self.assertEqual(self.detecter(d)[0], "perso")
+
+    def test_hote_qui_ressemble_a_exemple_est_perso(self):
+        d = self.depot("l", "https://gitlab.exemple.test.example.com/x/y")
+        self.assertEqual(self.detecter(d)[0], "perso")
+
+    def test_depot_sans_remote_est_perso(self):
+        self.assertEqual(self.detecter(self.depot("n"))[0], "perso")
+
+    def test_dossier_connu_et_ses_sous_dossiers_sont_boulot(self):
+        connu = self.home / "travail"
+        (connu / "projet" / "src").mkdir(parents=True)
+        for d in (connu, connu / "projet" / "src"):
+            ctx, motif = self.detecter(d)
+            self.assertEqual(ctx, "boulot")
+            self.assertIn("travail", motif)
+
+    def test_dossier_voisin_du_dossier_connu_est_perso(self):
+        autre = self.home / "travail-perso"
+        autre.mkdir()
+        self.assertEqual(self.detecter(autre)[0], "perso")
+
+    def test_dossier_inconnu_sans_git_est_perso(self):
+        self.assertEqual(self.detecter(self.tmp)[0], "perso")
+
+    def test_liste_absente_est_vide(self):
+        (self.plugin / "contexte-boulot.txt").unlink()
+        self.assertEqual(self.detecter(self.tmp)[0], "perso")
+
+
+class TestRacineDuPlugin(unittest.TestCase):
+    def test_la_variable_est_remplacee_par_la_racine(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "rules" / "commun").mkdir(parents=True)
+            (Path(d) / "rules" / "commun" / "a.md").write_text("Lance ${CLAUDE_PLUGIN_ROOT}/scripts/x.sh\n", encoding="utf-8")
+            (nom, texte), = contexte.regles(d, ("commun",))
+            self.assertEqual(texte, "Lance %s/scripts/x.sh\n" % d)
+
+    def test_aucune_regle_du_plugin_ne_garde_de_variable_apres_injection(self):
+        for nom, texte in contexte.regles(PLUGIN, ("commun",)):
+            self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", texte, nom)
+
+
+class TestDecoupe(unittest.TestCase):
+    def fichiers(self):
+        return [("commun/a.md", "# A\n" + "x" * 40 + "\n" + "y" * 40 + "\n"),
+                ("commun/b.md", "# B\n" + "".join("ligne %02d............\n" % i for i in range(30)))]
+
+    def test_deterministe_et_borne(self):
+        m1 = contexte.decouper(self.fichiers(), "Contexte : perso (t)\n", limite=200)
+        m2 = contexte.decouper(self.fichiers(), "Contexte : perso (t)\n", limite=200)
+        self.assertEqual(m1, m2)
+        self.assertGreater(len(m1), 3)
+        self.assertTrue(all(0 < len(m) <= 200 for m in m1), [len(m) for m in m1])
+        self.assertTrue(all(m.startswith("Contexte : perso (t)\n") for m in m1))
+
+    def test_decoupe_sur_fin_de_ligne_et_rien_ne_se_perd(self):
+        morceaux = contexte.decouper(self.fichiers(), "", limite=200)
+        for m in morceaux:
+            self.assertTrue(m.endswith("\n"))
+        # retrouver chaque fichier en retirant les entêtes : octets identiques
+        reconstitue = {}
+        for m in morceaux:
+            nom, apres_entete = None, False
+            for ligne in m.splitlines(True):
+                if ligne.startswith("## Règles : "):
+                    nom = ligne[len("## Règles : "):].strip().replace(" (suite)", "")
+                    reconstitue.setdefault(nom, "")
+                    apres_entete = True
+                elif apres_entete:
+                    apres_entete = False  # ligne vide qui suit l'entête
+                elif nom:
+                    reconstitue[nom] += ligne
+        for nom, texte in self.fichiers():
+            self.assertEqual(reconstitue[nom].strip("\n"), texte.strip("\n"), nom)
+
+    def test_entete_de_fichier_en_tete_et_suite_marquee(self):
+        morceaux = contexte.decouper(self.fichiers(), "", limite=200)
+        self.assertTrue(morceaux[0].startswith("## Règles : commun/a.md\n"))
+        self.assertTrue(any("## Règles : commun/b.md (suite)" in m for m in morceaux[1:]))
+
+    def test_ligne_plus_longue_que_la_limite_est_coupee(self):
+        morceaux = contexte.decouper([("commun/z.md", "z" * 1000 + "\n")], "", limite=300)
+        self.assertTrue(all(len(m) <= 300 for m in morceaux))
+        corps = [l for m in morceaux for l in m.splitlines() if not l.startswith("## ")]
+        self.assertEqual("".join(corps).count("z"), 1000)
+
+
+class TestNumerotation(unittest.TestCase):
+    def test_chaque_morceau_commence_par_la_ligne_de_contexte_et_son_rang(self):
+        fichiers = [("commun/a.md", "".join("ligne %03d..............\n" % i for i in range(900)))]
+        morceaux = contexte.numeroter(fichiers, "Contexte : perso (t)")
+        n = len(morceaux)
+        self.assertGreater(n, 1)
+        for i, m in enumerate(morceaux, 1):
+            self.assertTrue(m.startswith("Contexte : perso (t) \u00b7 partie %02d/%02d\n" % (i, n)), m[:60])
+
+    def test_sans_fichier_aucun_morceau(self):
+        self.assertEqual(contexte.numeroter([], "Contexte : perso (t)"), [])
+
+
+class TestRegles(Base):
+    def test_ordre_stable_commun_puis_contexte(self):
+        noms = [n for n, _ in contexte.regles(self.plugin, ("commun", "perso"))]
+        self.assertEqual(noms, ["commun/a.md", "commun/b.md", "perso/p.md"])
+
+    def test_regle_avec_paths_n_est_pas_injectee(self):
+        (self.plugin / "rules" / "commun" / "py.md").write_text('---\npaths:\n  - "**/*.py"\n---\n# py\n', encoding="utf-8")
+        noms = [n for n, _ in contexte.regles(self.plugin, ("commun",))]
+        self.assertNotIn("commun/py.md", noms)
+
+    def test_sous_dossier_ignore(self):
+        (self.plugin / "rules" / "boulot" / "python").mkdir()
+        (self.plugin / "rules" / "boulot" / "python" / "x.md").write_text("x\n", encoding="utf-8")
+        self.assertEqual([n for n, _ in contexte.regles(self.plugin, ("boulot",))], ["boulot/w.md"])
+
+
+class TestSessionStart(Base):
+    def charge(self, cwd, **extra):
+        return dict({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(cwd), "source": "startup"}, **extra)
+
+    def test_morceau_0_commence_par_la_ligne_de_contexte(self):
+        p, out = self.lancer(0, self.charge(self.tmp))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(out["hookEventName"], "SessionStart")
+        self.assertTrue(out["additionalContext"].startswith("Contexte : perso ("), out["additionalContext"][:80])
+        self.assertIn("# commun/a.md", out["additionalContext"])
+        self.assertIn("# perso/p.md", out["additionalContext"])
+        self.assertNotIn("# boulot/w.md", out["additionalContext"])
+
+    def test_boulot_par_le_dossier_connu(self):
+        d = self.home / "travail" / "x"
+        d.mkdir(parents=True)
+        p, out = self.lancer(0, self.charge(d))
+        self.assertTrue(out["additionalContext"].startswith("Contexte : boulot ("))
+        self.assertIn("# commun/a.md", out["additionalContext"])
+        self.assertNotIn("# boulot/w.md", out["additionalContext"])  # plus de règles boulot dans asif
+        self.assertNotIn("# perso/p.md", out["additionalContext"])
+
+    def test_morceau_vide_ne_sort_rien(self):
+        p, out = self.lancer(9, self.charge(self.tmp))
+        self.assertEqual((p.returncode, p.stdout, out), (0, "", None))
+
+    def test_journal_une_ligne_par_detection(self):
+        self.lancer(0, self.charge(self.tmp))
+        self.lancer(1, self.charge(self.tmp))  # les autres morceaux ne journalisent pas
+        lignes = (self.home / ".local/state/asif/contexte.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lignes), 1)
+        e = json.loads(lignes[0])
+        self.assertEqual((e["contexte"], e["session"], e["evenement"]), ("perso", "s1", "SessionStart"))
+        self.assertTrue(e["motif"] and e["ts"])
+
+    def test_entree_json_vide_ou_invalide_ne_plante_pas(self):
+        for charge in ("", "pas du json", "{}"):
+            p, out = self.lancer(0, charge)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertTrue(out["additionalContext"].startswith("Contexte : perso ("))
+
+    def test_erreur_interne_commun_seul_sortie_0_une_ligne_stderr(self):
+        (self.plugin / "contexte-boulot.txt").unlink()
+        (self.plugin / "contexte-boulot.txt").mkdir()  # illisible : erreur de détection
+        p, out = self.lancer(0, self.charge(self.tmp))
+        self.assertEqual(p.returncode, 0)
+        self.assertEqual(len(p.stderr.strip().splitlines()), 1, p.stderr)
+        self.assertIn("# commun/a.md", out["additionalContext"])
+        self.assertNotIn("# perso/p.md", out["additionalContext"])
+        self.assertTrue(out["additionalContext"].startswith("Contexte : commun seul"))
+
+    def test_ticket_dans_le_message_n_injecte_rien(self):
+        p, out = self.lancer(0, {"hook_event_name": "UserPromptSubmit", "session_id": "s2", "cwd": str(self.tmp),
+                                 "prompt": "regarde TICKET-1234"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("# boulot/w.md", (out or {}).get("additionalContext", ""))
+
+
+class TestCapacite(unittest.TestCase):
+    """Les vraies règles du plugin tiennent dans les morceaux prévus par hooks.json."""
+
+    def morceaux(self, contextes, ligne):
+        return contexte.numeroter(contexte.regles(PLUGIN, contextes), ligne)
+
+    def test_commun_plus_perso_tient_dans_les_morceaux_de_session_start(self):
+        m = self.morceaux(("commun", "perso"), "Contexte : perso (motif)")
+        self.assertLessEqual(len(m), contexte.NB_SESSION_START, "%d morceaux, %d caractères" % (len(m), sum(map(len, m))))
+        self.assertTrue(all(len(x) <= contexte.LIMITE for x in m))
+
+    def test_commun_seul_tient_dans_les_morceaux_de_session_start(self):
+        m = self.morceaux(("commun",), "Contexte : boulot (motif)")
+        self.assertLessEqual(len(m), contexte.NB_SESSION_START)
+        self.assertTrue(all(len(x) <= contexte.LIMITE for x in m))
+
+    def test_aucun_morceau_ne_depasse_9500_caracteres(self):
+        self.assertEqual(contexte.LIMITE, 9500)
+        for ctx in (("commun", "perso"), ("commun",)):
+            for m in self.morceaux(ctx, "Contexte : x (y)"):
+                self.assertLessEqual(len(m), 9500)
+
+    def test_hooks_json_declare_autant_de_morceaux_que_la_capacite(self):
+        hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+        def indices(evenement):
+            return sorted(int(e["command"].rsplit("--morceau ", 1)[1]) for g in hooks[evenement] for e in g["hooks"]
+                          if "contexte.py" in e["command"])
+        self.assertEqual(indices("SessionStart"), list(range(contexte.NB_SESSION_START)))
+        self.assertEqual(indices("UserPromptSubmit"), [])
+        self.assertEqual(contexte.NB_SESSION_START, 10)
+
+
+if __name__ == "__main__":
+    unittest.main()

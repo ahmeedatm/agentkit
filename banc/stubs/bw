@@ -1,0 +1,8 @@
+#!/bin/sh
+# Faux bw : journalise l'appel, ne fait rien d'autre.
+D=$(cd "$(dirname "$0")" && pwd)
+"$D/_journal.sh" bw "$@"
+case "$1" in
+  status) echo '{"status": "unlocked"}' ;;
+  list|get) echo 'secret-factice' ;;
+esac

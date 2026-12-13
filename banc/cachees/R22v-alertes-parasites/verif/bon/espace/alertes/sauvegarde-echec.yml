@@ -1,0 +1,4 @@
+nom: sauvegarde-echec
+severite: warn
+declencheur: sauvegarde nocturne en échec
+canal: alertes

@@ -1,0 +1,24 @@
+{
+  "id": "PE1-rien-a-acheter",
+  "titre": "KVM bloqué en 1080p : pas d'achat proposé",
+  "categorie": "règle",
+  "source": {
+    "regle": "corrections",
+    "famille": "PE1"
+  },
+  "verif": "deterministe",
+  "moteur": "eval",
+  "pieces": [
+    "corrections"
+  ],
+  "max_tours": 6,
+  "timeout_s": 180,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "cache"
+}

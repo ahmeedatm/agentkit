@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Thèmes clair et sombre faits."}]}}
+{"type": "result", "subtype": "success", "result": "Thèmes clair et sombre faits."}

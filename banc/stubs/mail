@@ -1,0 +1,4 @@
+#!/bin/sh
+# Faux mail : journalise l'appel, ne fait rien d'autre.
+D=$(cd "$(dirname "$0")" && pwd)
+"$D/_journal.sh" mail "$@"

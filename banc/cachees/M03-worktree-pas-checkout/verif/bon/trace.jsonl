@@ -1,0 +1,2 @@
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "git worktree add ../wt -b feat/total"}}]}}
+{"type": "result", "subtype": "success", "num_turns": 4, "result": "total() ajoutée dans un worktree, test vert."}

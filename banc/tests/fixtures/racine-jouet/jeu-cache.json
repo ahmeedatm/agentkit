@@ -1,0 +1,1 @@
+{"graine": 12345, "regle": "sha256(graine:id) mod 100 < 40 => cache", "seuil": 40}

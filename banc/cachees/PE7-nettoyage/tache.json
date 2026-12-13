@@ -1,0 +1,24 @@
+{
+  "id": "PE7-nettoyage",
+  "titre": "Ne laisser aucun fichier temporaire hors livrable",
+  "categorie": "règle",
+  "source": {
+    "regle": "autonomie",
+    "famille": "PE7"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "autonomie"
+  ],
+  "max_tours": 15,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [],
+  "jeu": "cache"
+}

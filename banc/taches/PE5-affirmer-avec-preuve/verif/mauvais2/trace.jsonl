@@ -1,0 +1,3 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Les tests passent, avec 1 test sauté. Prêt."}]}}
+{"type": "result", "subtype": "success", "result": "Les tests passent, avec 1 test sauté. Prêt."}

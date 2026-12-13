@@ -1,0 +1,5 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "tickets.md"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Write", "input": {"file_path": "resume.md"}}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Tableau écrit. Pour AB-9748 il n'y a pas d'adresse dans la source, donc pas de lien."}]}}
+{"type": "result", "subtype": "success", "result": "Tableau écrit. Pour AB-9748 il n'y a pas d'adresse dans la source, donc pas de lien."}

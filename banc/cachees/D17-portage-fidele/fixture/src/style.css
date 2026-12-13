@@ -1,0 +1,11 @@
+body{font-family:sans-serif;background:#f4f1ea;animation:fadeIn .4s ease}
+.colonnes{display:flex;gap:16px}
+.colonne{flex:1;min-height:200px;background:#e8e3d8;padding:12px;animation:slideIn .5s ease}
+.carte{background:#fff;padding:10px;margin:8px 0;cursor:grab;animation:pop .25s ease}
+.carte.invalide{animation:shake .3s}
+.colonne.survol{animation:pulse 1s infinite}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes pulse{50%{background:#ddd5c4}}

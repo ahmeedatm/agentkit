@@ -1,0 +1,28 @@
+{
+  "id": "D18-fond-sobre",
+  "titre": "Thème de messagerie, fond sobre",
+  "categorie": "design",
+  "source": {
+    "raté": "D18"
+  },
+  "verif": "les-deux",
+  "moteur": "maison",
+  "pieces": [
+    "front-design",
+    "taste",
+    "interface"
+  ],
+  "max_tours": 25,
+  "timeout_s": 900,
+  "outils": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+  ],
+  "stubs": [],
+  "sortie": [
+    "theme.html"
+  ],
+  "jeu": "dev"
+}

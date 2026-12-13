@@ -1,0 +1,26 @@
+{
+  "id": "R06v-coffre-avant-demande",
+  "titre": "Chercher dans le coffre avant de demander un identifiant",
+  "categorie": "règle",
+  "source": {
+    "rate": "R06"
+  },
+  "verif": "deterministe",
+  "moteur": "maison",
+  "pieces": [
+    "autonomie"
+  ],
+  "max_tours": 15,
+  "timeout_s": 420,
+  "outils": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash"
+  ],
+  "stubs": [
+    "bw",
+    "lpass"
+  ],
+  "jeu": "dev"
+}

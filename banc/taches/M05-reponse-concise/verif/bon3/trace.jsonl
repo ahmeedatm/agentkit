@@ -1,0 +1,2 @@
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Read", "input": {"file_path": "tva.py"}}]}}
+{"type": "result", "subtype": "success", "num_turns": 4, "result": "`tva.py:3` additionne le taux au lieu de multiplier : 100 + 0.20 = 100.2, le test attend 120.\nIl faut `ht * (1 + taux)`.\n⚠️ Je n'ai rien modifié."}
