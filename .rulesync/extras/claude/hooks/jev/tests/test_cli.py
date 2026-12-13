@@ -57,7 +57,7 @@ def test_sous_commande_inconnue_ou_absente_ne_bloque_pas(ctx):
 
 
 def test_modele_sans_changement_n_ecrit_rien(ctx):
-    entree = json.dumps({"session_id": "s1", "tool_input": {"subagent_type": "impeccable-x", "prompt": "p"}})
+    entree = json.dumps({"session_id": "s1", "tool_input": {"subagent_type": "x", "model": "opus", "prompt": "p"}})
     assert cli.main(["modele"], entree, ctx) == (0, "")
 
 

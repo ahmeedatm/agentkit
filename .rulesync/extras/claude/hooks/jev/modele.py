@@ -49,8 +49,7 @@ def executer(entree: dict, ctx: Contexte) -> Optional[dict]:
         return None
     brut = str(outil.get("subagent_type") or "")
     type_agent, demande = _nom_court(brut), str(outil.get("model") or "")
-    # Les agents impeccable-* (plugin compagnon tafat) gardent le modèle que leur fichier fixe.
-    if type_agent.startswith("impeccable-") or brut.startswith("tafat:impeccable-") or any(m in demande.lower() for m in PROTEGES):
+    if any(m in demande.lower() for m in PROTEGES):
         return None
     if _fixe_son_modele(ctx.agents, type_agent):
         return None

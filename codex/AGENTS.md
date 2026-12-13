@@ -92,7 +92,7 @@ Un sous-agent sans modèle fixé prend celui de la session (Opus ou plus cher).
 - Tout appel à l'outil Agent passe `model` : `sonnet` par défaut, `haiku` pour chercher ou repérer
   (inventaire, grep large).
 - Chaque agent de `~/.local/share/asif/agents/` et chaque workflow de `~/.local/share/asif/workflows/`
-  fixe le sien (`haiku` pour chercher, `sonnet` pour le reste, les `tafat:impeccable-*` compris). Un nouvel agent ou
+  fixe le sien (`haiku` pour chercher, `sonnet` pour le reste). Un nouvel agent ou
   workflow le fixe aussi.
 - Jamais d'Opus ni de Fable pour un sous-agent, hérité compris, sauf demande explicite de l'utilisateur pour cette tâche.
   `fork` hérite du modèle de session : le réserver aux cas où le contexte complet est indispensable.
@@ -116,7 +116,7 @@ l'appel et donne la commande. Le routeur `sf` choisit agy ou un modèle gratuit 
 
 - Claude ne lance le sous-agent lui-même que sur `REPLI`. Jamais de jeton écrit à la main : le hook le recoupe avec le journal de `sf`.
 - Jamais d'agent délégué sans preuve relancée. Une preuve rouge se corrige ou se refait par Claude, et se note.
-- Hors du hook : `asif:debugger`, `asif:planner`, `asif:security-reviewer`, `tafat:impeccable-*`, `fork`. Les agents de workflow contournent le hook (mesuré le 2026-12-12) : `asif:revue` (3 angles `asif:code-reviewer`, cible `diff`) et `asif:livrer` (`asif:tdd-guide`, revérification `asif:code-reviewer`) passent par `sf deleguer` via `scripts/sf_passeur.py` (un agent haiku lance la commande, 1 à 2 tours), et retombent sur l'agent Claude si `sf` est absent, `desactive` existe, REPLI ou preuve rouge ; `args.deleguer: false` coupe tout.
+- Hors du hook : `asif:debugger`, `asif:planner`, `asif:security-reviewer`, `fork`. Les agents de workflow contournent le hook (mesuré le 2026-12-12) : `asif:revue` (3 angles `asif:code-reviewer`, cible `diff`) et `asif:livrer` (`asif:tdd-guide`, revérification `asif:code-reviewer`) passent par `sf deleguer` via `scripts/sf_passeur.py` (un agent haiku lance la commande, 1 à 2 tours), et retombent sur l'agent Claude si `sf` est absent, `desactive` existe, REPLI ou preuve rouge ; `args.deleguer: false` coupe tout.
 - Coupe-circuit : `touch ~/.sf/deleguer/desactive`. Le hook est aussi inactif sans `sf`, et hors session interactive (usine, agents délégués).
 
 ## Quand ne pas déléguer

@@ -89,12 +89,6 @@ def test_agent_prefixe_qui_fixe_son_modele_reste(ctx):
     assert reseau.requetes == []
 
 
-def test_agent_prefixe_impeccable_reste_meme_sans_fichier(ctx):
-    reseau = jev_dit("chercher", 0.99)
-    assert modele.executer(entree(subagent_type="tafat:impeccable-documenter"), avec(ctx, reseau)) is None
-    assert reseau.requetes == []
-
-
 def test_agent_prefixe_sans_modele_est_classe(ctx):
     assert modele_impose(modele.executer(entree(subagent_type="asif:libre"), avec(ctx, jev_dit("chercher", 0.9)))) == "haiku"
 
@@ -117,11 +111,6 @@ def test_les_agents_viennent_du_dossier_du_plugin_par_defaut():
     assert Contexte().agents == racine / "agents"
     assert (racine / "agents").is_dir()
 
-
-def test_agent_impeccable_reste(ctx):
-    reseau = jev_dit("chercher", 0.99)
-    assert modele.executer(entree(subagent_type="tafat:impeccable-documenter"), avec(ctx, reseau)) is None
-    assert reseau.requetes == []
 
 
 def test_agent_sans_modele_dans_le_frontmatter_est_classe(ctx):

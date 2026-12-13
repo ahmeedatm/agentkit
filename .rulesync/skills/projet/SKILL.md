@@ -36,11 +36,11 @@ Les étapes 3, 5 et 6 s'appuient sur le plugin compagnon tafat (`tafat:interface
 | 1 | Cadrer | skill `asif:conception` (crible si l'idée est floue) | le besoin cerné, les approches | il choisit l'approche |
 | 2 | Produit | skill `asif:produit` (`couches/strategie.md`, `besoins.md`, `modele-conceptuel.md`) | document de design (pour Claude) | il valide le résumé par questions |
 | 3 | Parcours | `produit/couches/parcours.md` (breadboard, pour Claude), schéma selon le style `tafat:visuel` (Penpot quand il sera installé) | l'enchaînement des écrans, en formes | il valide |
-| 4 | Existant | `interface/etapes/etat-de-lart.md` | planche et 3 pistes | il choisit une piste |
-| 5 | Direction | skill `tafat:interface`, étape `craft` | 3 familles, dont une tirée au hasard | il choisit |
-| 6 | Maquettes | skill `tafat:interface` (`etapes/creer.md`, plateforme), onglet Orca | écrans clés | il valide |
+| 4 | Existant | `tafat:interface`, phase 1 (état de l'art du domaine) | références réelles et clichés du secteur | il lit |
+| 5 | Direction | skill `tafat:interface`, phases 1 et 2 | 3 directions issues du sujet, DESIGN.md | il choisit |
+| 6 | Maquettes | skill `tafat:interface`, phases 3 à 5, onglet Orca | écrans clés | il valide |
 | 7 | Construire | agent `asif:planner`, puis worktree et workflow `asif:livrer` | code testé, PR | aucun (autonomie) |
-| 8 | Vérifier | `interface/etapes/relire.md` et `casser.md`, skill `asif:test`, relecture de `agents.md` | preuve que ça marche | compte-rendu |
+| 8 | Vérifier | `tafat:interface`, phase 5 et `regles/casser.md`, skill `asif:test`, relecture de `agents.md` | preuve que ça marche | compte-rendu |
 
 Détail par étape :
 
@@ -56,8 +56,8 @@ Détail par étape :
    processus »). Jamais la carte des écrans : 59 mots et pourtant incomprise (2026-12-12). Page marquée
    `<meta name="asif-schema">`, ouverte dans un onglet Orca (le hook `guard-schema-mots` refuse un
    schéma trop chargé), puis questions sur ce qu'il a vu.
-4. **Existant** : l'étape `etapes/etat-de-lart.md` de la skill `tafat:interface` telle quelle ; la piste choisie nourrit l'étape 5.
-5. **Direction** : `tafat:interface`, étape `craft` (3 directions différentes de la dernière, tirage, direction notée dans le `DESIGN.md`).
+4. **Existant** : l'état de l'art du domaine de la phase 1 de `tafat:interface` ; la piste choisie nourrit l'étape 5.
+5. **Direction** : `tafat:interface`, phases 1 et 2 (3 directions issues du sujet, jamais une déjà utilisée, direction notée dans le `DESIGN.md`).
    Arrêt : il choisit ; écrire le verdict dans `moi/journal-directions.md`.
 6. **Maquettes** : les écrans clés du parcours dans la direction choisie (règle `front-design` de tafat, onglet
    Orca à côté). Arrêt : il valide, ou on reboucle sur l'écran corrigé.

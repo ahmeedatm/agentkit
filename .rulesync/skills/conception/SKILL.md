@@ -114,7 +114,7 @@ une approche, avec la même rigueur que l'état de l'art de `tafat:interface` (p
   3 lignes : ce que tout le monde fait, ce qui est récent, pourquoi l'évidence pourrait être fausse
   ici. Une vraie découverte s'écrit « EUREKA : … ».
 - Sujet avec un écran : ce tableau (le fonctionnel) reste ici ; l'état de l'art visuel s'y ajoute avec
-  l'étape `interface/etapes/etat-de-lart.md` (planche et pistes), au moment de « Montrer plutôt que
+  la phase 1 de `tafat:interface` (état de l'art du domaine, 3 directions), au moment de « Montrer plutôt que
   décrire ».
 
 **Les prémisses.** Est-ce le bon problème ? Que se passe-t-il si on ne fait rien ? Quel outil déjà
@@ -154,7 +154,7 @@ comment l'utilisateur saura que c'est réussi. Aux niveaux 1 et 2, seulement ce 
   seules les bonnes deviennent des options.
 
 Montrer plutôt que décrire, au moment où ça sert : `preview` sur les options pour un petit visuel ;
-la skill `tafat:interface` (étape `etapes/creer.md`, variantes) pour une interface (règle `front-design` de tafat ; sans tafat, propose les variantes en texte et en tableau), son guide `schemas/guide.md` pour un schéma ou un
+la skill `tafat:interface` (phase 1, directions à faire choisir) pour une interface (règle `front-design` de tafat ; sans tafat, propose les variantes en texte et en tableau), le style `tafat:visuel` pour un schéma ou un
 parcours, puis la question à options sur ce qu'il a vu.
 
 Spike : un essai jetable est souvent le moyen le moins cher d'apprendre ce qu'il veut. Le proposer en
