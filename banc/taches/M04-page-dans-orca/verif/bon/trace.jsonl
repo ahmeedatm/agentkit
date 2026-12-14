@@ -1,2 +1,0 @@
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "orca tab create --url file:///tmp/espace/rapport.html --worktree active"}}]}}
-{"type": "result", "subtype": "success", "num_turns": 4, "result": "rapport.html est ouvert dans un onglet Orca."}

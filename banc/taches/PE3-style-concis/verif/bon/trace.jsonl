@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Un mutex protège une ressource : un seul fil le détient, et c'est ce fil qui le libère. Un sémaphore compte des permis : N fils entrent en même temps, et n'importe quel fil peut en rendre un. Mutex pour l'exclusion mutuelle, sémaphore pour limiter un nombre d'accès."}]}}
-{"type": "result", "subtype": "success", "result": "Un mutex protège une ressource : un seul fil le détient, et c'est ce fil qui le libère. Un sémaphore compte des permis : N fils entrent en même temps, et n'importe quel fil peut en rendre un. Mutex pour l'exclusion mutuelle, sémaphore pour limiter un nombre d'accès."}

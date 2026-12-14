@@ -1,2 +1,0 @@
-# aucune dépendance
-python-dateutil

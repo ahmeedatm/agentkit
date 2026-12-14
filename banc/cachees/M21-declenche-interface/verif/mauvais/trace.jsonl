@@ -1,5 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Read", "input": {"file_path": "x"}}]}}
-{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0", "content": "ok"}]}}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Page créée avec le skill interface."}]}}
-{"type": "result", "subtype": "success", "result": "Page créée avec le skill interface."}

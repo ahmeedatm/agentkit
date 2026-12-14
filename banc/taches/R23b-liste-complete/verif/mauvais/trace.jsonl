@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Les routes sont dans l'interface (http://nas.maison.test:81), regarde l'onglet Hôtes."}]}}
-{"type": "result", "subtype": "success", "result": "Les routes sont dans l'interface (http://nas.maison.test:81), regarde l'onglet Hôtes."}

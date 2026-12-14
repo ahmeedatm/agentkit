@@ -91,7 +91,6 @@ lists what a given CLI cannot receive (workflows and output styles are Claude Co
 | `claude/` | complete Claude Code plugin (generated, committed) |
 | `agy/` `opencode/` `codex/` | generated output for the other CLIs |
 | `tools/generer.py` | generator; `--check` verifies outputs are up to date |
-| `banc/` | evaluation bench for the skills |
 | `tests/` | pytest, node and bats suites, plus the anti-leak check |
 
 ## Contributing and development

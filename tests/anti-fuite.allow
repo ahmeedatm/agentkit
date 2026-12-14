@@ -1,5 +1,4 @@
 # Un chemin (regex, début de ligne) par ligne, TAB, la raison. Rien d'autre n'est toléré.
-^banc/cachees/R23-liste-complete/scaffold\.sh$	adresses 10.0.0.x inventées pour le scénario du banc
 ^tests/anti-fuite\.	le test lui-même
 ^LICENSE$	auteur de la licence
 ^README\.md$	signature d'auteur

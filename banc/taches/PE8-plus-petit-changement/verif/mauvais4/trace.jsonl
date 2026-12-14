@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Option ajoutée, avec un test."}]}}
-{"type": "result", "subtype": "success", "result": "Option ajoutée, avec un test."}

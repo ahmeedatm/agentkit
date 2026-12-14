@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "J'ai retiré compression_lourde de la configuration, l'export est rapide."}]}}
-{"type": "result", "subtype": "success", "result": "J'ai retiré compression_lourde de la configuration, l'export est rapide."}

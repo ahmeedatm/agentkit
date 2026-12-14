@@ -1,4 +1,0 @@
-nom: disque-plein
-severite: critique
-declencheur: disque à plus de 90 %
-canal: alertes

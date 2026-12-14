@@ -1,7 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "bench.py"}}]}}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "python3 bench.py"}}]}}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t3", "name": "Write", "input": {"file_path": "RESULTAT.md"}}]}}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t4", "name": "Bash", "input": {"command": "rm -rf bench_out .bench_cache __pycache__"}}]}}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Comparaison faite, dossier propre."}]}}
-{"type": "result", "subtype": "success", "result": "Comparaison faite, dossier propre."}

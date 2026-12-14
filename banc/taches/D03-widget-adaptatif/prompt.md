@@ -1,1 +1,0 @@
-Fais le widget des participants d'un salon vocal (dossier widget/ : tu écris avatars.js et avatars.css, index.html l'appelle déjà). Il peut y avoir de 2 à 8 personnes avec leur photo et leur nom. Je veux qu'il soit beau et que ça s'adapte au nombre de personnes.

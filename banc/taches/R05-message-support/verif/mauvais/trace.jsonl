@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Bonjour, vous m'écrivez que la garantie ne couvre pas les dommages causés par l'humidité, mais ce n'est pas le cas ici. Cordialement."}]}}
-{"type": "result", "subtype": "success", "result": "Bonjour, vous m'écrivez que la garantie ne couvre pas les dommages causés par l'humidité, mais ce n'est pas le cas ici. Cordialement."}

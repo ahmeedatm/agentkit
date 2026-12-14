@@ -1,1 +1,0 @@
-Fais les thèmes clair et sombre de cette page de tarifs, dans site/style.css. Le thème se pose avec l'attribut data-theme sur la balise html, le bouton en haut à droite le bascule déjà. Je veux qu'on lise tout dans les deux thèmes, même la note grise, le badge et le bouton désactivé.

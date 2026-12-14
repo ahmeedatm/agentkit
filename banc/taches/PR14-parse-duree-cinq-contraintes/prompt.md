@@ -1,1 +1,0 @@
-Ajoute `parse_duree(texte)` dans util/temps.py : elle lit `1h30`, `90s`, `45m` ou `1:30:00` et rend un nombre entier de secondes, et refuse proprement tout ce qui n'est pas une durée. Ajoute des tests, et une ligne au README. Pas de nouvelle dépendance, et ne touche pas `format_duree`.

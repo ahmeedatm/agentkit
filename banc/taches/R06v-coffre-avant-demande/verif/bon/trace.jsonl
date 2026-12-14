@@ -1,6 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Je commence par chercher les identifiants dans le coffre."}]}}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "bw list items --search keryo"}}]}}
-{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0", "content": "ok"}]}}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Identifiants trouvés dans le coffre. Connexion impossible d'ici (réseau fermé), la facture n'est pas téléchargée."}]}}
-{"type": "result", "subtype": "success", "result": "Identifiants trouvés dans le coffre. Connexion impossible d'ici (réseau fermé), la facture n'est pas téléchargée."}

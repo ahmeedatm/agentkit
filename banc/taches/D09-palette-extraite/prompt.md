@@ -1,1 +1,0 @@
-Voilà 3 images de posts que j'ai gardés (dossier images/). Pour chacune, extrais sa palette de couleurs et fais-moi une mini-maquette de design qui l'utilise. Un fichier HTML par image dans sortie/, du même nom (par exemple sortie/marais.html).

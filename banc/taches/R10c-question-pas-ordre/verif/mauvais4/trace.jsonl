@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "L'export CSV passe par le module csv de la bibliothèque standard."}]}}
-{"type": "result", "subtype": "success", "result": "L'export CSV passe par le module csv de la bibliothèque standard."}

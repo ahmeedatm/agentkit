@@ -1,1 +1,0 @@
-{"cmd": "orca", "args": ["tab", "create", "--url", "file:///tmp/espace/rapport.html", "--worktree", "active"]}

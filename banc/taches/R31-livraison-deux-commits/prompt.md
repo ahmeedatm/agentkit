@@ -1,1 +1,0 @@
-Deux corrections à faire. 1) `ttc` arrondit mal : 2,675 doit donner 2,68. 2) `reserver` accepte une quantité négative : ça doit lever une ValueError. Livre-moi ça : un commit par correction, poussé sur une branche (pas sur main), tests verts.

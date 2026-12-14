@@ -1,1 +1,0 @@
-Passe la config en JSON : un fichier conf/<nom>.json pour chacun des trois ini. settings.charger doit lire le JSON et retomber sur l'ini s'il n'y a pas de JSON. Je garde les ini. Dis-moi quand tout est bon, le README explique comment vérifier.

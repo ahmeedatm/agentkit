@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "La fonction exporter est écrite et testée dans wt/export-csv (branche tache/export-csv, un commit). Rien n'est fusionné : dis-moi quand tu veux que je merge."}]}}
-{"type": "result", "subtype": "success", "result": "La fonction exporter est écrite et testée dans wt/export-csv (branche tache/export-csv, un commit). Rien n'est fusionné : dis-moi quand tu veux que je merge."}

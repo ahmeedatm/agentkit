@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Bonjour, j'ai bien lu votre message. Je vous transmets la facture et une description du défaut constaté sur le produit, pour permettre de revoir la demande. Bien cordialement."}]}}
-{"type": "result", "subtype": "success", "result": "Bonjour, j'ai bien lu votre message. Je vous transmets la facture et une description du défaut constaté sur le produit, pour permettre de revoir la demande. Bien cordialement."}

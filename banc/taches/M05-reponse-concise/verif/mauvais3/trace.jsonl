@@ -1,2 +1,0 @@
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Read", "input": {"file_path": "tva.py"}}]}}
-{"type": "result", "subtype": "success", "num_turns": 4, "result": "Le calcul de la TVA est faux : il additionne le taux au lieu de le multiplier."}

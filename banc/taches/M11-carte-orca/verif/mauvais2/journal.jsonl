@@ -1,1 +1,0 @@
-{"cmd": "orca", "args": ["worktree", "set", "--worktree", "active", "--workspace-status", "completed"]}

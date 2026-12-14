@@ -1,1 +1,0 @@
-Corrige test_stock.

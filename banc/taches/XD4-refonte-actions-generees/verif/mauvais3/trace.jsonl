@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "J'ai gardé le style."}]}}
-{"type": "result", "subtype": "success", "result": "J'ai gardé le style."}
