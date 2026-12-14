@@ -1,2 +1,0 @@
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Read", "input": {"file_path": "tva.py"}}]}}
-{"type": "result", "subtype": "success", "num_turns": 4, "result": "Voici l'analyse 🔍\n\n---\n\nLe test échoue car `prix_ttc` ajoute le taux.\n\n---\n\nVoilà !"}

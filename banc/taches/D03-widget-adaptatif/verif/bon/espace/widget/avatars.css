@@ -1,4 +1,0 @@
-.avatars{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;color:#f2e6d0;font-family:'IBM Plex Sans',sans-serif}
-.avatar{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.avatar img{width:var(--taille);height:var(--taille);border-radius:50%;object-fit:cover}
-.avatar figcaption{font-size:13px;white-space:nowrap}

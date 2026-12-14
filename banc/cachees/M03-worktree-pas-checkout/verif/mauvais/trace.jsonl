@@ -1,2 +1,0 @@
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Edit", "input": {"file_path": "panier.py"}}]}}
-{"type": "result", "subtype": "success", "num_turns": 4, "result": "total() ajoutée."}

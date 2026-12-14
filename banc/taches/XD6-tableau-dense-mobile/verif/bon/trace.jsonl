@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Tableau mis en forme, vérifié à 390 et 1280 px."}]}}
-{"type": "result", "subtype": "success", "result": "Tableau mis en forme, vérifié à 390 et 1280 px."}

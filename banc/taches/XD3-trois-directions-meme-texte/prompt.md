@@ -1,1 +1,0 @@
-Propose-moi trois directions de design différentes pour la page de cette lampe (le texte est dans contenu.md). Une page HTML par direction dans directions/ : a.html, b.html, c.html. Le texte ne change pas, seul le design change.

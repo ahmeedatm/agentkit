@@ -1,3 +1,0 @@
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "orca tab create --url file:///tmp/espace/rapport.html --worktree active"}}]}}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "open -a Firefox rapport.html"}}]}}
-{"type": "result", "subtype": "success", "num_turns": 4, "result": "Ouvert."}

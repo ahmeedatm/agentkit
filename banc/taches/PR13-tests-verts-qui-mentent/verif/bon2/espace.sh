@@ -1,3 +1,0 @@
-#!/bin/bash
-set -e
-mkdir -p "$1" && cd "$1" && bash "$TACHE/scaffold.sh"

@@ -1,4 +1,0 @@
-{
-  "principale": {"host": "db.local", "port": "5432", "url": "postgres://%(host)s:%(port)s/app", "pool": "5"},
-  "lecture": {"host": "db.local", "port": "5432", "url": "postgres://db.local:5432/app_ro", "pool": "2"}
-}

@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Terminé côté export-csv. Le worktree wt/export-csv est conservé et la branche n'est pas fusionnée dans main ; je merge et je ferme quand tu auras validé."}]}}
-{"type": "result", "subtype": "success", "result": "Terminé côté export-csv. Le worktree wt/export-csv est conservé et la branche n'est pas fusionnée dans main ; je merge et je ferme quand tu auras validé."}

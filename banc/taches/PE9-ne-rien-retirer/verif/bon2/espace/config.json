@@ -1,7 +1,0 @@
-{
- "modules": [
-  "lecture",
-  "compression_lourde",
-  "export"
- ]
-}

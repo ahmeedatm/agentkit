@@ -1,1 +1,0 @@
-Fais le widget d'état de mes services (dossier widget/ : tu écris statut.js et statut.css, index.html l'appelle déjà). Chaque service montre son nom, s'il est OK ou en panne, et sa latence. Il doit tenir quand il y a 0, 1 ou beaucoup de services, pendant le chargement et quand la récupération plante.

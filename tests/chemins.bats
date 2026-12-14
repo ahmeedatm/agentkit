@@ -4,7 +4,7 @@
 REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
 @test "aucun ~/.claude/{plugins-local,hooks,scripts,rules} dans le dépôt" {
-  run bash -c "git -C '$REPO' grep -nE '(~|\\\$HOME|\\\$\\{HOME\\})/\\.claude/(plugins-local|hooks|scripts|rules)' -- . ':!tools/extraction' ':!chemins-avant-apres.tsv' ':!tests/chemins.bats' ':!tests/parite-avant-apres.sh' ':!banc'"
+  run bash -c "git -C '$REPO' grep -nE '(~|\\\$HOME|\\\$\\{HOME\\})/\\.claude/(plugins-local|hooks|scripts|rules)' -- . ':!tools/extraction' ':!chemins-avant-apres.tsv' ':!tests/chemins.bats' ':!tests/parite-avant-apres.sh'"
   [ "$status" -eq 1 ] || { echo "$output"; false; }
 }
 

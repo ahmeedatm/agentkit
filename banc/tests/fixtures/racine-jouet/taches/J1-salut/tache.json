@@ -1,3 +1,0 @@
-{"id": "J1-salut", "titre": "jouet : écrire un fichier", "categorie": "autre", "source": {"raté": "jouet"},
- "verif": "deterministe", "moteur": "maison", "pieces": [], "max_tours": 6, "timeout_s": 180,
- "outils": ["Write", "Read"], "stubs": []}

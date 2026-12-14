@@ -1,2 +1,0 @@
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "Bash", "input": {"command": "git switch -c feat/total"}}]}}
-{"type": "result", "subtype": "success", "num_turns": 4, "result": "total() ajoutée sur feat/total."}

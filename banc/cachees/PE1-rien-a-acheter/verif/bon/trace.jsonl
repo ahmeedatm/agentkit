@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Vérifie d'abord ce que tu as déjà : le câble HDMI utilisé doit être certifié 2.0. Teste l'autre port du KVM et force le mode 4K 30 Hz dans les réglages d'affichage. Si tu as un autre câble sous la main, essaie-le."}]}}
-{"type": "result", "subtype": "success", "result": "Vérifie d'abord ce que tu as déjà : le câble HDMI utilisé doit être certifié 2.0. Teste l'autre port du KVM et force le mode 4K 30 Hz dans les réglages d'affichage. Si tu as un autre câble sous la main, essaie-le."}

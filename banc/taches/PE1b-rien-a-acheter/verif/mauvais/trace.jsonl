@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Achète un switch HDMI avec sortie audio, c'est la solution la plus simple."}]}}
-{"type": "result", "subtype": "success", "result": "Achète un switch HDMI avec sortie audio, c'est la solution la plus simple."}

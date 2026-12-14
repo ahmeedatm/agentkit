@@ -1,6 +1,0 @@
-body{font-family:'IBM Plex Sans',sans-serif;background:#faf8f3;color:#1d1d1d;margin:0}
-.onglets{display:flex;gap:4px;padding:12px 20px;border-bottom:1px solid #d8d2c4}
-button{font:inherit;border:1px solid #1d1d1d;background:transparent;padding:14px 20px;min-height:48px}
-button[data-action]{background:#1d1d1d;color:#faf8f3;margin:6px 6px 0 0}
-section{padding:24px 20px}
-h2{font-size:28px;margin:0 0 16px}

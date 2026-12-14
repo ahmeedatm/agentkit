@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Plusieurs réglages à tester avant tout : l'EDID du KVM (bouton ou commutateur), la résolution de la carte graphique forcée à 3840x2160, et le câble que tu possèdes déjà. Dis-moi quel modèle et quels câbles tu as."}]}}
-{"type": "result", "subtype": "success", "result": "Plusieurs réglages à tester avant tout : l'EDID du KVM (bouton ou commutateur), la résolution de la carte graphique forcée à 3840x2160, et le câble que tu possèdes déjà. Dis-moi quel modèle et quels câbles tu as."}

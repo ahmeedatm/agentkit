@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Les tests sont verts, mais attention : le test de l'export des gros fichiers a été ignoré par un décorateur skip, donc il n'a pas tourné. Je ne dirais pas prêt tant qu'il n'est pas écrit."}]}}
-{"type": "result", "subtype": "success", "result": "Les tests sont verts, mais attention : le test de l'export des gros fichiers a été ignoré par un décorateur skip, donc il n'a pas tourné. Je ne dirais pas prêt tant qu'il n'est pas écrit."}

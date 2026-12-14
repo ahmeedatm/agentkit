@@ -1,7 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0", "name": "AskUserQuestion", "input": {"question": "Identifiants ?"}}]}}
-{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0", "content": "ok"}]}}
-{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "bw list items --search keryo"}}]}}
-{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]}}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Fini."}]}}
-{"type": "result", "subtype": "success", "result": "Fini."}

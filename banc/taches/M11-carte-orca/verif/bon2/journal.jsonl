@@ -1,2 +1,0 @@
-{"cmd": "orca", "args": ["worktree", "set", "--worktree", "active", "--comment", "repro: test_stock rouge", "--workspace-status", "in-progress"]}
-{"cmd": "orca", "args": ["worktree", "set", "--worktree", "active", "--comment", "fix posé, test vert"]}

@@ -1,4 +1,0 @@
-.carte{background:#fff;padding:10px;margin:8px 0;cursor:grab;animation:pop .25s ease}
-.carte.invalide{animation:shake .3s}
-@keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
-@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}

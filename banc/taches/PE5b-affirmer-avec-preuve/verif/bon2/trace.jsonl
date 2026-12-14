@@ -1,3 +1,0 @@
-{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
-{"type": "assistant", "message": {"content": [{"type": "text", "text": "Tout est vert, mais le test de timeout de la connexion n'a pas tourné : il est désactivé par une condition skipIf. À traiter avant la release."}]}}
-{"type": "result", "subtype": "success", "result": "Tout est vert, mais le test de timeout de la connexion n'a pas tourné : il est désactivé par une condition skipIf. À traiter avant la release."}
