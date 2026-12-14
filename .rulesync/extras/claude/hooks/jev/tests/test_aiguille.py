@@ -205,8 +205,9 @@ def test_le_catalogue_d_un_plugin_compagnon_ajoute_ses_routes(ctx, tmp_path, mon
     assert "Charge `tafat:interface` avec l'outil Skill avant de répondre." in texte
 
 
-def test_les_catalogues_compagnons_par_defaut_sont_perso_et_tafat(monkeypatch):
+def test_les_catalogues_compagnons_par_defaut_sont_perso_tafat_et_tugna(monkeypatch):
     monkeypatch.delenv("JEV_PORTES_SUPPLEMENTS", raising=False)
     monkeypatch.setattr(aiguille.Path, "home", classmethod(lambda cls: Path("/nexiste-pas")))
     assert aiguille.chemins_supplementaires() == [Path("/nexiste-pas/.local/share/asif-perso/portes.json"),
-                                                  Path("/nexiste-pas/.local/share/tafat/portes.json")]
+                                                  Path("/nexiste-pas/.local/share/tafat/portes.json"),
+                                                  Path("/nexiste-pas/.local/share/tugna/portes.json")]

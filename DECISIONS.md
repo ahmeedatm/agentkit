@@ -11,3 +11,4 @@
 - Tests chezmoi non repris (`plugin-structure`, `plugin-hooks`, `chemins-agents`, `fumee.bats`, `helpers.bash`) : remplacés par `structure.bats`, `chemins.bats`, `parite-avant-apres.sh`.
 - Licence : Apache-2.0 (choix de l'auteur), fichier LICENSE.
 - Visuel parti dans tafat (2026-12-13) : skills `interface`, `video`, `technical-drawing`, agents `impeccable-*`, style `visuel`, règle `front-design`, garde `guard-schema-mots`, 3 portes. Les renvois d'asif deviennent `tafat:…`, formulés « si tafat est installé ». `jev` lit `~/.local/share/tafat/portes.json` comme celui d'asif-perso. `banc/` reste ici (ses tâches visuelles D*/XD* évaluent tafat : à déplacer plus tard), de même que les fixtures `skills/video` de `tests/references-courtes.bats`.
+- Vidéo partie de tafat dans tugna (2026-12-14) : skill `video` (HyperFrames) ; `jev` lit aussi `~/.local/share/tugna/portes.json`. `technical-drawing` reste dans tafat.

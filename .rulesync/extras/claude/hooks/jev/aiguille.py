@@ -42,15 +42,15 @@ def charger_portes() -> dict:
 
 
 def chemins_supplementaires() -> list:
-    """$JEV_PORTES_SUPPLEMENTS (chemins séparés par « : »), sinon les catalogues des plugins compagnons (asif-perso, tafat)."""
+    """$JEV_PORTES_SUPPLEMENTS (chemins séparés par « : »), sinon les catalogues des plugins compagnons (asif-perso, tafat, tugna)."""
     brut = os.environ.get("JEV_PORTES_SUPPLEMENTS")
     if brut is not None:
         return [Path(c) for c in brut.split(":") if c]
-    return [Path.home() / ".local/share" / nom / "portes.json" for nom in ("asif-perso", "tafat")]
+    return [Path.home() / ".local/share" / nom / "portes.json" for nom in ("asif-perso", "tafat", "tugna")]
 
 
 def portes_supplementaires() -> list:
-    """Catalogues d'autres plugins (asif-perso, tafat). Illisible ou absent : ignoré."""
+    """Catalogues d'autres plugins (asif-perso, tafat, tugna). Illisible ou absent : ignoré."""
     sortie = []
     for c in chemins_supplementaires():
         try:

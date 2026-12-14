@@ -41,6 +41,7 @@ It is the daily driver of its author, extracted and published as a single instal
 ## Companion plugins
 
 - **[tafat](https://github.com/ahmeedatm/tafat)** (optional): the visual half: a subject-driven, anti-slop design loop (one round of questions, a validated DESIGN.md, UX before pixels, script checks then one visual review) and the diagram-first `visuel` output style. asif works without it and points to it where a task is visual.
+- **[tugna](https://github.com/ahmeedatm/tugna)** (optional): HTML video for coding agents with HyperFrames (compose, add media, narrate, render).
 - **asif-perso** (private): everything that names a person, a machine or a service.
 
 ## Principles
