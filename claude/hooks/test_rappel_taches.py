@@ -96,3 +96,19 @@ def test_taches_cite_dans_un_message_ne_demande_pas_de_renommage(tmp_path):
         assert appel(tmp_path, t3="th1", **bash(c)) == "", c
     for c in ("a && taches fait 1", "x; ~/bin/taches ajoute y", "taches vide"):
         assert "t3_thread_update" in appel(tmp_path, t3="th1", **bash(c)), c
+
+
+def test_message_utilisateur_sans_file_rappelle_avant_le_premier_outil(tmp_path):
+    ctx = json.loads(appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="fais x"))["hookSpecificOutput"]
+    assert ctx["hookEventName"] == "UserPromptSubmit" and "taches ajoute" in ctx["additionalContext"]
+
+
+def test_message_utilisateur_avec_file_ouverte_silencieux(tmp_path):
+    file(tmp_path, [{"texte": "a", "etat": "faire"}])
+    assert appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="fais x") == ""
+
+
+def test_message_utilisateur_ne_compte_pas_comme_un_outil(tmp_path):
+    for _ in range(4):
+        appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
+    assert rappels(tmp_path, 5) == [5]

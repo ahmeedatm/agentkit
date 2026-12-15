@@ -16,7 +16,8 @@ Tout travail de plus de 2 étapes est tenu dans une file avec la commande `tache
 - Remarque de l'utilisateur en cours de travail : si elle invalide la tâche en cours, `taches ajoute --tete` ;
   sinon `taches ajoute` (fin de file) et répondre « ajoutée en position n ».
 - Ne pas s'arrêter tant que la file a des tâches ouvertes (le hook Stop bloque l'arrêt une fois).
-- Rappel `[taches]` reçu après plusieurs outils sans file : créer la file tout de suite, sauf travail de 1 ou 2 étapes.
+- Créer la file avant le premier outil. Les étapes se comptent sur toute la demande, faites comprises :
+  rappel `[taches]` reçu en cours de route, la créer tout de suite et cocher les étapes déjà faites.
 - Tâche bloquée (accès, 2FA, décision de l'utilisateur) : `taches bloque <n> "raison"`. Elle ressort en ligne `⚠️`
   dans le compte-rendu, jamais cochée faite.
 - Sortie de `taches` qui demande une action sur le fil : voir la règle du canal.
