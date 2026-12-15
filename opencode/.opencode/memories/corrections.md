@@ -42,13 +42,13 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
   accord de l'utilisateur au-delà de ~0,50 $, modèle le moins cher.
 - Jeton affiché par une interface (BotFather, console, page de clés) : ne jamais le recopier, dire où
   il est.
-- Page de clés (AI Studio, console) : jamais `orca snapshot` entier. Copier puis `pbpaste` vers `.env` ;
+- Page de clés (AI Studio, console) : jamais un snapshot entier de la page. Copier puis `pbpaste` vers `.env` ;
   filtrer `AIza|AQ\.|sk-|ghp_|glpat`.
 - Clé API refusée par curl : la retester avec le SDK du projet (une ligne Python) avant de la dire invalide.
 
 ### Sessions et outillage
 
-- Après la passation d'une tâche à une autre session Orca : plus de SendMessage vers elle sauf demande
+- Après la passation d'une tâche à une autre session : plus de SendMessage vers elle sauf demande
   de l'utilisateur ; une info utile se dit à l'utilisateur.
 - Pas de commit des specs `docs/superpowers/` : artefacts de travail.
 ### Shell et sessions parallèles
@@ -56,7 +56,3 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 - zsh : une variable non citée n'est pas découpée (`files="a b"; for f in $files` fait un seul tour). Prendre un tableau `files=(a b)` ou une fonction `ad(){ adb -s x "$@"; }`. Écrire `"${c}:refs/heads/x"`, car `"$c:refs"` est lu comme le modificateur `:r`.
 - zsh : `echo ===` et `--include=*.md` non cités font échouer toute la ligne. Écrire `echo '-----'`, `--include='*.md'`.
 - Script distant : l'écrire en local, `scp`, puis `ssh hôte python3 f.py` ; jamais de heredoc imbriqué dans `ssh '…'`. Lire les vrais noms de clés d'un `.env` avant de les utiliser.
-
-### Orca : écrire à une session lancée par `orca worktree create --agent claude`
-
-- Elle s'ouvre en chat : `orca terminal send` échoue (`terminal_handle_stale`). Utiliser `ListAgents` puis `SendMessage` avec son nom.

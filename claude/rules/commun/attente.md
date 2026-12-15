@@ -25,7 +25,7 @@ avec le message. Délai dépassé : sortie `124`. Chaque changement d'état est 
 - Lancer avec `Bash` `run_in_background: true` (une notification à la fin) ou `Monitor`
   (un événement par changement d'état). Le `--timeout` du script reste sous celui de l'outil.
 - Tester la vérif une fois au premier plan avant de la lancer en fond.
-- Pause d'UI courte : `orca wait --text|--selector|--fn`, jamais `wait-until.sh -- sh -c 'exit 1'` (un sleep déguisé).
+- Pause d'UI courte : l'attente d'UI du canal (règle `canal/`), jamais `wait-until.sh -- sh -c 'exit 1'` (un sleep déguisé).
 - Jamais `pgrep -f` dans la vérif : il matche sa propre ligne. Attendre un PID : `! kill -0 <pid>` (hook).
 - Une vérif écrite à la main ne cache jamais une erreur : elle sort en `2`.
 - Jamais de pipe après `wait-until.sh` (`| tail`) : le code de sortie devient celui du pipe. Relancer la vérif avant d'agir.

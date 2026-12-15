@@ -89,8 +89,8 @@
     "id": "skill orca-cli",
     "type": "skill",
     "cible": "asif:orca-cli",
-    "quand": "Piloter Orca : worktrees, terminaux, navigateur intégré, onglets.",
-    "consigne": "Pilotage d'Orca : charge la skill orca-cli",
+    "quand": "Sous Orca seulement (canal orca) : piloter Orca : worktrees, terminaux, navigateur intégré, onglets.",
+    "consigne": "Pilotage d'Orca, sous Orca seulement (ailleurs : bin/ide) : charge la skill orca-cli",
     "sous_guides": []
   },
   {

@@ -13,20 +13,43 @@ from .contexte import Contexte
 SCRIPT = "~/.local/share/asif/scripts/ranger-worktree.sh"
 COURANT = {"active", "current"}
 INCONNU = "?"  # sélecteur Orca qu'on ne sait pas relier à un chemin (name:, identity:, issue:)
-CONDUITE = (
+CONDUITE_ORCA = (
     "Ne range pas ton worktree : finis par ton compte-rendu (fusionné ou non), puis "
     "`orca worktree set --worktree active --workspace-status completed --json`. L'utilisateur peut encore te parler : "
     "le worktree se range plus tard, à la passe de nettoyage (worktree-isolation.md), ou quand l'utilisateur dit que "
     "c'est bon (alors seulement `" + SCRIPT + " <chemin>`)."
 )
-RAISON = (
+CONDUITE_NEUTRE = (
+    "Ne range pas ton worktree : finis par ton compte-rendu (fusionné ou non). L'utilisateur peut encore te parler : "
+    "le worktree se range plus tard, à la passe de nettoyage (worktree-isolation.md), ou quand l'utilisateur dit que "
+    "c'est bon (alors seulement `bin/ide ranger <chemin>`)."
+)
+RAISON_ORCA = (
     "Garde worktree : cette commande supprime le worktree où tourne ta session ({cible}). Orca fermerait ton onglet "
-    "tout de suite et couperait la session. " + CONDUITE
+    "tout de suite et couperait la session. "
+)
+RAISON_NEUTRE = (
+    "Garde worktree : cette commande supprime le worktree où tourne ta session ({cible}). Ta session serait "
+    "coupée avant ton compte-rendu. "
 )
 RAISON_INCONNU = (
     "Garde worktree : impossible de savoir si `orca worktree rm` vise le worktree où tourne ta session. "
-    "Désigne la cible par son chemin (`--worktree path:<chemin absolu>`). Si c'est le tien : " + CONDUITE
+    "Désigne la cible par son chemin (`--worktree path:<chemin absolu>`). Si c'est le tien : "
 )
+
+
+def canal(env=None) -> str:
+    """orca, t3 ou terminal : même règle que hooks/contexte.py (t3 passe avant orca, les ORCA_* sont hérités)."""
+    env = os.environ if env is None else env
+    if env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code" or env.get("T3CODE_THREAD_ID"):
+        return "t3"
+    if any(k.startswith("ORCA_") and v for k, v in env.items()) or env.get("TERM_PROGRAM") == "Orca":
+        return "orca"
+    return "terminal"
+
+
+def _conduite() -> str:
+    return CONDUITE_ORCA if canal() == "orca" else CONDUITE_NEUTRE
 
 
 def _absolu(chemin: str, cwd: str) -> str:
@@ -95,9 +118,10 @@ def executer(entree: dict, ctx: Contexte) -> Optional[dict]:
     ici = os.path.realpath(cwd)
     for cible in _cibles(commande, ici):
         if cible == INCONNU:
-            return _refus(RAISON_INCONNU)
+            return _refus(RAISON_INCONNU + _conduite())
         if ici == cible or ici.startswith(cible + os.sep):
-            return _refus(RAISON.format(cible=cible))
+            raison = RAISON_ORCA if canal() == "orca" else RAISON_NEUTRE
+            return _refus(raison.format(cible=cible) + _conduite())
     return None
 
 

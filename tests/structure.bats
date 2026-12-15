@@ -20,7 +20,7 @@ REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 }
 
 @test "aucun script .sh ni binaire de bin/ sans bit d'exécution" {
-  run bash -c "cd '$REPO' && for f in \$(find claude -type f -name '*.sh') claude/bin/installer.py claude/bin/asif-hook-bridge; do [ -x \"\$f\" ] || echo \"\$f\"; done"
+  run bash -c "cd '$REPO' && for f in \$(find claude -type f -name '*.sh') claude/bin/installer.py claude/bin/asif-hook-bridge claude/bin/ide; do [ -x \"\$f\" ] || echo \"\$f\"; done"
   [ -z "$output" ] || { echo "$output"; false; }
 }
 

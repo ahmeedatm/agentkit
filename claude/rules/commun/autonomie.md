@@ -15,8 +15,8 @@ Fait sans demander :
 - créer un worktree, éditer, lancer les tests en local, `npm ci` / tsc / lint, scripts du repo ;
 - lire les forges (PR, pipelines, jobs, logs) en lecture seule ;
 - vérifier une autre machine soi-même en SSH (alias SSH de l'inventaire de la personne), jamais la laisser en reste à faire ;
-- piloter une page web ou montrer quelque chose à l'utilisateur : réflexe navigateur intégré d'Orca
-  (`orca tab create --url`, `orca snapshot/click/screenshot`), pas Playwright MCP (hors tests e2e du dépôt) ;
+- piloter une page web ou montrer quelque chose à l'utilisateur : réflexe navigateur intégré de l'IDE
+  (`bin/ide ouvrir`, puis le pilotage du canal : voir `navigateur.md`), pas Playwright MCP (hors tests e2e du dépôt) ;
 - livrer sa propre PR de bout en bout : `rules/perso/autonomie.md` ;
 - préparer les brouillons (commentaire, message) prêts à valider ;
 - ranger ce que la tâche a créé (voir Nettoyage).
@@ -52,7 +52,7 @@ le proposer et attendre un oui ; « dis-le si tu n'en veux pas » n'est pas un a
 ## Nettoyage (avant de dire « fini »)
 
 - Worktrees de la tâche : propres et poussés/mergés → retirer (`worktree-isolation.md`), sauf celui où tourne
-  la session : il reste, carte Orca en `completed` (voir `worktree-isolation.md`, Nettoyage régulier).
+  la session : il reste, carte en `completed` (`bin/ide etat`) (voir `worktree-isolation.md`, Nettoyage régulier).
 - Clones d'essai, fichiers temporaires, processus de fond lancés pour la tâche.
 - Données de test créées sur un env partagé : supprimées, ou signalées si impossible.
 - Ne jamais supprimer ce qui appartient à un autre travail en cours.

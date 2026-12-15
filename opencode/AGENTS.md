@@ -22,8 +22,8 @@ rules[11]:
   - path: @.opencode/memories/file-de-taches.md
     description: "Règle asif : file-de-taches"
     applyTo[1]: **/*
-  - path: @.opencode/memories/navigateur-orca.md
-    description: "Règle asif : navigateur-orca"
+  - path: @.opencode/memories/navigateur.md
+    description: "Règle asif : navigateur"
     applyTo[1]: **/*
   - path: @.opencode/memories/repo-recon.md
     description: "Règle asif : repo-recon"

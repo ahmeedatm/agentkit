@@ -65,7 +65,7 @@ La liste des skills et leurs descriptions est déjà dans le contexte ; l'aiguil
   skill). MCP `rea` (200+ outils) seulement pour une longue session d'appels enchaînés.
 - `asif:security-audit` (Cloudflare) : chaque appel Task en `model: sonnet` ; sans budget donné
   par l'utilisateur, `budget: 20` agents ; profil `quick` sur un seul dossier tant qu'on ne l'a pas éprouvé.
-- Orca : `asif:orca-cli`, `orchestration` ; piloter une fenêtre : `asif:orca-cli` (guide `computer.md`).
+- Outils propres au canal (IDE) : voir la règle `canal/` injectée au démarrage.
 
 Les skills d'autres plugins (anthropic-skills…) suivent la même règle.
 Le hook `~/.local/share/asif/hooks/skills-auto.sh` retire à chaque démarrage le verrou

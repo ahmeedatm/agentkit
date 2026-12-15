@@ -38,6 +38,9 @@ class Base(unittest.TestCase):
             (self.plugin / "rules" / ctx).mkdir(parents=True)
             for n in noms:
                 (self.plugin / "rules" / ctx / n).write_text("# %s/%s\nligne un\nligne deux\n" % (ctx, n), encoding="utf-8")
+        (self.plugin / "rules" / "canal").mkdir()
+        for c in ("orca", "t3", "terminal"):
+            (self.plugin / "rules" / "canal" / ("%s.md" % c)).write_text("# canal/%s\nrègle du canal\n" % c, encoding="utf-8")
         (self.plugin / "contexte-boulot.txt").write_text("# dossiers de travail\n~/travail\n", encoding="utf-8")
 
     def depot(self, nom, remote=None):
@@ -48,9 +51,12 @@ class Base(unittest.TestCase):
             git(d, "remote", "add", "origin", remote)
         return d
 
-    def lancer(self, morceau, charge, plugin=None, cwd=None):
-        env = dict(os.environ, HOME=str(self.home))
-        p = subprocess.run([sys.executable, str((plugin or self.plugin) / "hooks" / "contexte.py"), "--morceau", str(morceau)],
+    def lancer(self, morceau, charge, plugin=None, cwd=None, env=None, args=()):
+        # environnement maîtrisé : aucune variable d'IDE héritée du poste qui lance les tests
+        base = {k: v for k, v in os.environ.items()
+                if not (k.startswith(("ORCA_", "T3CODE_")) or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
+        env = dict(base, HOME=str(self.home), **(env or {}))
+        p = subprocess.run([sys.executable, str((plugin or self.plugin) / "hooks" / "contexte.py"), "--morceau", str(morceau)] + list(args),
                            input=charge if isinstance(charge, str) else json.dumps(charge),
                            capture_output=True, text=True, env=env, cwd=str(cwd or self.tmp))
         sortie = json.loads(p.stdout)["hookSpecificOutput"] if p.stdout.strip() else None
@@ -103,6 +109,59 @@ class TestDetection(Base):
     def test_liste_absente_est_vide(self):
         (self.plugin / "contexte-boulot.txt").unlink()
         self.assertEqual(self.detecter(self.tmp)[0], "perso")
+
+
+class TestCanal(Base):
+    CAS = (({"CLAUDE_CODE_ENTRYPOINT": "t3-code"}, "t3"),
+           ({"T3CODE_THREAD_ID": "th-1"}, "t3"),
+           ({"ORCA_TERMINAL_HANDLE": "h"}, "orca"),
+           ({"ORCA_CLI_COMMAND": "/x/orca"}, "orca"),
+           ({"TERM_PROGRAM": "Orca"}, "orca"),
+           ({"TERM_PROGRAM": "iTerm.app", "ORCA_TERMINAL_HANDLE": ""}, "terminal"),
+           ({}, "terminal"),
+           # session T3 lancée depuis un terminal Orca : les ORCA_* sont hérités, t3 gagne
+           ({"CLAUDE_CODE_ENTRYPOINT": "t3-code", "ORCA_TERMINAL_HANDLE": "h", "TERM_PROGRAM": "Orca"}, "t3"),
+           ({"T3CODE_THREAD_ID": "th-1", "ORCA_CLI_COMMAND": "/x/orca"}, "t3"))
+
+    def charge(self, **extra):
+        return dict({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(self.tmp)}, **extra)
+
+    def test_detection_du_canal(self):
+        for env, attendu in self.CAS:
+            self.assertEqual(contexte.detecter_canal(env)[0], attendu, env)
+
+    def test_seule_la_regle_du_canal_est_injectee_apres_commun_et_perso(self):
+        for env, canal in self.CAS:
+            p, out = self.lancer(0, self.charge(), env=env)
+            texte = out["additionalContext"]
+            self.assertTrue(texte.startswith("Contexte : perso ("), texte[:60])
+            self.assertIn(" \u00b7 canal %s \u00b7 partie 01/01\n" % canal, texte.splitlines()[0] + "\n")
+            self.assertIn("# canal/%s\n" % canal, texte, env)
+            for autre in {"orca", "t3", "terminal"} - {canal}:
+                self.assertNotIn("# canal/%s\n" % autre, texte, env)
+            self.assertLess(texte.index("# perso/p.md"), texte.index("## Règles : canal/%s.md" % canal))
+
+    def test_perso_seul_n_injecte_pas_de_canal(self):
+        p, out = self.lancer(0, self.charge(), env={"CLAUDE_CODE_ENTRYPOINT": "t3-code"}, args=("--perso-seul",))
+        self.assertIn("# perso/p.md", out["additionalContext"])
+        self.assertNotIn("# canal/", out["additionalContext"])
+        self.assertNotIn("# commun/", out["additionalContext"])
+
+    def test_le_journal_porte_le_canal(self):
+        self.lancer(0, self.charge(), env={"ORCA_CLI_COMMAND": "/x/orca"})
+        e = json.loads((self.home / ".local/state/asif/contexte.jsonl").read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual(e["canal"], "orca")
+
+    def test_regle_de_canal_absente_ne_casse_rien(self):
+        (self.plugin / "rules" / "canal" / "t3.md").unlink()
+        p, out = self.lancer(0, self.charge(), env={"T3CODE_THREAD_ID": "x"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("canal t3", out["additionalContext"])
+        self.assertIn("# commun/a.md", out["additionalContext"])
+
+    def test_le_dossier_canal_n_est_pas_un_contexte(self):
+        noms = [n for n, _ in contexte.regles(self.plugin, ("commun", "perso"))]
+        self.assertFalse(any(n.startswith("canal/") for n in noms))
 
 
 class TestRacineDuPlugin(unittest.TestCase):
@@ -250,6 +309,48 @@ class TestSessionStart(Base):
         self.assertNotIn("# boulot/w.md", (out or {}).get("additionalContext", ""))
 
 
+class TestVraiesReglesDuPlugin(unittest.TestCase):
+    """Règles neutres dans commun/, spécifiques dans canal/ : ce que chaque canal reçoit vraiment au démarrage."""
+
+    def demarrage(self, env_canal):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(tmp), True)
+        base = {k: v for k, v in os.environ.items()
+                if not (k.startswith(("ORCA_", "T3CODE_")) or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
+        env = dict(base, HOME=str(tmp), **env_canal)
+        charge = json.dumps({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(tmp)})
+        morceaux = []
+        for i in range(contexte.NB_SESSION_START):
+            p = subprocess.run([sys.executable, str(SCRIPT), "--morceau", str(i)], input=charge,
+                               capture_output=True, text=True, env=env, cwd=str(tmp))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            if p.stdout.strip():
+                morceaux.append(json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"])
+        # le chemin du plugin (variable développée) peut contenir « orca » selon l'endroit du checkout : hors sujet ici
+        return "\n".join(morceaux).replace(str(PLUGIN), "<plugin>")
+
+    def test_aucune_regle_commune_ne_nomme_orca(self):
+        for chemin in sorted((PLUGIN / "rules" / "commun").glob("*.md")):
+            self.assertNotIn("orca", chemin.read_text(encoding="utf-8").lower(), chemin.name)
+
+    def test_demarrage_sous_t3_sans_orca_hors_de_la_regle_orca(self):
+        texte = self.demarrage({"CLAUDE_CODE_ENTRYPOINT": "t3-code", "ORCA_TERMINAL_HANDLE": "h"})
+        self.assertIn("canal t3", texte)
+        self.assertIn("mcp__t3-code__preview_open", texte)
+        self.assertNotIn("orca", texte.lower())
+
+    def test_demarrage_sous_orca_sans_t3_hors_de_la_regle_t3(self):
+        texte = self.demarrage({"ORCA_CLI_COMMAND": "/x/orca"})
+        self.assertIn("canal orca", texte)
+        self.assertIn("orca tab create", texte)
+        self.assertNotIn("t3 thread", texte.lower())
+        self.assertNotIn("mcp__t3-code", texte)
+
+    def test_regles_de_canal_courtes(self):
+        for c in ("orca", "t3", "terminal"):
+            self.assertLessEqual(len((PLUGIN / "rules" / "canal" / ("%s.md" % c)).read_text(encoding="utf-8")), 3000, c)
+
+
 class TestCapacite(unittest.TestCase):
     """Les vraies règles du plugin tiennent dans les morceaux prévus par hooks.json."""
 
@@ -260,6 +361,13 @@ class TestCapacite(unittest.TestCase):
         m = self.morceaux(("commun", "perso"), "Contexte : perso (motif)")
         self.assertLessEqual(len(m), contexte.NB_SESSION_START, "%d morceaux, %d caractères" % (len(m), sum(map(len, m))))
         self.assertTrue(all(len(x) <= contexte.LIMITE for x in m))
+
+    def test_commun_perso_et_canal_tiennent_dans_les_morceaux(self):
+        for c in ("orca", "t3", "terminal"):
+            fichiers = contexte.regles(PLUGIN, ("commun", "perso")) + contexte.regle_canal(PLUGIN, c)
+            m = contexte.numeroter(fichiers, "Contexte : perso (motif) \u00b7 canal %s" % c)
+            self.assertLessEqual(len(m), contexte.NB_SESSION_START, c)
+            self.assertTrue(all(len(x) <= contexte.LIMITE for x in m), c)
 
     def test_commun_seul_tient_dans_les_morceaux_de_session_start(self):
         m = self.morceaux(("commun",), "Contexte : boulot (motif)")

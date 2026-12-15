@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Injecte les règles du plugin : `commun`, plus `perso` en contexte perso.
+"""Injecte les règles du plugin : `commun`, plus `perso` en contexte perso, plus `canal/<canal>.md`.
 
   contexte.py --morceau <i>
 
@@ -7,6 +7,8 @@ SessionStart : détecte le contexte (remote git de $ASIF_HOTE_BOULOT ou dossier 
 perso), découpe rules/commun/*.md (+ rules/perso/*.md en perso) en morceaux de 9 500 caractères au plus et rend le
 morceau i. Un hook par morceau dans hooks.json : l'injection d'un hook ne passe en ligne que sous ~10 000
 caractères, et les hooks d'un même événement s'additionnent. Morceau vide : aucune sortie.
+Canal (orca, t3 ou terminal) : lu dans l'environnement ; t3 avant orca (une session T3 lancée depuis un terminal
+Orca hérite des ORCA_*). Sa règle rules/canal/<canal>.md est injectée après les autres, sauf avec --perso-seul.
 Journal : ~/.local/state/asif/contexte.jsonl. Fail-open : erreur = commun seul, sortie 0, une ligne sur stderr.
 Python 3.9, bibliothèque standard seule.
 """
@@ -59,18 +61,46 @@ def detecter(cwd, racine, home=None):
     return "perso", "aucun remote %s, hors dossiers connus" % HOTE_BOULOT
 
 
+def detecter_canal(env):
+    """(canal, motif) : t3, orca ou terminal. t3 passe avant orca (les ORCA_* sont hérités d'un terminal Orca)."""
+    if env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code":
+        return "t3", "CLAUDE_CODE_ENTRYPOINT=t3-code"
+    if env.get("T3CODE_THREAD_ID"):
+        return "t3", "T3CODE_THREAD_ID"
+    for cle in sorted(env):
+        if cle.startswith("ORCA_") and env[cle]:
+            return "orca", cle
+    if env.get("TERM_PROGRAM") == "Orca":
+        return "orca", "TERM_PROGRAM=Orca"
+    return "terminal", "aucune variable d'IDE"
+
+
 def regles(racine, contextes):
     """[(commun/x.md, texte)] : fichiers de chaque dossier dans l'ordre donné puis l'ordre du nom.
     Un fichier à front matter `paths:` n'est pas injecté (Claude Code le charge par chemin), ni un sous-dossier."""
     sortie = []
     for ctx in contextes:
         for chemin in sorted((Path(racine) / "rules" / ctx).glob("*.md")):
-            with open(str(chemin), encoding="utf-8", newline="") as f:
-                texte = f.read().replace("${CLAUDE_PLUGIN_ROOT}", str(racine))   # variable non développée dans le contexte injecté
-            if texte.startswith("---") and re.search(r"(?m)^paths:", texte.split("\n---", 1)[0]):
-                continue
-            sortie.append(("%s/%s" % (ctx, chemin.name), texte))
-    return sortie
+            sortie.append(_lire(racine, chemin, "%s/%s" % (ctx, chemin.name)))
+    return [x for x in sortie if x]
+
+
+def _lire(racine, chemin, nom):
+    """(nom, texte) d'une règle, ou None si elle porte un front matter `paths:`."""
+    with open(str(chemin), encoding="utf-8", newline="") as f:
+        texte = f.read().replace("${CLAUDE_PLUGIN_ROOT}", str(racine))   # variable non développée dans le contexte injecté
+    if texte.startswith("---") and re.search(r"(?m)^paths:", texte.split("\n---", 1)[0]):
+        return None
+    return nom, texte
+
+
+def regle_canal(racine, canal):
+    """[(canal/<canal>.md, texte)] : la règle du canal, ou [] si elle manque ou est illisible (fail-open)."""
+    try:
+        r = _lire(racine, Path(racine) / "rules" / "canal" / ("%s.md" % canal), "canal/%s.md" % canal)
+    except OSError:
+        return []
+    return [r] if r else []
 
 
 def _lignes(texte, limite):
@@ -134,35 +164,41 @@ def emettre(evenement, texte):
                      ensure_ascii=False))
 
 
-def journaliser(home, i, evenement, sid, ctx, motif, cwd):
+def journaliser(home, i, evenement, sid, ctx, motif, cwd, canal):
     if i not in (0, -1):
         return
     try:
         ecrire_journal(home, {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "session": sid,
-                              "evenement": evenement, "contexte": ctx, "motif": motif, "cwd": cwd})
+                              "evenement": evenement, "contexte": ctx, "motif": motif, "canal": canal, "cwd": cwd})
     except OSError as e:
         print("contexte.py : journal illisible (%s)" % e, file=sys.stderr)
 
 
-def session_start(i, sid, cwd, home, perso_seul=False):
-    """Morceau i des règles commun + contexte détecté (ou perso seul quand commun est statique)."""
+def session_start(i, sid, cwd, home, perso_seul=False, env=None):
+    """Morceau i des règles commun + contexte détecté + règle du canal (ou perso seul quand commun est statique)."""
+    try:
+        canal, _ = detecter_canal(os.environ if env is None else env)
+    except Exception:  # fail-open : canal illisible = terminal
+        canal = "terminal"
+    suffixe = " \u00b7 canal %s" % canal
     try:
         ctx, motif = detecter(cwd, RACINE, home)
         if perso_seul:
             if ctx != "perso":
-                journaliser(home, i, "SessionStart", sid, ctx, motif, cwd)
+                journaliser(home, i, "SessionStart", sid, ctx, motif, cwd, canal)
                 return
-            contextes, ligne = ("perso",), "Contexte : %s (%s)" % (ctx, motif)
+            contextes, ligne = ("perso",), "Contexte : %s (%s)%s" % (ctx, motif, suffixe)
         else:
-            contextes, ligne = (("commun", "perso") if ctx == "perso" else ("commun",)), "Contexte : %s (%s)" % (ctx, motif)
+            contextes, ligne = (("commun", "perso") if ctx == "perso" else ("commun",)), "Contexte : %s (%s)%s" % (ctx, motif, suffixe)
     except Exception as e:  # fail-open : commun seul (ou rien en perso_seul)
         print("contexte.py : détection impossible, commun seul (%s)" % e, file=sys.stderr)
         if perso_seul:
             return
         ctx, motif = "commun", "erreur de détection"
-        contextes, ligne = ("commun",), "Contexte : commun seul (erreur de détection)"
-    journaliser(home, i, "SessionStart", sid, ctx, motif, cwd)
-    morceaux = numeroter(regles(RACINE, contextes), ligne)
+        contextes, ligne = ("commun",), "Contexte : commun seul (erreur de détection)" + suffixe
+    journaliser(home, i, "SessionStart", sid, ctx, motif, cwd, canal)
+    fichiers = regles(RACINE, contextes) + ([] if perso_seul else regle_canal(RACINE, canal))
+    morceaux = numeroter(fichiers, ligne)
     if i == -1:
         if morceaux:
             emettre("SessionStart", "\n\n".join(morceaux))

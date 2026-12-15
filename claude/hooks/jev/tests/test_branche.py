@@ -1,9 +1,21 @@
+import os
+
 import pytest
 
 from jev import branche
 from jev.contexte import Contexte
 
 WT = "/Users/test/orca/workspaces/proj/feat-proj-nas"
+
+
+@pytest.fixture(autouse=True)
+def canal_orca(monkeypatch):
+    """Les tests existants décrivent la conduite sous Orca ; les autres canaux ont leur test plus bas."""
+    for cle in [k for k in os.environ if k.startswith(("ORCA_", "T3CODE_"))]:
+        monkeypatch.delenv(cle)
+    monkeypatch.delenv("CLAUDE_CODE_ENTRYPOINT", raising=False)
+    monkeypatch.delenv("TERM_PROGRAM", raising=False)
+    monkeypatch.setenv("ORCA_CLI_COMMAND", "orca")
 
 
 @pytest.fixture
@@ -115,3 +127,23 @@ def test_lien_symbolique_refuse(tmp_path, ctx):
     (tmp_path / "vrai").mkdir()
     (tmp_path / "lien").symlink_to(tmp_path / "vrai")
     refus(branche.executer(entree(f"git worktree remove {tmp_path / 'vrai'}", cwd=str(tmp_path / "lien")), ctx))
+
+
+# --- la conduite suit le canal : pas de `orca worktree set` hors Orca ---
+
+@pytest.mark.parametrize("env", [
+    {"CLAUDE_CODE_ENTRYPOINT": "t3-code", "ORCA_CLI_COMMAND": "orca"},  # T3 lancé depuis un terminal Orca
+    {"T3CODE_THREAD_ID": "th1"},
+    {},
+])
+def test_conduite_sans_orca_hors_canal_orca(ctx, monkeypatch, env):
+    monkeypatch.delenv("ORCA_CLI_COMMAND")
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    for cmd in (f"git worktree remove {WT}", f"orca worktree rm --worktree path:{WT}",
+                "orca worktree rm --worktree name:x"):
+        raison = refus(branche.executer(entree(cmd), ctx))
+        assert "orca worktree set" not in raison
+        assert "Orca fermerait" not in raison
+        assert "compte-rendu" in raison
+        assert "bin/ide ranger" in raison
