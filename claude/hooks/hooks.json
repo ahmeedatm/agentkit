@@ -148,6 +148,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-taches.py\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

@@ -14,12 +14,23 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 - Si l'attente reste nécessaire, dire en une phrase pourquoi, et répondre quand même à la vraie
   question avec ce qui est déjà observable (qualité, cohérence), pas seulement l'état « en cours ».
 
+## Vérifier avant d'affirmer
+
+- Avant d'écrire « le code fait X » ou « X n'existe pas » : rouvrir le code et citer `fichier:ligne`,
+  même si on l'a déjà dit plus tôt dans la session.
+- Un fait dont dépend une réponse ou une action (URL, chemin, nom d'option, valeur, comportement d'API) se
+  vérifie, il ne se devine pas. Non vérifiable : le dire, `⚠️` non vérifié.
+
+## Journal des frictions
+
+- Fin d'une skill où une action s'est répétée ou a coincé : `journal-skill "<skill>" "<friction>"`. `asif:learn` (JOURNAL) le relit.
+
 ## Citer une ressource : toujours un lien cliquable
 
 - Dans la conversation, toute ressource citée qui a une adresse (ticket, MR ou PR, issue, page de
   doc, fichier d'un dépôt distant, article, produit, dashboard) est un lien markdown
   `[nom court](url)`, jamais le nom nu. Vaut aussi dans les tableaux et les retours de sous-agents.
-- L'URL vient de la source (sortie d'outil, remote git, API, page lue), jamais devinée. Pas d'URL
+- L'URL vient de la source (sortie d'outil, remote git, API, page lue). Pas d'URL
   sûre : nom nu, sans lien inventé. Un fichier local garde son chemin exact.
 - Hors champ : le texte publié sur un outil tiers, qui garde sa propre syntaxe.
 

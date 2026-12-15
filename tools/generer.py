@@ -11,6 +11,7 @@ autres   : rulesync (antigravity-plugin, opencode, codexcli) sur un arbre d'entr
            rapport-generation.md. Python 3.9+, bibliothèque standard seule + rulesync.
 """
 import filecmp
+import json
 import os
 import re
 import shutil
@@ -27,6 +28,11 @@ SORTIES = ("claude", "agy", "opencode", "codex")
 CIBLES = {"agy": ("antigravity-plugin", "rules,subagents,skills"),
           "opencode": ("opencode", "rules,subagents,skills"),
           "codex": ("codexcli", "rules,subagents,skills")}
+
+
+def nom_plugin() -> str:
+    """Nom du plugin lu dans son manifeste : le nom du dossier change d'un worktree à l'autre."""
+    return json.loads((EXTRAS / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
 
 
 def copier(src, dst):
@@ -75,7 +81,7 @@ def arbre_entree(tmp):
     regles.mkdir(parents=True)
     (regles / "00-asif.md").write_text(
         '---\nroot: true\ntargets: ["*"]\ndescription: "Règles communes d\'asif"\nglobs: ["**/*"]\n---\n'
-        "# %s\n\nRègles de ce plugin : voir les fichiers de ce dossier.\n" % RACINE.name.replace("-build", ""), encoding="utf-8")
+        "# %s\n\nRègles de ce plugin : voir les fichiers de ce dossier.\n" % nom_plugin(), encoding="utf-8")
     for r in sorted(f for d in ("commun", "perso") for f in (EXTRAS / "rules" / d).glob("*.md")):
         corps = r.read_text(encoding="utf-8")
         desc = "Règle asif : " + r.stem

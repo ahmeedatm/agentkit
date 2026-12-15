@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Ajoute une ligne de friction au journal des skills.
+
+  journal-skill "<skill>" "<friction>"
+
+Journal : ${XDG_STATE_HOME:-~/.local/state}/asif/journal-skills.md, une ligne par friction.
+"""
+import datetime
+import os
+import sys
+from pathlib import Path
+
+
+def journal_path():
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "asif" / "journal-skills.md"
+
+
+def main(argv):
+    if len(argv) != 2 or not argv[0].strip() or not argv[1].strip():
+        print('usage: journal-skill "<skill>" "<friction>"', file=sys.stderr)
+        return 64
+    skill, friction = (" ".join(a.split()) for a in argv)
+    p = journal_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(f"- {datetime.date.today().isoformat()} | {skill} | {friction}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

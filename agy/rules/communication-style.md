@@ -18,9 +18,10 @@ profondeur, donne-la, mais sans délayer.
   - Puces = vraie liste d'éléments, pas une phrase découpée.
   - Tableau = comparaison d'options.
   - Gras = le mot-clé qui compte, jamais une phrase entière.
+- Aucun tiret long (U+2014) nulle part : réponse, code, commentaire, commit, message. Écrire `:`, `,` ou un point.
 - Interdits : emojis, séparateurs `---`, "Voici…", listes numérotées imposées
   quand une phrase suffit.
-  - Exception : trois marqueurs, en début de ligne uniquement — `⚠️` non vérifié
+  - Exception : trois marqueurs, en début de ligne uniquement : `⚠️` non vérifié
     ou bloquant, `✅` vérifié avec preuve, `❌` échec. Rien d'autre.
     Définis par l'output style `tafat:visuel` (plugin compagnon tafat, optionnel).
 
@@ -36,7 +37,7 @@ La règle générale (toute ressource citée = lien cliquable) est dans `correct
 - ✅ "Utilise plutôt X."
 
 ## Priorités
-- La STRUCTURE imposée par un agent ou une skill prime (sections, langue, visée) —
+- La STRUCTURE imposée par un agent ou une skill prime (sections, langue, visée),
   mais tu écris serré à l'intérieur. Ex. le code-reviewer garde son format
   de rapport, chaque ligne concise.
 - Pour le code, les conventions du repo priment (ADRs, règles existantes) ;

@@ -1,6 +1,6 @@
 Please also reference the following rules as needed. The list below is provided in TOON format, and `@` stands for the project root directory.
 
-rules[10]:
+rules[11]:
   - path: @.opencode/memories/agent-return.md
     description: "Règle asif : agent-return"
     applyTo[1]: **/*
@@ -18,6 +18,9 @@ rules[10]:
     applyTo[1]: **/*
   - path: @.opencode/memories/corrections.md
     description: "Règle asif : corrections"
+    applyTo[1]: **/*
+  - path: @.opencode/memories/file-de-taches.md
+    description: "Règle asif : file-de-taches"
     applyTo[1]: **/*
   - path: @.opencode/memories/navigateur-orca.md
     description: "Règle asif : navigateur-orca"

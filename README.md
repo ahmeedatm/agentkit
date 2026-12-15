@@ -35,8 +35,12 @@ It is the daily driver of its author, extracted and published as a single instal
 | **Skills** | 13 | `scope` (size a task or an idea, ask only what matters, design document when it is big), `debug` (root cause before any fix), `research` (multi-source research with verified citations), `test` (probe a running app for real), `learn` (turn a correction or a session retro into rules, without piling up), `product` (product layers plus seven product-owner guides: user stories, story map, splitting, backlog, prioritization, roadmap, release readiness), `project` (idea to delivery chain), `go`, `orca-cli`, `security-audit`, `reverse-engineer-anything`, `skill-creator`, `subagent-creator` |
 | **Subagents** | 9 | `planner`, `implementer` (code and its tests), `debugger`, `code-reviewer`, `security-reviewer`, `code-scout`, `researcher` (official docs or multi-source facts, every one with the page it was read on), `session-analyst`, `sf-relay` |
 | **Workflows** | 2 | `deliver` (plan, code and tests, verified review, fixes) and `review` (four review angles, every finding re-checked by a second pass) |
-| **Hooks** | 4 guards + router | guards refuse weakened tests, unbounded wait loops and mechanical shell mistakes, and gate subagent delegation; a router nudges the right skill at the right moment; rules are injected at session start |
-| **Rules** | 10 | communication style, subagent contract, autonomy, tests, worktree isolation, repo reconnaissance before writing code |
+| **Hooks** | 4 guards + router | guards refuse weakened tests, unbounded wait loops and mechanical shell mistakes, and gate subagent delegation; a router nudges the right skill at the right moment; rules are injected at session start; a Stop hook refuses to end a session while its task queue (`taches`) has open tasks |
+| **Rules** | 11 | communication style, subagent contract, autonomy, tests, worktree isolation, repo reconnaissance before writing code, task queue |
+
+Friction journal: skills log repeated or stuck actions with `journal-skill`. `scripts/revue-journal.sh` reviews new
+lines with `claude -p` (proposals only, report in `~/.local/state/asif/revues/`). Nothing is scheduled for you; to run it
+weekly, add a cron line such as `0 9 * * 1 /path/to/asif/scripts/revue-journal.sh`.
 
 ## Companion plugins
 

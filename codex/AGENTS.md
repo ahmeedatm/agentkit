@@ -264,9 +264,10 @@ profondeur, donne-la, mais sans délayer.
   - Puces = vraie liste d'éléments, pas une phrase découpée.
   - Tableau = comparaison d'options.
   - Gras = le mot-clé qui compte, jamais une phrase entière.
+- Aucun tiret long (U+2014) nulle part : réponse, code, commentaire, commit, message. Écrire `:`, `,` ou un point.
 - Interdits : emojis, séparateurs `---`, "Voici…", listes numérotées imposées
   quand une phrase suffit.
-  - Exception : trois marqueurs, en début de ligne uniquement — `⚠️` non vérifié
+  - Exception : trois marqueurs, en début de ligne uniquement : `⚠️` non vérifié
     ou bloquant, `✅` vérifié avec preuve, `❌` échec. Rien d'autre.
     Définis par l'output style `tafat:visuel` (plugin compagnon tafat, optionnel).
 
@@ -282,7 +283,7 @@ La règle générale (toute ressource citée = lien cliquable) est dans `correct
 - ✅ "Utilise plutôt X."
 
 ## Priorités
-- La STRUCTURE imposée par un agent ou une skill prime (sections, langue, visée) —
+- La STRUCTURE imposée par un agent ou une skill prime (sections, langue, visée),
   mais tu écris serré à l'intérieur. Ex. le code-reviewer garde son format
   de rapport, chaque ligne concise.
 - Pour le code, les conventions du repo priment (ADRs, règles existantes) ;
@@ -304,12 +305,23 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 - Si l'attente reste nécessaire, dire en une phrase pourquoi, et répondre quand même à la vraie
   question avec ce qui est déjà observable (qualité, cohérence), pas seulement l'état « en cours ».
 
+## Vérifier avant d'affirmer
+
+- Avant d'écrire « le code fait X » ou « X n'existe pas » : rouvrir le code et citer `fichier:ligne`,
+  même si on l'a déjà dit plus tôt dans la session.
+- Un fait dont dépend une réponse ou une action (URL, chemin, nom d'option, valeur, comportement d'API) se
+  vérifie, il ne se devine pas. Non vérifiable : le dire, `⚠️` non vérifié.
+
+## Journal des frictions
+
+- Fin d'une skill où une action s'est répétée ou a coincé : `journal-skill "<skill>" "<friction>"`. `asif:learn` (JOURNAL) le relit.
+
 ## Citer une ressource : toujours un lien cliquable
 
 - Dans la conversation, toute ressource citée qui a une adresse (ticket, MR ou PR, issue, page de
   doc, fichier d'un dépôt distant, article, produit, dashboard) est un lien markdown
   `[nom court](url)`, jamais le nom nu. Vaut aussi dans les tableaux et les retours de sous-agents.
-- L'URL vient de la source (sortie d'outil, remote git, API, page lue), jamais devinée. Pas d'URL
+- L'URL vient de la source (sortie d'outil, remote git, API, page lue). Pas d'URL
   sûre : nom nu, sans lien inventé. Un fichier local garde son chemin exact.
 - Hors champ : le texte publié sur un outil tiers, qui garde sa propre syntaxe.
 
@@ -339,6 +351,27 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 ### Orca : écrire à une session lancée par `orca worktree create --agent claude`
 
 - Elle s'ouvre en chat : `orca terminal send` échoue (`terminal_handle_stale`). Utiliser `ListAgents` puis `SendMessage` avec son nom.
+
+# File de tâches
+
+Tout travail de plus de 2 étapes est tenu dans une file avec la commande `taches` (une file par session).
+
+## Commandes
+
+- `taches ajoute "texte" [--tete]`, `taches fait <n>`, `taches bloque <n> "raison"`, `taches voir`, `taches vide`.
+- La tâche en cours est la première ouverte. Chaque commande affiche la file et un compteur `[3/7] tâche en cours`.
+- Sous Orca, le compteur s'affiche sur la carte du worktree.
+
+## Règles
+
+- Remarque de l'utilisateur en cours de travail : si elle invalide la tâche en cours, `taches ajoute --tete` ;
+  sinon `taches ajoute` (fin de file) et répondre « ajoutée en position n ».
+- Ne pas s'arrêter tant que la file a des tâches ouvertes (le hook Stop bloque l'arrêt une fois).
+- Tâche bloquée (accès, 2FA, décision de l'utilisateur) : `taches bloque <n> "raison"`. Elle ressort en ligne `⚠️`
+  dans le compte-rendu, jamais cochée faite.
+- Sortie qui finit par `T3: préfixe du titre du fil = "[k/N]"` : outil MCP `t3_thread_update` (rename), titre =
+  ce préfixe suivi du sujet du fil, sans l'ancien préfixe. Préfixe vide : retirer le préfixe.
+- Travail fini : `taches vide`.
 
 # Navigateur : toujours celui d'Orca
 
@@ -373,20 +406,25 @@ jamais un onglet Orca.
 
 Le repo est la source de vérité du style, pas ta mémoire ni tes habitudes.
 **Avant d'écrire une seule ligne**, tu inspectes ce qui existe et tu **réutilises** avant de créer.
-Coder « à l'aveugle » (inventer un keyword/helper/pattern qui existe déjà, ou ignorer la convention locale) est une faute — pas un raccourci.
+Coder « à l'aveugle » (inventer un keyword/helper/pattern qui existe déjà, ou ignorer la convention locale) est une faute, pas un raccourci.
 
 ## Passe de reconnaissance (OBLIGATOIRE et BLOQUANTE)
 
 Avant d'implémenter, dans le repo courant :
 
-0. **Rafraîchir les refs** — `git fetch --prune` (puis `git pull` si tu lis le working tree) sur **chaque** repo que la tâche va lire, AVANT de conclure quoi que ce soit. Un repo cloné localement n'est PAS à jour par défaut : vérifier sur quelle branche il est (`git status -b`, `git branch --show-current`) et lire le contenu sur `origin/master`, jamais l'arbre de travail d'un checkout dont tu ne contrôles pas la branche — il peut être resté des semaines sur une branche `[gone]`. Vaut aussi (et surtout) pour la planification, le brainstorming et les analyses de blocages : une ref périmée fabrique de faux blocages et des branches « non mergées » qui le sont depuis longtemps. `--prune` est ce qui révèle qu'une branche a disparu du remote, donc qu'elle a été mergée. Lire un `origin/<branche>` sans avoir fetché n'est pas une vérification.
-1. **Voisinage** — lire 1-2 fichiers du **même dossier/feature** que la cible pour capter le pattern local (structure, nommage, imports, style).
-2. **Assets partagés** — repérer et lire les ressources mutualisées (helpers, ids centralisés, variables, fixtures, wordings) avant d'en réinventer.
-3. **Doublon** — `grep`/recherche du nom (ou d'un synonyme) de ce que tu allais créer. **S'il existe déjà → réutiliser, jamais dupliquer.**
-4. **Point d'entrée / conventions projet** — lire `README`, `CONTRIBUTING`, `.claude/rules/`, ou l'équivalent du repo pour les conventions non évidentes.
-5. **PR ouvertes** — avant de coder une feature CI/release/infra : lister les PR ouvertes du projet ; un collègue l'a peut-être déjà.
+0. **Rafraîchir les refs** : `git fetch --prune` (puis `git pull` si tu lis le working tree) sur **chaque** repo que la tâche va lire, AVANT de conclure quoi que ce soit. Un repo cloné localement n'est PAS à jour par défaut : vérifier sur quelle branche il est (`git status -b`, `git branch --show-current`) et lire le contenu sur `origin/master`, jamais l'arbre de travail d'un checkout dont tu ne contrôles pas la branche : il peut être resté des semaines sur une branche `[gone]`. Vaut aussi (et surtout) pour la planification, le brainstorming et les analyses de blocages : une ref périmée fabrique de faux blocages et des branches « non mergées » qui le sont depuis longtemps. `--prune` est ce qui révèle qu'une branche a disparu du remote, donc qu'elle a été mergée. Lire un `origin/<branche>` sans avoir fetché n'est pas une vérification.
+1. **Voisinage** : lire 1-2 fichiers du **même dossier/feature** que la cible pour capter le pattern local (structure, nommage, imports, style).
+2. **Assets partagés** : repérer et lire les ressources mutualisées (helpers, ids centralisés, variables, fixtures, wordings) avant d'en réinventer.
+3. **Doublon** : `grep`/recherche du nom (ou d'un synonyme) de ce que tu allais créer. **S'il existe déjà → réutiliser, jamais dupliquer.**
+4. **Point d'entrée / conventions projet** : lire `README`, `CONTRIBUTING`, `.claude/rules/`, ou l'équivalent du repo pour les conventions non évidentes.
+5. **PR ouvertes** : avant de coder une feature CI/release/infra : lister les PR ouvertes du projet ; un collègue l'a peut-être déjà.
 
 Si la reco révèle un pattern existant, tu t'y conformes **même s'il diffère de ton style par défaut**. Divergence de style = seulement si l'existant est objectivement cassé, et alors tu le signales, tu ne l'imposes pas en silence.
+
+## Lecture groupée (changement multi-fichiers)
+
+- Lister d'abord tous les fichiers nécessaires (voisinage compris), les lire en un seul lot d'appels parallèles.
+- Puis faire toutes les éditions, puis lancer les tests touchés une fois. Pas de boucle lire, éditer, relire, tester.
 
 ## Red flags (tu es en train de coder à l'aveugle)
 
