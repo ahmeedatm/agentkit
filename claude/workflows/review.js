@@ -209,7 +209,6 @@ const SEUIL_ACCORD_USD = 0.5
 const CHEMIN_SUR = /^[\w ./~+-]+$/
 
 async function evaluer(a) {
-  const debut = Date.now()
   const erreur = raison => ({ mode: 'eval', statut: 'erreur', raison })
   const sur = c => typeof c === 'string' && CHEMIN_SUR.test(c) && !c.includes('..')
   if (!sur(a.banc) || !sur(a.jeu)) return erreur('args.banc et args.jeu sont obligatoires : chemins sans guillemet ni « .. » (lettres, chiffres, espace, . / ~ + - _)')
@@ -314,7 +313,7 @@ async function evaluer(a) {
   }))
 
   const echecs = resultats.filter(r => r.statut === 'echec').map(r => ({ id: r.id, raison: r.raison }))
-  const duree = Math.round((Date.now() - debut) / 1000)
+  // Pas de durée : Date.now() est interdit dans un workflow (il casse la reprise) ; duree_s reste vide dans l'historique.
   // sf : qui a vraiment relu les angles délégables (repli compté), pas seulement l'interrupteur.
   const sf = !compteSf.sf ? 'non' : compteSf.claude ? 'mixte' : 'oui'
   // Entrée de clore réduite à ce qu'il compte (bloquant par problème, juge) : le passeur la retape, elle reste courte.
@@ -322,7 +321,7 @@ async function evaluer(a) {
   const partiel = !!a.limite || echecs.length > 0 || restes.length > 0
   // Pilote (limite) : score rendu, aucune ligne d'historique (le run complet le rejoue).
   const clore = await sh('clore',
-    `clore --jeu ${q(a.jeu)}${partiel ? ' --partiel' : ''}${a.limite ? ' --sans-historique' : ''} --duree-s ${duree} --sf ${sf}`,
+    `clore --jeu ${q(a.jeu)}${partiel ? ' --partiel' : ''}${a.limite ? ' --sans-historique' : ''} --sf ${sf}`,
     JSON.stringify({ cas: entree }))
   if (!clore.ok) return { mode: 'eval', statut: 'erreur', raison: clore.raison || 'clore refusé', echecs, restes }
   const chat = clore.chat + (compteSf.claude ? ` · ${compteSf.claude} relecture(s) sur Claude faute de sf` : '')

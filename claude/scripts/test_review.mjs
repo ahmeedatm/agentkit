@@ -154,6 +154,15 @@ const cas = {
     // clore ne reçoit que ce qu'il compte : ni texte de problème ni fichier (le passeur retape cette entrée).
     assert.ok(r.j.clore.includes('"problemes":[{"bloquant":true},') && !r.j.clore.includes('"probleme"'))
   },
+  // Le moteur de workflow refuse Date.now() / new Date() (ils cassent la reprise) : le mode eval ne doit pas en dépendre.
+  'eval : aucun appel à Date (interdit par le moteur de workflow)': async () => {
+    const vrai = Date.now
+    Date.now = () => { throw new Error('Date.now() interdit dans un workflow') }
+    try {
+      const { resultat } = await lancerEval({ oui: true })
+      assert.equal(resultat.statut, 'ok')
+    } finally { Date.now = vrai }
+  },
   'eval : nettoyage raté => chemin signalé dans restes et run partiel': async () => {
     const r = await lancerEval({ oui: true }, { nettoyerDiff: { ok: false, raison: 'refusé' } })
     assert.deepEqual(r.resultat.restes.sort(), ['/tmp/review-eval-DIFFCORRf1.patch', '/tmp/review-eval-DIFFCORRf2.patch'])
