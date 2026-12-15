@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Aucune référence courte (sans « asif: ») aux skills, agents et workflows du plugin, dans les contextes
+# Aucune référence courte (sans « agentkit: ») aux skills, agents et workflows du plugin, dans les contextes
 # `nom`, Agent(nom), subagent_type, agentType, "cible", workflow('nom'), /nom, [[nom]].
 # Limite assumée : la prose sans backticks (« l'agent qa ») n'est pas détectable ; la convention du plugin est
 # de citer un nom toujours entre backticks et préfixé. C'est la condition d'activation du plugin sur une machine.
@@ -107,10 +107,10 @@ fixture() {
 
 @test "laisse passer : noms préfixés, liste blanche, bloc de code, guide, lien, chemin, mot, contenu d'un tiers" {
   fixture
-  printf '%s\n' 'voir `asif:alpha` et `/asif:alpha`, [[asif:beta]], [[slug-du-vault]], Agent(asif:beta), Agent(Explore), Agent(general-purpose).' \
+  printf '%s\n' 'voir `agentkit:alpha` et `/agentkit:alpha`, [[agentkit:beta]], [[slug-du-vault]], Agent(agentkit:beta), Agent(Explore), Agent(general-purpose).' \
     'skill externe `orchestration`, agents natifs `Plan`.' \
     'guide `alpha`, Adapté de `alpha` (autre), [`alpha`](../alpha/SKILL.md), `grep`/alpha, mot alpha, ~/.claude/skills/alpha/x.md, https://x.io/alpha.' \
-    '```bash' 'ls `alpha` /alpha' '```' 'subagent_type: asif:beta' > "$F/rules/a.md"
+    '```bash' 'ls `alpha` /alpha' '```' 'subagent_type: agentkit:beta' > "$F/rules/a.md"
   printf '%s\n' 'Le type `alpha` du composant.' > "$F/skills/video/cli/ref.md"
   run references_courtes "$F"
   [ "$status" -eq 0 ]

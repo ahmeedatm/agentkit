@@ -56,7 +56,7 @@ Think of Claude as exploring a path: a narrow bridge with cliffs needs specific 
 | Location   | Path                                     | Applies to                     |
 | :--------- | :--------------------------------------- | :----------------------------- |
 | Enterprise | Managed settings                         | All users in organization      |
-| Personal   | `~/.local/share/asif/skills/<skill-name>/SKILL.md` | All your projects              |
+| Personal   | `~/.local/share/agentkit/skills/<skill-name>/SKILL.md` | All your projects              |
 | Project    | `.claude/skills/<skill-name>/SKILL.md`   | This project only              |
 | Plugin     | `<plugin>/skills/<skill-name>/SKILL.md`  | Where plugin is enabled        |
 

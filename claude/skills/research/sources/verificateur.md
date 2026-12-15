@@ -1,6 +1,6 @@
 # Brief vérificateur
 
-Agent `asif:researcher` NEUF : il n'a vu ni les recherches ni le raisonnement de la synthèse. Il reçoit
+Agent `agentkit:researcher` NEUF : il n'a vu ni les recherches ni le raisonnement de la synthèse. Il reçoit
 le rapport et la liste des faits (fait, URL, extrait, date).
 
 ## Tâche

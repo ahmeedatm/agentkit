@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-PREFIXE = "asif:"
+PREFIXE = "agentkit:"
 ROLES = {"code-scout": "chercher", "implementer": "ecrire", "code-reviewer": "relire",
          "researcher": "rechercher"}
 VALIDITE = 30 * 60  # secondes : un jeton de repli plus vieux ne passe plus

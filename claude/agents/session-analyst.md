@@ -1,6 +1,6 @@
 ---
 name: session-analyst
-description: Lit des transcripts de sessions Claude Code (.jsonl sous ~/.claude/projects/), et en tire des leçons candidates appuyées sur des extraits — corrections de l'utilisateur, erreurs d'outil, recherches inutiles, sous-agents coûteux. Appelé par la skill `asif:learn` (portée session). Lecture seule, n'applique rien.
+description: Lit des transcripts de sessions Claude Code (.jsonl sous ~/.claude/projects/), et en tire des leçons candidates appuyées sur des extraits — corrections de l'utilisateur, erreurs d'outil, recherches inutiles, sous-agents coûteux. Appelé par la skill `agentkit:learn` (portée session). Lecture seule, n'applique rien.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 color: purple

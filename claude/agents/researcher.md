@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: Cherche et lit des sources web et les rend sourcées. Deux usages - (1) question de doc (Playwright, React, FastAPI, Claude Code…) - la réponse dans la doc officielle, pour la version réellement utilisée ; use PROACTIVELY avant d'écrire du code avec une API peu connue ou de monter une version de lib ; (2) brief de recherche (papiers, GitHub, forums, blogs) ou vérification de citations, appelé par la skill `asif:research`, un par type de source, en parallèle - des faits avec URL lue, extrait mot pour mot et date. Remplace les recherches web génériques.
+description: Cherche et lit des sources web et les rend sourcées. Deux usages - (1) question de doc (Playwright, React, FastAPI, Claude Code…) - la réponse dans la doc officielle, pour la version réellement utilisée ; use PROACTIVELY avant d'écrire du code avec une API peu connue ou de monter une version de lib ; (2) brief de recherche (papiers, GitHub, forums, blogs) ou vérification de citations, appelé par la skill `agentkit:research`, un par type de source, en parallèle - des faits avec URL lue, extrait mot pour mot et date. Remplace les recherches web génériques.
 tools: WebSearch, WebFetch, Read, Grep, Glob, Bash
 model: haiku
 color: cyan

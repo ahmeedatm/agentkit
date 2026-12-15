@@ -63,7 +63,7 @@ def test_bridge_bloque_git_push_force_sur_agy_et_opencode(tmp_path):
     manifest.write_text(json.dumps({
         "version": 1,
         "hooks": [{
-            "plugin": "asif",
+            "plugin": "agentkit",
             "plugin_root": str(guard_bash.parent.parent),
             "event": "PreToolUse",
             "matcher": "Bash",
@@ -150,22 +150,22 @@ def test_bridge_preinvocation_debounce_et_posttool_pending(tmp_path):
 
 def test_staging_multi_plugins_collision_et_plugin_root(tmp_path):
     claude_dir = tmp_path / ".claude"
-    p_asif = claude_dir / "plugins-local/asif"
+    p_agentkit = claude_dir / "plugins-local/asif"
     p_qa = tmp_path / "qa-plugin"
-    (p_asif / "rules/commun").mkdir(parents=True)
-    (p_asif / "skills/retro").mkdir(parents=True)
-    (p_asif / "agents").mkdir(parents=True)
+    (p_agentkit / "rules/commun").mkdir(parents=True)
+    (p_agentkit / "skills/retro").mkdir(parents=True)
+    (p_agentkit / "agents").mkdir(parents=True)
     (p_qa / "skills/retro").mkdir(parents=True)
     (p_qa / "agents").mkdir(parents=True)
 
-    (p_asif / "rules/commun/style.md").write_text("# Style\nConcis.\n", encoding="utf-8")
-    (p_asif / "skills/retro/SKILL.md").write_text(
+    (p_agentkit / "rules/commun/style.md").write_text("# Style\nConcis.\n", encoding="utf-8")
+    (p_agentkit / "skills/retro/SKILL.md").write_text(
         "---\nname: retro\ndescription: Retro asif\n---\nVoir ${CLAUDE_PLUGIN_ROOT}/scripts/x.sh\n", encoding="utf-8"
     )
     (p_qa / "skills/retro/SKILL.md").write_text(
         "---\nname: retro\ndescription: Retro qa\n---\nVoir ${CLAUDE_PLUGIN_ROOT}/regles/r.md\n", encoding="utf-8"
     )
-    (p_asif / "agents/scout.md").write_text(
+    (p_agentkit / "agents/scout.md").write_text(
         "---\nname: scout\ndescription: Cherche\ntools: Read, Grep\n---\nCherche.\n", encoding="utf-8"
     )
     (p_qa / "agents/relecteur.md").write_text(
@@ -175,7 +175,7 @@ def test_staging_multi_plugins_collision_et_plugin_root(tmp_path):
     src = tmp_path / "staging"
     journal = []
     compte = sync_lib.construire_staging_rulesync(
-        src, claude_dir, [("asif", p_asif), ("qa", p_qa)], None, False, journal
+        src, claude_dir, [("agentkit", p_agentkit), ("qa", p_qa)], None, False, journal
     )
     assert compte["skills"] == 2
     assert compte["agents"] == 2
@@ -212,7 +212,7 @@ def test_agent_nom_traverse_refuse(tmp_path):
     (p / "agents/bad.md").write_text("---\nname: ../../evil\ndescription: x\n---\nbody\n", encoding="utf-8")
     src = tmp_path / "staging"
     journal = []
-    compte = sync_lib.construire_staging_rulesync(src, claude_dir, [("asif", p)], None, False, journal)
+    compte = sync_lib.construire_staging_rulesync(src, claude_dir, [("agentkit", p)], None, False, journal)
     assert compte["agents"] == 0
     assert any("nom invalide" in j for j in journal)
 
@@ -242,7 +242,7 @@ def test_manifeste_hooks_ignore_jev_modele_et_garde_plugin_root(tmp_path):
             ],
         }
     }), encoding="utf-8")
-    m = sync_lib.construire_manifeste_hooks(claude_dir, [("asif", p)])
+    m = sync_lib.construire_manifeste_hooks(claude_dir, [("agentkit", p)])
     cmds = [h["command"] for h in m["hooks"]]
     assert not any("modele" in c for c in cmds)
     assert any("--perso-seul" in c for c in cmds)
@@ -269,3 +269,39 @@ def test_strip_jsonc_et_fusion_refuse_invalide(tmp_path):
 
     hjson = cli.hooks_json_agy("/usr/local/bin/asif-hook-bridge", {"hooks": [{"event": "PreToolUse", "timeout": 60}]})
     assert hjson["asif-bridge"]["PreToolUse"][0]["hooks"][0]["timeout"] == 70
+
+
+def _charger_installeur():
+    loader = importlib.machinery.SourceFileLoader("installeur_nom", str(RACINE / "claude/bin/installer.py"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def test_chemin_stable_agentkit_et_lien_de_l_ancien_nom(tmp_path, monkeypatch):
+    """~/.local/share/agentkit pointe sur le plugin ; ~/.local/share/agentkit devient un lien vers agentkit,
+    sans jamais écraser un vrai dossier."""
+    cli = _charger_installeur()
+    partage = tmp_path / ".local" / "share"
+    partage.mkdir(parents=True)
+    racine = tmp_path / "cache" / "agentkit" / "abc"
+    racine.mkdir(parents=True)
+    monkeypatch.setattr(cli, "STABLE", partage / "agentkit")
+    monkeypatch.setattr(cli, "ANCIEN_NOM", partage / "asif")
+
+    (partage / "asif").symlink_to(racine)   # état d'une machine avant la migration : lien vers l'ancien cache
+    journal = []
+    cli.poser_chemin_stable(racine, False, journal)
+    assert (partage / "agentkit").resolve() == racine.resolve()
+    assert (partage / "asif").is_symlink() and (partage / "asif").readlink() == Path("agentkit")
+    assert (partage / "asif").resolve() == racine.resolve()
+
+    cli.poser_chemin_stable(racine, False, [])   # idempotent
+    assert (partage / "asif").readlink() == Path("agentkit")
+
+    (partage / "asif").unlink()
+    (partage / "asif").mkdir()
+    (partage / "asif" / "garde.txt").write_text("à moi", encoding="utf-8")
+    cli.poser_chemin_stable(racine, False, [])
+    assert (partage / "asif" / "garde.txt").read_text(encoding="utf-8") == "à moi"   # vrai dossier : intact

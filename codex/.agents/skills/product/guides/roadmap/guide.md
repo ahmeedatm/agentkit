@@ -15,7 +15,7 @@ scenarios:
 estimated_time: "45-90 min"
 ---
 
-> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/roadmap-planning`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `asif:product`, `asif:scope`, `asif:project`.
+> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/roadmap-planning`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `agentkit:product`, `agentkit:scope`, `agentkit:project`.
 
 
 ## Purpose
@@ -84,14 +84,14 @@ Roadmap planning is the process of:
 
 ### When NOT to Use This
 - For tactical sprint planning (use backlog instead)
-- When strategy is unclear (run the `asif:product` skill's strategy layer or `asif:scope` first)
+- When strategy is unclear (run the `agentkit:product` skill's strategy layer or `agentkit:scope` first)
 - When stakeholders expect date commitments (address expectations first)
 
 ---
 
 ### Facilitation Source of Truth
 
-When running this workflow as a guided conversation: one question per turn, asked with `AskUserQuestion` (as the `asif:scope` skill does), numbered recommendations at decision points.
+When running this workflow as a guided conversation: one question per turn, asked with `AskUserQuestion` (as the `agentkit:scope` skill does), numbered recommendations at decision points.
 
 **Default entry mode:** Guided · the user's own choice in the session always wins. On the first turn, offer all three modes, then open in the default without waiting for a pick: Guided asks the first question, Context dump invites the paste, Best guess asks for a one-sentence minimum and drafts with every assumption labeled.
 
@@ -129,7 +129,7 @@ This workflow orchestrates **5 phases** over **1-2 weeks**, using multiple compo
 
 **2. Review Customer Problems (Discovery Insights)**
 - **Source:** Discovery interviews, support tickets, NPS feedback, churn surveys
-- **Use:** Insights from recent product discovery (if any; `asif:product` skill, needs layer)
+- **Use:** Insights from recent product discovery (if any; `agentkit:product` skill, needs layer)
 - **Questions:**
   - What are the top 3-5 customer pain points?
   - Which problems affect the most customers?
@@ -500,7 +500,7 @@ Later: Mobile workflows (DAU lift)
 - (Presentation created manually, no specific skill)
 
 **Optional/Related:**
-- Related skills : `asif:product` (strategy and needs layers, before the roadmap), `asif:scope` (design a feature), `guides/splitting/guide.md` (complex epics requiring release planning)
+- Related skills : `agentkit:product` (strategy and needs layers, before the roadmap), `agentkit:scope` (design a feature), `guides/splitting/guide.md` (complex epics requiring release planning)
 
 ### External Frameworks
 - Bruce McCarthy, *Product Roadmaps Relaunched* (2017) — Outcome-driven roadmaps

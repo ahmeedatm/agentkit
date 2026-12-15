@@ -6,7 +6,7 @@
  *   bun scripts/init-skill.ts <skill-name> --path <path>
  *
  * Examples:
- *   bun scripts/init-skill.ts my-new-skill --path ~/.local/share/asif/skills
+ *   bun scripts/init-skill.ts my-new-skill --path ~/.local/share/agentkit/skills
  *   bun scripts/init-skill.ts my-api-helper --path .claude/skills
  */
 
@@ -198,7 +198,7 @@ if (import.meta.main) {
     console.log("  - Lowercase letters, digits, and hyphens only");
     console.log("  - Max 64 characters");
     console.log("\nExamples:");
-    console.log("  bun scripts/init-skill.ts my-skill --path ~/.local/share/asif/skills");
+    console.log("  bun scripts/init-skill.ts my-skill --path ~/.local/share/agentkit/skills");
     console.log("  bun scripts/init-skill.ts api-helper --path .claude/skills");
     process.exit(1);
   }

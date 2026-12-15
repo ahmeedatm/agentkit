@@ -247,9 +247,9 @@ def resoudre_plugin_root(texte, plugin_root):
 def decouvrir_plugins(claude_dir, filtre=None):
     """Retourne [(nom_court, Path)] des plugins actifs (asif local + enabledPlugins installés)."""
     trouves = {}
-    local_asif = Path(os.environ.get("ASIF_ROOT") or Path.home() / ".local" / "share" / "asif")
-    if (local_asif / ".claude-plugin" / "plugin.json").is_file():
-        trouves["asif"] = local_asif.resolve()
+    local_agentkit = Path(os.environ.get("ASIF_ROOT") or Path.home() / ".local" / "share" / "agentkit")
+    if (local_agentkit / ".claude-plugin" / "plugin.json").is_file():
+        trouves["agentkit"] = local_agentkit.resolve()
 
     enabled, installed = {}, {}
     if (claude_dir / "settings.json").is_file():
@@ -282,7 +282,7 @@ def decouvrir_plugins(claude_dir, filtre=None):
     if filtre:
         autorises = set(filtre)
         trouves = {k: v for k, v in trouves.items() if k in autorises}
-    return sorted(trouves.items(), key=lambda kv: (kv[0] != "asif", kv[0]))
+    return sorted(trouves.items(), key=lambda kv: (kv[0] != "agentkit", kv[0]))
 
 
 def _nom_unique(base, prefixe, pris):
@@ -429,7 +429,7 @@ def _ecrire_regle(dest_path, chemin, corps_base, data, default_desc):
 
 
 def _construire_regles(rs, claude_dir, plugins, agents_pris, vault, vault_ok, journal):
-    noms_plugins = ", ".join(p[0] for p in plugins) or "asif"
+    noms_plugins = ", ".join(p[0] for p in plugins) or "agentkit"
     noms_agents = ", ".join(sorted(agents_pris)) or "aucun"
     (rs / "rules" / "00-adaptation-agy.md").write_text(
         ecrire_frontmatter(
@@ -445,15 +445,15 @@ def _construire_regles(rs, claude_dir, plugins, agents_pris, vault, vault_ok, jo
         ),
         encoding="utf-8",
     )
-    asif_root = dict(plugins).get("asif")
-    if asif_root and (asif_root / "rules" / "commun").is_dir():
-        for chemin in sorted((asif_root / "rules" / "commun").glob("*.md")):
+    agentkit_root = dict(plugins).get("agentkit")
+    if agentkit_root and (agentkit_root / "rules" / "commun").is_dir():
+        for chemin in sorted((agentkit_root / "rules" / "commun").glob("*.md")):
             try:
                 data, corps = lire_frontmatter(chemin.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 journal.append(f"règle exclue : {chemin.name}")
                 continue
-            corps = resoudre_plugin_root(convertir_imports(corps, claude_dir, vault, vault_ok, journal), asif_root)
+            corps = resoudre_plugin_root(convertir_imports(corps, claude_dir, vault, vault_ok, journal), agentkit_root)
             _ecrire_regle(rs / "rules" / f"10-asif-{chemin.stem}.md", chemin, corps, data, f"Règle asif ({chemin.stem})")
 
     if (claude_dir / "rules").is_dir():
@@ -499,7 +499,7 @@ def construire_manifeste_hooks(claude_dir, plugins):
         except (OSError, ValueError):
             continue
         hmap = raw.get("hooks", raw) if isinstance(raw, dict) else {}
-        contexte_asif_ajoute = False
+        contexte_agentkit_ajoute = False
         for ev in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse"):
             for grp in hmap.get(ev) or []:
                 matcher = grp.get("matcher") or "*"
@@ -509,8 +509,8 @@ def construire_manifeste_hooks(claude_dir, plugins):
                     cmd = h.get("command") or ""
                     if not cmd:
                         continue
-                    if pnom == "asif" and ev == "SessionStart" and "contexte.py" in cmd:
-                        if not contexte_asif_ajoute:
+                    if pnom == "agentkit" and ev == "SessionStart" and "contexte.py" in cmd:
+                        if not contexte_agentkit_ajoute:
                             hooks.append({
                                 "plugin": pnom,
                                 "plugin_root": str(proot),
@@ -519,11 +519,11 @@ def construire_manifeste_hooks(claude_dir, plugins):
                                 "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/contexte.py" --tout --perso-seul',
                                 "timeout": 10,
                             })
-                            contexte_asif_ajoute = True
+                            contexte_agentkit_ajoute = True
                         continue
-                    if pnom == "asif" and ev == "SessionStart" and "index_vault.py" in cmd:
+                    if pnom == "agentkit" and ev == "SessionStart" and "index_vault.py" in cmd:
                         continue
-                    if pnom == "asif" and _JEV_MODELE.search(cmd):
+                    if pnom == "agentkit" and _JEV_MODELE.search(cmd):
                         continue
                     # Garder ${CLAUDE_PLUGIN_ROOT} intact : asif-hook-bridge l'exporte dans env (évite l'injection shell)
                     hooks.append({

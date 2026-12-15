@@ -106,7 +106,7 @@ Aucun juge automatique : L'utilisateur tranche seul.
 
 ## 6. Suite
 
-- B gagne : invoquer la skill `asif:learn` avec le patch et la source, pour que la règle entre dans les
+- B gagne : invoquer la skill `agentkit:learn` avec le patch et la source, pour que la règle entre dans les
   règles existantes (réécrire ou fusionner). Rien n'est appliqué avant ce vote.
 - A gagne ou égalité : le dire, ne rien changer. Consigner le résultat dans la note de recherche
   (section « Expériences » : patch, critère, vote).

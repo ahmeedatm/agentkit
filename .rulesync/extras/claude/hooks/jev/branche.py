@@ -10,7 +10,7 @@ from typing import List, Optional
 
 from .contexte import Contexte
 
-SCRIPT = "~/.local/share/asif/scripts/ranger-worktree.sh"
+SCRIPT = "~/.local/share/agentkit/scripts/ranger-worktree.sh"
 COURANT = {"active", "current"}
 INCONNU = "?"  # sélecteur Orca qu'on ne sait pas relier à un chemin (name:, identity:, issue:)
 CONDUITE_ORCA = (

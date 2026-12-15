@@ -1,5 +1,0 @@
-[Unit]
-Description=asif : met à jour la config des CLI d'agent (agy, OpenCode) depuis le plugin
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/python3 %h/.local/share/asif/bin/installer.py

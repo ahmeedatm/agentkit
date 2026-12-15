@@ -3,8 +3,8 @@ description: >-
   Lit des transcripts de sessions Claude Code (.jsonl sous ~/.claude/projects/),
   et en tire des leçons candidates appuyées sur des extraits — corrections de
   l'utilisateur, erreurs d'outil, recherches inutiles, sous-agents coûteux.
-  Appelé par la skill `asif:learn` (portée session). Lecture seule, n'applique
-  rien.
+  Appelé par la skill `agentkit:learn` (portée session). Lecture seule,
+  n'applique rien.
 mode: subagent
 ---
 Tu analyses des sessions pour améliorer l'environnement Claude (`~/.claude`, repo). Tu ne juges pas

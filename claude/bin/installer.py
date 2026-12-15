@@ -2,14 +2,14 @@
 """installeur asif : adapte la config Claude Code de l'utilisateur (asif + plugins pro) à agy et OpenCode.
 
 Architecture hybride :
-1. Découvre les plugins actifs (`asif` + `atm` + `qa` + règles résiduelles de ~/.claude).
+1. Découvre les plugins actifs (`agentkit` + `atm` + `qa` + règles résiduelles de ~/.claude).
 2. Construit une source canonique `.rulesync/` + scan de secrets fail-closed (`gitleaks` + regex).
 3. Lance `rulesync generate` pour chaque CLI cible (`antigravity-plugin`, `opencodev1` / `opencode`).
 4. Ajoute l'index du vault, le pont hooks universel (`asif-hook-bridge` + `asif-bridge.js`) et pose
    proprement sur les cibles (incluant les 4 HOME du NAS avec `runuser` pour `agy-run`).
 
 Usage : sync-config-cli [--dry-run] [--targets agy,opencode] [--opencode-version auto|1|2]
-                        [--plugins asif,atm,qa] [--no-hooks]
+                        [--plugins agentkit,atm,qa] [--no-hooks]
 """
 import argparse
 import fcntl
@@ -33,7 +33,8 @@ VAULT = Path(os.environ.get("ASIF_VAULT") or str(Path.home() / "Vault"))
 ETAT = Path("/var/lib/sync-config-cli") if os.geteuid() == 0 else Path.home() / ".local/state/sync-config-cli"
 PLUGIN_AGY = "claude-asif"
 INDEX_REGLE = "rules/40-index-vault.md"
-STABLE = Path.home() / ".local" / "share" / "asif"   # chemin stable : lien vers la racine du plugin
+STABLE = Path.home() / ".local" / "share" / "agentkit"   # chemin stable : lien vers la racine du plugin
+ANCIEN_NOM = Path.home() / ".local" / "share" / "asif"    # ancien nom du chemin stable : lien vers STABLE, pour les appelants pas encore migrés
 BRIDGE_BIN = STABLE / "bin" / "asif-hook-bridge"
 OPENCODE_BRIDGE_SRC = LIB_DIR / "asif-bridge.js"
 CIBLES_VALIDES = {"agy", "opencode"}
@@ -53,7 +54,7 @@ def cibles_agy():
 
 
 def trouver_index_vault(plugins):
-    for nom in ("asif-perso", "asif"):   # l'index du vault vit dans le plugin perso
+    for nom in ("agentkit-perso", "agentkit"):   # l'index du vault vit dans le plugin perso
         racine = dict(plugins).get(nom)
         if racine and (racine / "hooks" / "index_vault.py").is_file():
             return racine / "hooks" / "index_vault.py"
@@ -382,11 +383,27 @@ def generer_et_poser_opencode(src_root, tmp_root, cible_oc, manifeste_hooks, ave
     )
 
 
+def poser_lien_ancien_nom(essai, journal):
+    """~/.local/share/agentkit -> agentkit : un lien seulement, jamais un vrai dossier ni un lien qui pointe ailleurs."""
+    if ANCIEN_NOM.is_symlink() and os.readlink(ANCIEN_NOM) == STABLE.name:
+        return
+    if ANCIEN_NOM.exists() and not ANCIEN_NOM.is_symlink():
+        return
+    journal.append(f"ancien nom : {ANCIEN_NOM} -> {STABLE.name}")
+    if essai:
+        return
+    if ANCIEN_NOM.is_symlink():
+        ANCIEN_NOM.unlink()
+    ANCIEN_NOM.symlink_to(STABLE.name)
+
+
 def poser_chemin_stable(racine_plugin, essai, journal):
-    """~/.local/share/asif -> racine du plugin (lu par launchd, SwiftBar, bots, agy, OpenCode : hors Claude Code)."""
+    """~/.local/share/agentkit -> racine du plugin (lu par launchd, SwiftBar, bots, agy, OpenCode : hors Claude Code)."""
     if str(STABLE).startswith(str(racine_plugin)):
+        poser_lien_ancien_nom(essai, journal)
         return
     if STABLE.is_symlink() and STABLE.resolve() == racine_plugin.resolve():
+        poser_lien_ancien_nom(essai, journal)
         return
     journal.append(f"chemin stable : {STABLE} -> {racine_plugin}")
     if essai:
@@ -397,6 +414,7 @@ def poser_chemin_stable(racine_plugin, essai, journal):
     elif STABLE.is_dir():
         shutil.rmtree(STABLE)
     STABLE.symlink_to(racine_plugin.resolve())
+    poser_lien_ancien_nom(essai, journal)
 
 
 def main(argv=None):
@@ -404,7 +422,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--targets", default="agy,opencode", help="Liste séparée par virgule : agy,opencode")
     parser.add_argument("--opencode-version", default="auto", choices=("auto", "1", "2"))
-    parser.add_argument("--plugins", default="", help="Restreindre aux plugins nommés (ex. asif,atm,qa)")
+    parser.add_argument("--plugins", default="", help="Restreindre aux plugins nommés (ex. agentkit,atm,qa)")
     parser.add_argument("--no-hooks", action="store_true")
     args = parser.parse_args(argv)
 

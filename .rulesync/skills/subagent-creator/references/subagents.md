@@ -465,7 +465,7 @@ Step 1: Launch background agent
 Task tool:
 - description: "Security review"
 - prompt: "Review authentication code..."
-- subagent_type: "asif:security-reviewer"
+- subagent_type: "agentkit:security-reviewer"
 - run_in_background: true
 → Returns: agent_id: "abc123"
 
@@ -537,7 +537,7 @@ Agents preserve full context when resumed:
 Task tool:
 - description: "Continue analysis"
 - prompt: "Please continue..."
-- subagent_type: "asif:security-reviewer"
+- subagent_type: "agentkit:security-reviewer"
 - resume: "abc123"  # Previous agent_id
 ```
 

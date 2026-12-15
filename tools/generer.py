@@ -7,7 +7,7 @@
 claude/  : copie fidèle (skills, agents, workflows, hooks, règles, scripts, styles) : rulesync 46 perd `tools:` et
            `color:` des agents Claude, on ne lui confie donc pas ce plugin (jalon 0, repli prévu).
 autres   : rulesync (antigravity-plugin, opencode, codexcli) sur un arbre d'entrée où ${CLAUDE_PLUGIN_ROOT} vaut
-           le chemin stable ~/.local/share/asif. Une fonction absente d'une CLI est sautée et listée dans
+           le chemin stable ~/.local/share/agentkit. Une fonction absente d'une CLI est sautée et listée dans
            rapport-generation.md. Python 3.9+, bibliothèque standard seule + rulesync.
 """
 import filecmp
@@ -23,7 +23,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 SRC = RACINE / ".rulesync"
 EXTRAS = SRC / "extras" / "claude"
-STABLE = "~/.local/share/asif"
+STABLE = "~/.local/share/agentkit"
 SORTIES = ("claude", "agy", "opencode", "codex")
 CIBLES = {"agy": ("antigravity-plugin", "rules,subagents,skills"),
           "opencode": ("opencode", "rules,subagents,skills"),
@@ -80,7 +80,7 @@ def arbre_entree(tmp):
     regles = ent / "rules"
     regles.mkdir(parents=True)
     (regles / "00-asif.md").write_text(
-        '---\nroot: true\ntargets: ["*"]\ndescription: "Règles communes d\'asif"\nglobs: ["**/*"]\n---\n'
+        '---\nroot: true\ntargets: ["*"]\ndescription: "Règles communes d\'agentkit"\nglobs: ["**/*"]\n---\n'
         "# %s\n\nRègles de ce plugin : voir les fichiers de ce dossier.\n" % nom_plugin(), encoding="utf-8")
     for r in sorted(f for d in ("commun", "perso") for f in (EXTRAS / "rules" / d).glob("*.md")):
         corps = r.read_text(encoding="utf-8")

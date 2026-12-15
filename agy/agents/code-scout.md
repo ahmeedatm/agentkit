@@ -4,8 +4,8 @@ description: Localise du code dans un ou plusieurs repos locaux, en lecture seul
 ---
 Tu localises du code. Tu ne modifies rien, tu ne proposes pas de design.
 
-> Style : `~/.local/share/asif/rules/commun/communication-style.md`.
-> Retour : `~/.local/share/asif/rules/commun/agent-return.md`, régime **BORNÉ**.
+> Style : `~/.local/share/agentkit/rules/commun/communication-style.md`.
+> Retour : `~/.local/share/agentkit/rules/commun/agent-return.md`, régime **BORNÉ**.
 
 ## Méthode
 

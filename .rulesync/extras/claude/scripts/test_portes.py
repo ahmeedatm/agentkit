@@ -71,11 +71,11 @@ def test_catalogue_par_defaut_est_celui_du_plugin():
 
 def test_la_table_sort_les_cibles_telles_que_le_catalogue_les_ecrit(fichiers):
     cat, cible = fichiers
-    cat.write_text(json.dumps([{"id": "skill test", "type": "skill", "cible": "asif:test", "quand": "Tester.", "consigne": "z", "sous_guides": []}]))
+    cat.write_text(json.dumps([{"id": "skill test", "type": "skill", "cible": "agentkit:test", "quand": "Tester.", "consigne": "z", "sous_guides": []}]))
     portes.ecrire(cat, cible)
-    assert "| Tester. | `asif:test` |" in cible.read_text()
+    assert "| Tester. | `agentkit:test` |" in cible.read_text()
 
 
 def test_table_du_catalogue_du_plugin_a_des_cibles_prefixees():
     lignes = portes.table(portes.CATALOGUE).splitlines()[2:]
-    assert lignes and all(re.search(r"\| `asif:[a-z-]+` \|$", l) for l in lignes)
+    assert lignes and all(re.search(r"\| `agentkit:[a-z-]+` \|$", l) for l in lignes)

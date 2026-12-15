@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-const BRIDGE_BIN = process.env.ASIF_HOOK_BRIDGE || join(homedir(), ".local", "share", "asif", "bin", "asif-hook-bridge");
+const BRIDGE_BIN = process.env.ASIF_HOOK_BRIDGE || join(homedir(), ".local", "share", "agentkit", "bin", "asif-hook-bridge");
 const MANIFEST = process.env.ASIF_OPENCODE_HOOKS_MANIFEST || join(homedir(), ".config", "opencode", "asif-hooks-manifest.json");
 
 function callBridge(event, payload, timeoutMs = 15000) {

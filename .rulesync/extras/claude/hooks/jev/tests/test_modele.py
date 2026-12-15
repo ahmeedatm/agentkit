@@ -79,18 +79,18 @@ def test_opus_et_fable_demandes_restent(ctx, fixe):
 
 def test_agent_qui_fixe_son_modele_reste(ctx):
     reseau = jev_dit("chercher", 0.99)
-    assert modele.executer(entree(subagent_type="asif:debugger"), avec(ctx, reseau)) is None
+    assert modele.executer(entree(subagent_type="agentkit:debugger"), avec(ctx, reseau)) is None
     assert reseau.requetes == []
 
 
 def test_agent_prefixe_qui_fixe_son_modele_reste(ctx):
     reseau = jev_dit("chercher", 0.99)
-    assert modele.executer(entree(subagent_type="asif:debugger"), avec(ctx, reseau)) is None
+    assert modele.executer(entree(subagent_type="agentkit:debugger"), avec(ctx, reseau)) is None
     assert reseau.requetes == []
 
 
 def test_agent_prefixe_sans_modele_est_classe(ctx):
-    assert modele_impose(modele.executer(entree(subagent_type="asif:libre"), avec(ctx, jev_dit("chercher", 0.9)))) == "haiku"
+    assert modele_impose(modele.executer(entree(subagent_type="agentkit:libre"), avec(ctx, jev_dit("chercher", 0.9)))) == "haiku"
 
 
 def test_agent_d_un_autre_plugin_n_ouvre_pas_nos_agents(ctx):
@@ -100,7 +100,7 @@ def test_agent_d_un_autre_plugin_n_ouvre_pas_nos_agents(ctx):
 
 
 def test_prefixe_double_ou_qui_remonte_n_ouvre_rien(ctx):
-    for faux in ("asif:asif:debugger", "asif:../secret", "asif:"):
+    for faux in ("agentkit:agentkit:debugger", "agentkit:../secret", "agentkit:"):
         reseau = jev_dit("chercher", 0.9)
         assert modele.executer(entree(subagent_type=faux), avec(ctx, reseau)) is not None
         assert len(reseau.requetes) == 1

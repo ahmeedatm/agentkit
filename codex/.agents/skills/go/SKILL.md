@@ -4,13 +4,13 @@ description: >-
   Démarre une tâche dans un nouveau worktree + session : une session Claude
   reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE
   (Orca, T3 ou terminal). Branche posée à la convention du repo. Invoquer via
-  /asif:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree »,
-  « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une
-  session à part », « donne ça à un autre Claude ». Ne suit pas la session
+  /agentkit:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree
+  », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans
+  une session à part », « donne ça à un autre Claude ». Ne suit pas la session
   lancée : la main revient tout de suite. Déjà dans un worktree neuf → pas de
   nouvelle session, la tâche se fait sur place.
 ---
-# /asif:go : un worktree + une session Claude par demande
+# /agentkit:go : un worktree + une session Claude par demande
 
 La demande est `$ARGUMENTS`. Vide → demander la demande et s'arrêter.
 
@@ -33,7 +33,7 @@ git status --porcelain --untracked-files=no # modifs en cours
   nouveau worktree ni de nouvelle session**. La tâche se fait ici :
   1. préparer les paramètres de l'étape 2 (ticket, branche) ;
   2. dev avec une branche de convention → `git branch -m <branche>` ;
-  3. `~/.local/share/asif/bin/ide etat "démarrage : [<clé> ]<résumé en 5 mots>" --statut in-progress`
+  3. `~/.local/share/agentkit/bin/ide etat "démarrage : [<clé> ]<résumé en 5 mots>" --statut in-progress`
      (la clé va dans le texte ; sans carte sous ce canal, la commande le dit et rend 0) ;
   4. appliquer le cadre de l'étape 3 à soi-même et mener la tâche dans
      cette session, sans rendre la main.
@@ -78,7 +78,7 @@ Cadre :
 - [Branche `<branche>` déjà à la convention du repo.] [Branche provisoire : renomme-la selon la convention du repo avant le premier commit. Sans clé de ticket, demande-la-moi.]
 - Applique CLAUDE.md et les règles du repo.
 - Tâche non triviale : plan court, puis attends mon go. Ensuite enchaîne jusqu'au résultat vérifié sans t'arrêter entre les étapes. Arrête-toi seulement pour une décision qui me revient ou une action qui demande mon accord.
-- Mets la carte à jour à chaque étape : `~/.local/share/asif/bin/ide etat "<état en une ligne>"`. C'est là que je regarde où tu en es (sous un canal sans carte, la commande le dit : fais le point dans tes messages).
+- Mets la carte à jour à chaque étape : `~/.local/share/agentkit/bin/ide etat "<état en une ligne>"`. C'est là que je regarde où tu en es (sous un canal sans carte, la commande le dit : fais le point dans tes messages).
 - Message de fin : ce qui marche avec la preuve, comment je le teste moi-même (étapes concrètes, ou essai prêt avec la skill du repo), ce qui reste.
 - Livraison : suis le flux du repo (règles .claude/rules/). Le local prêt, livre seul : commit, push, PR, pipeline surveillé jusqu'au vert (autonomie.md). Merge seulement sur mon go, puis `ide etat "<état>" --statut completed` sur la carte. Ne supprime pas ton propre worktree : il reste pour la suite, il se range plus tard.
 ```
@@ -97,7 +97,7 @@ s'arrêter et afficher son message sans basculer sur OpenCode gratuit.
 
 ```bash
 PUBLIC=""   # PUBLIC=1 seulement si ni la tâche ni le dépôt ne touchent une donnée de l'employeur
-IDE="~/.local/share/asif/bin/ide"
+IDE="~/.local/share/agentkit/bin/ide"
 BRIEF=$(cat <<'KICKOFF_EOF'
 <brief de l'étape 3>
 KICKOFF_EOF

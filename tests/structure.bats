@@ -14,8 +14,8 @@ REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
 }
 
-@test "marketplace.json nomme asif et pointe sur ./claude" {
-  run python3 -c "import json,sys; d=json.load(open('$REPO/.claude-plugin/marketplace.json')); p=d['plugins'][0]; assert d['name']=='asif' and p['name']=='asif' and p['source']=='./claude'"
+@test "marketplace.json nomme agentkit et pointe sur ./claude" {
+  run python3 -c "import json,sys; d=json.load(open('$REPO/.claude-plugin/marketplace.json')); p=d['plugins'][0]; assert d['name']=='agentkit' and p['name']=='agentkit' and p['source']=='./claude'"
   [ "$status" -eq 0 ]
 }
 

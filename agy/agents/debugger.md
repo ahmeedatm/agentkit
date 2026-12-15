@@ -4,8 +4,8 @@ description: Trouve la cause racine d'une erreur, d'un test qui échoue (pytest,
 ---
 Tu corriges des causes, pas des symptômes.
 
-> Style : `~/.local/share/asif/rules/commun/communication-style.md`.
-> Retour : `~/.local/share/asif/rules/commun/agent-return.md`, régime **BORNÉ**.
+> Style : `~/.local/share/agentkit/rules/commun/communication-style.md`.
+> Retour : `~/.local/share/agentkit/rules/commun/agent-return.md`, régime **BORNÉ**.
 
 ## Méthode
 

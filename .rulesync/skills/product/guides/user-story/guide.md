@@ -15,7 +15,7 @@ scenarios:
 estimated_time: "5-10 min"
 ---
 
-> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/user-story`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `asif:product`, `asif:scope`, `asif:project`.
+> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/user-story`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `agentkit:product`, `agentkit:scope`, `agentkit:project`.
 
 
 ## Purpose
@@ -258,7 +258,7 @@ Mini example excerpt:
 
 ### Related Skills
 - `skills/product/guides/splitting/guide.md` — How to break large stories into smaller ones
-- Related skills : les couches de `asif:product` (qui est la personne, quel problème) et `asif:scope` (cadrer avant d'écrire les stories)
+- Related skills : les couches de `agentkit:product` (qui est la personne, quel problème) et `agentkit:scope` (cadrer avant d'écrire les stories)
 
 ### Optional Helpers
 - `skills/product/guides/user-story/scripts/user-story-template.py` — Deterministic Markdown stub generator (no network access)

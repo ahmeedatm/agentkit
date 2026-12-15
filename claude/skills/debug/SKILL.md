@@ -7,7 +7,7 @@ description: Use when you hit a bug, a failing test, a build failure or any unex
 
 Inspiré de `systematic-debugging` de superpowers (obra/superpowers, MIT, Jesse Vincent). Les quatre
 phases et la règle des trois échecs sont gardées ; les renvois aux autres skills du plugin sont
-remplacés par l'outillage de l'utilisateur (`asif:implementer`).
+remplacés par l'outillage de l'utilisateur (`agentkit:implementer`).
 
 ## La loi
 

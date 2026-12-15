@@ -10,7 +10,7 @@
   {
     "id": "skill project",
     "type": "skill",
-    "cible": "asif:project",
+    "cible": "agentkit:project",
     "quand": "Nouvelle appli ou nouveau produit, cahier des charges en vrac, grosse fonctionnalité avec des écrans, ou reprise d'un projet en cours de chaîne (« on reprend X »).",
     "consigne": "Nouveau projet ou grosse fonctionnalité : charge le skill project (la chaîne de l'idée à la livraison)",
     "sous_guides": []
@@ -18,7 +18,7 @@
   {
     "id": "skill scope (idée)",
     "type": "skill",
-    "cible": "asif:scope",
+    "cible": "agentkit:scope",
     "quand": "Idée encore floue d'un outil, d'un réglage ou d'un service sans écrans (« j'aimerais un… », « je pense installer… »), ou design détaillé d'architecture à écrire.",
     "consigne": "Idée floue ou design à écrire : charge le skill scope",
     "sous_guides": []
@@ -26,7 +26,7 @@
   {
     "id": "skill product",
     "type": "skill",
-    "cible": "asif:product",
+    "cible": "agentkit:product",
     "quand": "Analyser, auditer ou restructurer un produit qui existe couche par couche (stratégie, besoins, domaine, modèle conceptuel, parcours, surface, comportement observé) ; ou travail de product owner : user story, carte d'histoires, découper un epic trop gros, affiner le backlog, choisir un cadre de priorisation, feuille de route, vérifier qu'une version peut sortir.",
     "consigne": "Analyse de produit ou travail de product owner : charge le skill product",
     "sous_guides": [
@@ -37,7 +37,7 @@
   {
     "id": "skill research",
     "type": "skill",
-    "cible": "asif:research",
+    "cible": "agentkit:research",
     "quand": "Recherche approfondie sur un sujet, croisant papiers, GitHub, forums et blogs : choix technique, veille, principes à tester sur son travail avec l'IA.",
     "consigne": "Recherche profonde : charge le skill research",
     "sous_guides": [
@@ -48,7 +48,7 @@
   {
     "id": "workflow deliver",
     "type": "workflow",
-    "cible": "asif:deliver",
+    "cible": "agentkit:deliver",
     "quand": "Tâche de code qui touche 3 fichiers ou plus.",
     "consigne": "Code sur 3 fichiers ou plus : worktree, puis workflow deliver",
     "sous_guides": []
@@ -64,7 +64,7 @@
   {
     "id": "skill test",
     "type": "skill",
-    "cible": "asif:test",
+    "cible": "agentkit:test",
     "quand": "Vérifier qu'une app ou un service qui tourne marche vraiment.",
     "consigne": "Vérifier une app qui tourne : charge le skill test",
     "sous_guides": []
@@ -72,7 +72,7 @@
   {
     "id": "skill scope",
     "type": "skill",
-    "cible": "asif:scope",
+    "cible": "agentkit:scope",
     "quand": "Début de toute tâche concrète (ajoute, corrige, je veux que…) : lire le code, évaluer la tâche de 0 à 3 avant d'écrire du code ou un plan.",
     "consigne": "Tâche concrète à démarrer : charge la skill scope",
     "sous_guides": []
@@ -80,7 +80,7 @@
   {
     "id": "skill debug",
     "type": "skill",
-    "cible": "asif:debug",
+    "cible": "agentkit:debug",
     "quand": "Bug, test rouge ou comportement inattendu rencontré en session, avant toute correction : cause racine d'abord.",
     "consigne": "Bug ou test rouge en session : charge la skill debug avant de corriger",
     "sous_guides": []
@@ -88,7 +88,7 @@
   {
     "id": "skill orca-cli",
     "type": "skill",
-    "cible": "asif:orca-cli",
+    "cible": "agentkit:orca-cli",
     "quand": "Sous Orca seulement (canal orca) : piloter Orca : worktrees, terminaux, navigateur intégré, onglets.",
     "consigne": "Pilotage d'Orca, sous Orca seulement (ailleurs : bin/ide) : charge la skill orca-cli",
     "sous_guides": []
@@ -96,7 +96,7 @@
   {
     "id": "skill security-audit",
     "type": "skill",
-    "cible": "asif:security-audit",
+    "cible": "agentkit:security-audit",
     "quand": "Audit de sécurité complet d'un dépôt, pen-test, recherche de vulnérabilités, rapport d'audit.",
     "consigne": "Audit de sécurité d'un dépôt : charge la skill security-audit (appels Task en sonnet, budget 20 agents)",
     "sous_guides": []
@@ -104,7 +104,7 @@
   {
     "id": "skill subagent-creator",
     "type": "skill",
-    "cible": "asif:subagent-creator",
+    "cible": "agentkit:subagent-creator",
     "quand": "Créer ou configurer un sous-agent Claude Code.",
     "consigne": "Création d'un sous-agent : charge la skill subagent-creator",
     "sous_guides": []
@@ -112,7 +112,7 @@
   {
     "id": "skill reverse-engineer-anything",
     "type": "skill",
-    "cible": "asif:reverse-engineer-anything",
+    "cible": "agentkit:reverse-engineer-anything",
     "quand": "Comprendre une app fermée, un binaire, une API privée d'un appareil ou d'un site.",
     "consigne": "App fermée ou API privée : charge le skill reverse-engineer-anything",
     "sous_guides": []
@@ -120,7 +120,7 @@
   {
     "id": "skill learn",
     "type": "skill",
-    "cible": "asif:learn",
+    "cible": "agentkit:learn",
     "quand": "L'utilisateur corrige un comportement (« ne refais plus… », « la prochaine fois… »), veut faire le ménage dans ses règles, ou demande la rétrospective d'une session (« fais une retro », « j'ai dû te corriger ») : la leçon s'intègre aux règles existantes (réécrire, fusionner, supprimer) au lieu de s'empiler.",
     "consigne": "Correction, retro de session ou ménage des règles : charge la skill learn",
     "sous_guides": []

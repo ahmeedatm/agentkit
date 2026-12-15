@@ -5,11 +5,11 @@ Statut de mesure : non mesuré.
 ## Pas d'agent généraliste (CRITICAL)
 
 `Explore`, `Plan` et `general-purpose` sont refusés dans `permissions.deny` des réglages de toutes les machines.
-Toujours passer un `subagent_type` spécialisé, choisi sur la description de l'agent (`asif:code-scout` pour chercher,
-`asif:planner`, `asif:implementer`, `asif:debugger`).
+Toujours passer un `subagent_type` spécialisé, choisi sur la description de l'agent (`agentkit:code-scout` pour chercher,
+`agentkit:planner`, `agentkit:implementer`, `agentkit:debugger`).
 
 Une skill de plugin ou un workflow qui demande `general-purpose` : utiliser
-`asif:implementer` pour une tâche d'écriture, `asif:code-scout` pour une recherche, `asif:planner` pour un plan.
+`agentkit:implementer` pour une tâche d'écriture, `agentkit:code-scout` pour une recherche, `agentkit:planner` pour un plan.
 Aucun agent ne correspond à un rôle récurrent → proposer d'en créer un, pas de contournement.
 
 ## Modèle (CRITICAL)
@@ -31,10 +31,10 @@ l'appel et donne la commande. Le routeur `sf` choisit agy ou un modèle gratuit 
 
 | Agent | Rôle `sf` |
 |-------|-----------|
-| `asif:code-scout` | `chercher` |
-| `asif:implementer` | `ecrire` (worktree lié seulement) |
-| `asif:code-reviewer` | `relire` (`--auteur google` si Gemini a écrit) |
-| `asif:researcher` | `rechercher` |
+| `agentkit:code-scout` | `chercher` |
+| `agentkit:implementer` | `ecrire` (worktree lié seulement) |
+| `agentkit:code-reviewer` | `relire` (`--auteur google` si Gemini a écrit) |
+| `agentkit:researcher` | `rechercher` |
 
 1. Écrire le brief dans un fichier ; lancer `sf deleguer <rôle> --dossier <worktree> --brief <f>` avec `run_in_background`.
 2. À la notification : une ligne dans le chat, le détail dans `rapport.md` (chemin dans la ligne).
@@ -43,7 +43,7 @@ l'appel et donne la commande. Le routeur `sf` choisit agy ou un modèle gratuit 
 
 - Claude ne lance le sous-agent lui-même que sur `REPLI`. Jamais de jeton écrit à la main : le hook le recoupe avec le journal de `sf`.
 - Jamais d'agent délégué sans preuve relancée. Une preuve rouge se corrige ou se refait par Claude, et se note.
-- Hors du hook : `asif:debugger`, `asif:planner`, `asif:security-reviewer`, `fork`. Les agents de workflow contournent le hook (mesuré le 2026-12-12) : `asif:review` (3 angles `asif:code-reviewer`, cible `diff`) et `asif:deliver` (`asif:implementer`, revérification `asif:code-reviewer`) passent par `sf deleguer` via `scripts/sf_passeur.py` (un agent haiku lance la commande, 1 à 2 tours), et retombent sur l'agent Claude si `sf` est absent, `desactive` existe, REPLI ou preuve rouge ; `args.deleguer: false` coupe tout.
+- Hors du hook : `agentkit:debugger`, `agentkit:planner`, `agentkit:security-reviewer`, `fork`. Les agents de workflow contournent le hook (mesuré le 2026-12-12) : `agentkit:review` (3 angles `agentkit:code-reviewer`, cible `diff`) et `agentkit:deliver` (`agentkit:implementer`, revérification `agentkit:code-reviewer`) passent par `sf deleguer` via `scripts/sf_passeur.py` (un agent haiku lance la commande, 1 à 2 tours), et retombent sur l'agent Claude si `sf` est absent, `desactive` existe, REPLI ou preuve rouge ; `args.deleguer: false` coupe tout.
 - Coupe-circuit : `touch ~/.sf/deleguer/desactive`. Le hook est aussi inactif sans `sf`, et hors session interactive (usine, agents délégués).
 
 ## Quand ne pas déléguer
@@ -61,9 +61,9 @@ nommer comme une commande à taper. L'aiguilleur Jev le rappelle à chaque messa
 La liste des skills et leurs descriptions est déjà dans le contexte ; l'aiguilleur Jev lit le catalogue
 `${CLAUDE_PLUGIN_ROOT}/portes.json`. Ajouter une skill = une entrée dans ce catalogue. Précisions :
 
-- `asif:reverse-engineer-anything` : par la CLI sans MCP par défaut (commande et `SDKROOT` dans le bloc « Local » de la
+- `agentkit:reverse-engineer-anything` : par la CLI sans MCP par défaut (commande et `SDKROOT` dans le bloc « Local » de la
   skill). MCP `rea` (200+ outils) seulement pour une longue session d'appels enchaînés.
-- `asif:security-audit` (Cloudflare) : chaque appel Task en `model: sonnet` ; sans budget donné
+- `agentkit:security-audit` (Cloudflare) : chaque appel Task en `model: sonnet` ; sans budget donné
   par l'utilisateur, `budget: 20` agents ; profil `quick` sur un seul dossier tant qu'on ne l'a pas éprouvé.
 - Outils propres au canal (IDE) : voir la règle `canal/` injectée au démarrage.
 

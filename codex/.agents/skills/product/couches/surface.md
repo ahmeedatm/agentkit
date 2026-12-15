@@ -10,7 +10,7 @@ physique ou un point de contact de service.
 Les problèmes de surface sont souvent des symptômes de problèmes plus profonds. Le garde-fou central est de
 distinguer ce qui se corrige en surface de ce qui oblige à revoir une couche plus basse.
 
-Pour la réalisation visuelle elle-même (maquettes, style, composants, animation), la skill `tafat:interface` (plugin compagnon tafat, s'il est installé) prend le
+Pour la réalisation visuelle elle-même (maquettes, style, composants, animation), la skill `designkit:interface` (plugin compagnon tafat, s'il est installé) prend le
 relais ; ce guide cadre les décisions d'amont et l'audit contre les couches du dessous.
 
 ## Les décisions de cette couche

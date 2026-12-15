@@ -3,7 +3,7 @@ name: learn
 description: Point d'entrée unique pour apprendre de ses erreurs, en intégrant la leçon aux règles existantes au lieu de l'empiler. CORRECTION : l'utilisateur corrige un comportement (« la prochaine fois… », « ne refais plus… », « règle pour tel agent… ») → la règle visée est réécrite, fusionnée ou supprimée, une ligne ajoutée seulement si rien ne la couvre. SESSION : retro d'une session, la courante ou une passée (« fais une retro », « qu'est-ce qu'on pourrait améliorer », « pourquoi tu t'es planté », « j'ai dû te corriger », « tu perds du temps à chercher ») → correctifs de l'environnement (règles, skills, hooks, workflows) classés par gravité, appliqués seulement après accord. JOURNAL : revue du journal de frictions des skills (« relis le journal », revue hebdo) : propositions seulement, rapport Markdown. RANGER : un fichier de règles est trop long ou se contredit (« fais le ménage dans mes règles ») → passe de fusion et de suppression.
 ---
 
-# /asif:learn : apprendre de ses erreurs sans empiler
+# /agentkit:learn : apprendre de ses erreurs sans empiler
 
 Choisir la portée d'après la demande. Sans indice : CORRECTION si l'utilisateur vient de corriger,
 sinon SESSION.
@@ -46,7 +46,7 @@ Méthode complète (où chercher, familles de candidats, garde-fous) : `${CLAUDE
 1. Session : celle désignée (id, date, sujet), sinon la courante = `.jsonl` le plus récent de
    `~/.claude/projects/<dossier-du-projet>/`. Session passée : `ls -t ~/.claude/projects/*/*.jsonl`,
    confirmer en citant son premier message.
-2. Dispatcher l'agent `asif:session-analyst` sur le transcript.
+2. Dispatcher l'agent `agentkit:session-analyst` sur le transcript.
 3. Présenter les candidats par gravité (CRITIQUE, HAUT, MOYEN), 3 lignes chacun : ce qui s'est
    passé (citation), correctif exact (ligne à réécrire, supprimer ou ajouter), coût en contexte.
    Finir par ce qui n'a rien donné.

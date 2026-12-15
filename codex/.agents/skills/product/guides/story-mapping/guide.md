@@ -15,7 +15,7 @@ scenarios:
 estimated_time: "30-60 min"
 ---
 
-> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/user-story-mapping`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `asif:product`, `asif:scope`, `asif:project`.
+> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/user-story-mapping`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `agentkit:product`, `agentkit:scope`, `agentkit:project`.
 
 
 ## Purpose
@@ -285,7 +285,7 @@ See `examples/sample.md` for a full story map example.
 
 ### Related Skills
 - `skills/product/guides/user-story/guide.md` — Tasks from the map become user stories
-- Related skills : les couches besoins et parcours de `asif:product` et `asif:scope` (cadrer le problème et la personne avant la carte)
+- Related skills : les couches besoins et parcours de `agentkit:product` et `agentkit:scope` (cadrer le problème et la personne avant la carte)
 
 ### External Frameworks
 - Jeff Patton, *User Story Mapping* (2014) — Origin of the story mapping technique

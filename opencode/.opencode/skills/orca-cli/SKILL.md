@@ -49,4 +49,4 @@ read-only discovery and do not guess unsupported commands.
 
 ## GUI d'une app locale
 
-Piloter la fenêtre visible d'une app locale (arbre d'accessibilité, clics, saisie, menus, captures) : lire `~/.local/share/asif/skills/orca-cli/computer.md`. Seulement si le shell, le système de fichiers, git, HTTP ou une CLI existante ne suffisent pas. Le navigateur intégré d'Orca reste dans ce guide-ci.
+Piloter la fenêtre visible d'une app locale (arbre d'accessibilité, clics, saisie, menus, captures) : lire `~/.local/share/agentkit/skills/orca-cli/computer.md`. Seulement si le shell, le système de fichiers, git, HTTP ou une CLI existante ne suffisent pas. Le navigateur intégré d'Orca reste dans ce guide-ci.

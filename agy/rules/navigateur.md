@@ -6,7 +6,7 @@ trigger: always_on
 Toute page à ouvrir pour l'utilisateur ou pour Claude s'ouvre dans le navigateur intégré de l'IDE où
 tourne la session, jamais dans Firefox ni un autre navigateur du Mac. Le canal (injecté au démarrage, règle `canal/`) dit comment.
 
-- Ouvrir une page : `~/.local/share/asif/bin/ide ouvrir <url>`. Le pilotage (naviguer, snapshot, clic,
+- Ouvrir une page : `~/.local/share/agentkit/bin/ide ouvrir <url>`. Le pilotage (naviguer, snapshot, clic,
   capture) et l'attente d'UI sont dans la règle du canal.
 - Jamais `open <url>`, `open -a Firefox`, ni une commande qui lance le navigateur par défaut
   (`gh … --web`, `npm run dev -- --open`, serveur qui ouvre un onglet) : récupérer l'URL et la passer à `ide ouvrir`.

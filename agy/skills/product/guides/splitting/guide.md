@@ -16,7 +16,7 @@ theme: pm-artifacts
 estimated_time: "20-30 min"
 ---
 
-> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/epic-breakdown-advisor`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `asif:product`, `asif:scope`, `asif:project`.
+> Source : [deanpeters/Product-Manager-Skills](https://github.com/deanpeters/Product-Manager-Skills) (`skills/epic-breakdown-advisor`, commit 476ae12), licence CC BY-NC-SA 4.0 (usage personnel non commercial, texte dans `LICENSE`), repris le 2026-11-27. Adaptation : renvois vers les skills non reprises retirés ou remplacés par `agentkit:product`, `agentkit:scope`, `agentkit:project`.
 
 
 ## Purpose
@@ -72,7 +72,7 @@ A user story is "a description of a change in system behavior from the perspecti
 
 ### Facilitation Source of Truth
 
-Interaction protocol: one question per turn, asked with `AskUserQuestion` (as the `asif:scope` skill does), numbered recommendations at decision points.
+Interaction protocol: one question per turn, asked with `AskUserQuestion` (as the `agentkit:scope` skill does), numbered recommendations at decision points.
 
 **Default entry mode:** Guided · the user's own choice in the session always wins. On the first turn, offer all three modes, then open in the default without waiting for a pick: Guided asks the first question, Context dump invites the paste, Best guess asks for a one-sentence minimum and drafts with every assumption labeled.
 

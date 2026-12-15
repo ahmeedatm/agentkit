@@ -23,4 +23,4 @@ URL lue : l'URL finale de la page ouverte. Extrait : phrase recopiée. Date : da
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/researcher.md`.
+Voir `~/.local/share/agentkit/agents/researcher.md`.

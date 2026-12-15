@@ -26,7 +26,7 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 
 ## Journal des frictions
 
-- Fin d'une skill où une action s'est répétée ou a coincé : `journal-skill "<skill>" "<friction>"`. `asif:learn` (JOURNAL) le relit.
+- Fin d'une skill où une action s'est répétée ou a coincé : `journal-skill "<skill>" "<friction>"`. `agentkit:learn` (JOURNAL) le relit.
 
 ## Citer une ressource : toujours un lien cliquable
 

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 RACINE = Path.home() / ".claude" / "projects"
-CARNET = Path.home() / ".claude" / "jev" / "decisions.jsonl"  # écrit par les crochets Jev (~/.local/share/asif/hooks/jev)
+CARNET = Path.home() / ".claude" / "jev" / "decisions.jsonl"  # écrit par les crochets Jev (~/.local/share/agentkit/hooks/jev)
 PRIX_JEV = 0.042  # $ par million de jetons (TypeSafe System One)
 # $ par million de jetons : entrée, sortie, écriture cache, lecture cache (skill claude-api, 2026-10-06).
 PRIX = {

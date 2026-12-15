@@ -13,7 +13,7 @@ synthèse. En plus : un chercheur par type de source, un plan validé, un vérif
 un rangement dans le vault.
 
 Tu es le coordinateur : tu planifies, tu synthétises, tu ranges. Tu ne cherches pas toi-même.
-Chercheurs et vérificateur : agent `asif:researcher` (Haiku), jamais `general-purpose`.
+Chercheurs et vérificateur : agent `agentkit:researcher` (Haiku), jamais `general-purpose`.
 
 ## 0. Existant
 
@@ -44,7 +44,7 @@ Pas de `oui` : on ne lance rien.
 
 ## 2. Chercheurs en parallèle
 
-Un seul message, un appel `Agent` par source (`subagent_type: asif:researcher`). Attendre tous les retours avant la synthèse.
+Un seul message, un appel `Agent` par source (`subagent_type: agentkit:researcher`). Attendre tous les retours avant la synthèse.
 Chaque brief contient, recopié pas résumé :
 
 - la ou les sous-questions de cette source, le contexte et les bornes (période, langue) ;
@@ -67,7 +67,7 @@ Aucune affirmation sans fait derrière. Aucun lien deviné.
 
 ## 4. Vérification (agent neuf)
 
-Un nouvel appel `Agent` (`asif:researcher`), sans l'historique de la recherche. Brief : `sources/verificateur.md`
+Un nouvel appel `Agent` (`agentkit:researcher`), sans l'historique de la recherche. Brief : `sources/verificateur.md`
 plus le brouillon et la liste des faits. Sur sa réponse :
 
 - `introuvable` : le fait est retiré, ou re-sourcé avec une page lue ;

@@ -1,4 +1,4 @@
-# asif
+# agentkit
 
 Règles de ce plugin : voir les fichiers de ce dossier.
 
@@ -78,11 +78,11 @@ Statut de mesure : non mesuré.
 ## Pas d'agent généraliste (CRITICAL)
 
 `Explore`, `Plan` et `general-purpose` sont refusés dans `permissions.deny` des réglages de toutes les machines.
-Toujours passer un `subagent_type` spécialisé, choisi sur la description de l'agent (`asif:code-scout` pour chercher,
-`asif:planner`, `asif:implementer`, `asif:debugger`).
+Toujours passer un `subagent_type` spécialisé, choisi sur la description de l'agent (`agentkit:code-scout` pour chercher,
+`agentkit:planner`, `agentkit:implementer`, `agentkit:debugger`).
 
 Une skill de plugin ou un workflow qui demande `general-purpose` : utiliser
-`asif:implementer` pour une tâche d'écriture, `asif:code-scout` pour une recherche, `asif:planner` pour un plan.
+`agentkit:implementer` pour une tâche d'écriture, `agentkit:code-scout` pour une recherche, `agentkit:planner` pour un plan.
 Aucun agent ne correspond à un rôle récurrent → proposer d'en créer un, pas de contournement.
 
 ## Modèle (CRITICAL)
@@ -91,7 +91,7 @@ Un sous-agent sans modèle fixé prend celui de la session (Opus ou plus cher).
 
 - Tout appel à l'outil Agent passe `model` : `sonnet` par défaut, `haiku` pour chercher ou repérer
   (inventaire, grep large).
-- Chaque agent de `~/.local/share/asif/agents/` et chaque workflow de `~/.local/share/asif/workflows/`
+- Chaque agent de `~/.local/share/agentkit/agents/` et chaque workflow de `~/.local/share/agentkit/workflows/`
   fixe le sien (`haiku` pour chercher, `sonnet` pour le reste). Un nouvel agent ou
   workflow le fixe aussi.
 - Jamais d'Opus ni de Fable pour un sous-agent, hérité compris, sauf demande explicite de l'utilisateur pour cette tâche.
@@ -104,10 +104,10 @@ l'appel et donne la commande. Le routeur `sf` choisit agy ou un modèle gratuit 
 
 | Agent | Rôle `sf` |
 |-------|-----------|
-| `asif:code-scout` | `chercher` |
-| `asif:implementer` | `ecrire` (worktree lié seulement) |
-| `asif:code-reviewer` | `relire` (`--auteur google` si Gemini a écrit) |
-| `asif:researcher` | `rechercher` |
+| `agentkit:code-scout` | `chercher` |
+| `agentkit:implementer` | `ecrire` (worktree lié seulement) |
+| `agentkit:code-reviewer` | `relire` (`--auteur google` si Gemini a écrit) |
+| `agentkit:researcher` | `rechercher` |
 
 1. Écrire le brief dans un fichier ; lancer `sf deleguer <rôle> --dossier <worktree> --brief <f>` avec `run_in_background`.
 2. À la notification : une ligne dans le chat, le détail dans `rapport.md` (chemin dans la ligne).
@@ -116,7 +116,7 @@ l'appel et donne la commande. Le routeur `sf` choisit agy ou un modèle gratuit 
 
 - Claude ne lance le sous-agent lui-même que sur `REPLI`. Jamais de jeton écrit à la main : le hook le recoupe avec le journal de `sf`.
 - Jamais d'agent délégué sans preuve relancée. Une preuve rouge se corrige ou se refait par Claude, et se note.
-- Hors du hook : `asif:debugger`, `asif:planner`, `asif:security-reviewer`, `fork`. Les agents de workflow contournent le hook (mesuré le 2026-12-12) : `asif:review` (3 angles `asif:code-reviewer`, cible `diff`) et `asif:deliver` (`asif:implementer`, revérification `asif:code-reviewer`) passent par `sf deleguer` via `scripts/sf_passeur.py` (un agent haiku lance la commande, 1 à 2 tours), et retombent sur l'agent Claude si `sf` est absent, `desactive` existe, REPLI ou preuve rouge ; `args.deleguer: false` coupe tout.
+- Hors du hook : `agentkit:debugger`, `agentkit:planner`, `agentkit:security-reviewer`, `fork`. Les agents de workflow contournent le hook (mesuré le 2026-12-12) : `agentkit:review` (3 angles `agentkit:code-reviewer`, cible `diff`) et `agentkit:deliver` (`agentkit:implementer`, revérification `agentkit:code-reviewer`) passent par `sf deleguer` via `scripts/sf_passeur.py` (un agent haiku lance la commande, 1 à 2 tours), et retombent sur l'agent Claude si `sf` est absent, `desactive` existe, REPLI ou preuve rouge ; `args.deleguer: false` coupe tout.
 - Coupe-circuit : `touch ~/.sf/deleguer/desactive`. Le hook est aussi inactif sans `sf`, et hors session interactive (usine, agents délégués).
 
 ## Quand ne pas déléguer
@@ -132,16 +132,16 @@ Dès qu'une demande correspond à une skill, la charger avec l'outil Skill AVANT
 nommer comme une commande à taper. L'aiguilleur Jev le rappelle à chaque message.
 
 La liste des skills et leurs descriptions est déjà dans le contexte ; l'aiguilleur Jev lit le catalogue
-`~/.local/share/asif/portes.json`. Ajouter une skill = une entrée dans ce catalogue. Précisions :
+`~/.local/share/agentkit/portes.json`. Ajouter une skill = une entrée dans ce catalogue. Précisions :
 
-- `asif:reverse-engineer-anything` : par la CLI sans MCP par défaut (commande et `SDKROOT` dans le bloc « Local » de la
+- `agentkit:reverse-engineer-anything` : par la CLI sans MCP par défaut (commande et `SDKROOT` dans le bloc « Local » de la
   skill). MCP `rea` (200+ outils) seulement pour une longue session d'appels enchaînés.
-- `asif:security-audit` (Cloudflare) : chaque appel Task en `model: sonnet` ; sans budget donné
+- `agentkit:security-audit` (Cloudflare) : chaque appel Task en `model: sonnet` ; sans budget donné
   par l'utilisateur, `budget: 20` agents ; profil `quick` sur un seul dossier tant qu'on ne l'a pas éprouvé.
 - Outils propres au canal (IDE) : voir la règle `canal/` injectée au démarrage.
 
 Les skills d'autres plugins (anthropic-skills…) suivent la même règle.
-Le hook `~/.local/share/asif/hooks/skills-auto.sh` retire à chaque démarrage le verrou
+Le hook `~/.local/share/agentkit/hooks/skills-auto.sh` retire à chaque démarrage le verrou
 `disable-model-invocation` que certains auteurs remettent en mise à jour.
 
 # Attendre un résultat (CI, déploiement, run long)
@@ -158,10 +158,10 @@ jusqu'au timeout de la tâche (30 min pour Monitor) sans rien savoir.
 
 ## Règle
 
-Toute attente passe par `~/.local/share/asif/scripts/wait-until.sh` (un hook refuse les autres boucles en fond).
+Toute attente passe par `~/.local/share/agentkit/scripts/wait-until.sh` (un hook refuse les autres boucles en fond).
 
 ```bash
-~/.local/share/asif/scripts/wait-until.sh --timeout 3600 --interval 30 -- <vérif>
+~/.local/share/agentkit/scripts/wait-until.sh --timeout 3600 --interval 30 -- <vérif>
 ```
 
 La vérif rend : `0` fini, `1` en cours, `2` erreur. Trois erreurs d'affilée arrêtent l'attente
@@ -269,7 +269,7 @@ profondeur, donne-la, mais sans délayer.
   quand une phrase suffit.
   - Exception : trois marqueurs, en début de ligne uniquement : `⚠️` non vérifié
     ou bloquant, `✅` vérifié avec preuve, `❌` échec. Rien d'autre.
-    Définis par l'output style `tafat:visuel` (plugin compagnon tafat, optionnel).
+    Définis par l'output style `designkit:visuel` (plugin compagnon designkit, optionnel).
 
 ## Liens
 La règle générale (toute ressource citée = lien cliquable) est dans `corrections.md`.
@@ -314,7 +314,7 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 
 ## Journal des frictions
 
-- Fin d'une skill où une action s'est répétée ou a coincé : `journal-skill "<skill>" "<friction>"`. `asif:learn` (JOURNAL) le relit.
+- Fin d'une skill où une action s'est répétée ou a coincé : `journal-skill "<skill>" "<friction>"`. `agentkit:learn` (JOURNAL) le relit.
 
 ## Citer une ressource : toujours un lien cliquable
 
@@ -373,7 +373,7 @@ Tout travail de plus de 2 étapes est tenu dans une file avec la commande `tache
 Toute page à ouvrir pour l'utilisateur ou pour Claude s'ouvre dans le navigateur intégré de l'IDE où
 tourne la session, jamais dans Firefox ni un autre navigateur du Mac. Le canal (injecté au démarrage, règle `canal/`) dit comment.
 
-- Ouvrir une page : `~/.local/share/asif/bin/ide ouvrir <url>`. Le pilotage (naviguer, snapshot, clic,
+- Ouvrir une page : `~/.local/share/agentkit/bin/ide ouvrir <url>`. Le pilotage (naviguer, snapshot, clic,
   capture) et l'attente d'UI sont dans la règle du canal.
 - Jamais `open <url>`, `open -a Firefox`, ni une commande qui lance le navigateur par défaut
   (`gh … --web`, `npm run dev -- --open`, serveur qui ouvre un onglet) : récupérer l'URL et la passer à `ide ouvrir`.
@@ -482,7 +482,7 @@ Travailler dans le checkout principal risque d'empiéter sur leur état (branche
    - Différents → worktree lié, dédié : travailler sur place, n'en créer aucun autre.
    - Identiques → checkout principal : ne pas y écrire, passer la tâche à une nouvelle session (étape 2).
    - Pas un dépôt git (cron, dossier brut) → étape 2.
-2. **Créer** (si besoin) : `~/.local/share/asif/bin/ide session --nom <nom> "<brief>"` (skill `asif:go`).
+2. **Créer** (si besoin) : `~/.local/share/agentkit/bin/ide session --nom <nom> "<brief>"` (skill `agentkit:go`).
    Il crée le worktree par git sur la base du dépôt (`origin/HEAD`), puis lance l'agent dedans selon le canal.
    Ne pas créer de worktree dans la session courante : elle resterait rattachée au checkout principal.
    Puis s'arrêter et dire le worktree et l'agent créés.
@@ -493,14 +493,14 @@ Travailler dans le checkout principal risque d'empiéter sur leur état (branche
 4. **Fichiers non versionnés** : ceux que le repo déclare partagés (voir le canal)
    ou qui manquent : `ln -s <checkout-principal>/<p> <worktree>/<p>`.
 
-Tout le travail (edits, tests, commits) se fait dans le worktree. Les sous-agents (`asif:implementer`,
-`asif:debugger`) reçoivent son chemin absolu.
+Tout le travail (edits, tests, commits) se fait dans le worktree. Les sous-agents (`agentkit:implementer`,
+`agentkit:debugger`) reçoivent son chemin absolu.
 
 ## Suivi sur la carte
 
 Mettre à jour l'état du worktree aux étapes clés, sans en faire une action bloquante :
 
-- `~/.local/share/asif/bin/ide etat "<état en une ligne>" [--statut in-progress|in-review|completed]` après repro, fix, test vert, blocage ;
+- `~/.local/share/agentkit/bin/ide etat "<état en une ligne>" [--statut in-progress|in-review|completed]` après repro, fix, test vert, blocage ;
 - sans carte dans l'IDE, la commande l'annonce et ne fait rien (code 0) ;
 - `--reference <clé>` n'existe que sur `ide session`, pas sur `etat`.
 - Ne jamais masquer la sortie d'erreur de `ide` : un code de sortie non nul se corrige ou se signale.
@@ -514,12 +514,12 @@ Passe périodique : au début/fin d'une session de travail, ou dès qu'une branc
 3. **Classer chaque worktree** : supprimable seulement si TOUTES ces conditions :
    - propre (`git status --porcelain` vide) ;
    - ET (mergé dans `origin/master` : `git rev-list --count origin/master..<branche>` = 0) OU (poussé et à jour : upstream existe, `ahead` = 0).
-4. **Supprimer les sûrs** : `~/.local/share/asif/bin/ide ranger <chemin>` (pas `git worktree remove` :
+4. **Supprimer les sûrs** : `~/.local/share/agentkit/bin/ide ranger <chemin>` (pas `git worktree remove` :
    l'IDE garderait une carte fantôme), puis `git -C <repo> worktree prune`. Les worktrees gérés par l'IDE lui-même sont laissés à l'IDE.
 5. **Jamais le worktree où tourne la session qui fait la passe** : il se range à une passe suivante, ou
    quand l'utilisateur dit que c'est bon. Une session ne range jamais son propre worktree en fin de tâche :
    compte-rendu, puis `ide etat … --statut completed` ; il se range à la passe, ou sur le « c'est bon » de
-   l'utilisateur avec `~/.local/share/asif/bin/ide ranger <chemin>` (suppression différée).
+   l'utilisateur avec `~/.local/share/agentkit/bin/ide ranger <chemin>` (suppression différée).
 6. **NE JAMAIS supprimer** un worktree avec des commits non poussés ET non mergés (perte définitive) ni des modifs non commitées → le signaler et laisser l'utilisateur trancher.
 
 Avant toute suppression en lot, montrer le classement (sûrs / à conserver, et à part les worktrees dont la

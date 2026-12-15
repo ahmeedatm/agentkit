@@ -15,14 +15,14 @@ description: >-
   trop long ou se contredit (« fais le ménage dans mes règles ») → passe de
   fusion et de suppression.
 ---
-# /asif:learn : apprendre de ses erreurs sans empiler
+# /agentkit:learn : apprendre de ses erreurs sans empiler
 
 Choisir la portée d'après la demande. Sans indice : CORRECTION si l'utilisateur vient de corriger,
 sinon SESSION.
 
 ## Où écrire une leçon
 
-- **Comportement général** → la règle `~/.local/share/asif/rules/*/*.md` qui traite le sujet (asif la
+- **Comportement général** → la règle `~/.local/share/agentkit/rules/*/*.md` qui traite le sujet (asif la
   synchronise sur les autres machines). Aucune ne colle : `corrections.md` s'il existe.
 - **Fait durable** (appareil, projet, chemin) → la note du vault concernée, selon son `CLAUDE.md`.
 - **Erreur mécanique** (motif fixe, commande interdite, chemin) → hook ou script, pas une leçon.
@@ -53,12 +53,12 @@ est chargé à chaque message.
 
 ## SESSION
 
-Méthode complète (où chercher, familles de candidats, garde-fous) : `~/.local/share/asif/skills/learn/session.md`.
+Méthode complète (où chercher, familles de candidats, garde-fous) : `~/.local/share/agentkit/skills/learn/session.md`.
 
 1. Session : celle désignée (id, date, sujet), sinon la courante = `.jsonl` le plus récent de
    `~/.claude/projects/<dossier-du-projet>/`. Session passée : `ls -t ~/.claude/projects/*/*.jsonl`,
    confirmer en citant son premier message.
-2. Dispatcher l'agent `asif:session-analyst` sur le transcript.
+2. Dispatcher l'agent `agentkit:session-analyst` sur le transcript.
 3. Présenter les candidats par gravité (CRITIQUE, HAUT, MOYEN), 3 lignes chacun : ce qui s'est
    passé (citation), correctif exact (ligne à réécrire, supprimer ou ajouter), coût en contexte.
    Finir par ce qui n'a rien donné.
@@ -66,7 +66,7 @@ Méthode complète (où chercher, familles de candidats, garde-fous) : `~/.local
 
 ## RANGER
 
-1. Fichier désigné, sinon les `~/.local/share/asif/rules/*/*.md` du plus long au plus court.
+1. Fichier désigné, sinon les `~/.local/share/agentkit/rules/*/*.md` du plus long au plus court.
 2. Repérer doublons, contradictions et règles périmées (vérifier qu'un outil, chemin ou skill cité
    existe encore avec `ls` ou `grep`).
 3. Proposer les fusions et suppressions, `avant → après`, puis appliquer après accord.

@@ -17,7 +17,7 @@ const parallel = thunks => Promise.all(thunks.map(t => t()))
 async function lancer(args, { passeur = { statut: 'indisponible' } } = {}) {
   const appels = { agents: [], passeurs: [] }
   const agent = async (prompt, opts = {}) => {
-    if (opts.label && opts.label.startsWith('deleguer:')) { assert.equal(opts.agentType, (args && args.agentePasseur) || 'asif:sf-relay'); appels.passeurs.push({ prompt, opts }); if (passeur instanceof Error) throw passeur; return passeur }
+    if (opts.label && opts.label.startsWith('deleguer:')) { assert.equal(opts.agentType, (args && args.agentePasseur) || 'agentkit:sf-relay'); appels.passeurs.push({ prompt, opts }); if (passeur instanceof Error) throw passeur; return passeur }
     appels.agents.push({ ...opts, prompt })
     if (opts.agentType) return { findings: [] }
     return { refute: false, raison: '' }
@@ -31,19 +31,19 @@ const cas = {
   'sans délégation possible : 4 agents Claude, comme avant': async () => {
     const { appels } = await lancer({ cible: 'diff' })
     assert.deepEqual(appels.agents.filter(o => o.agentType).map(o => o.agentType).sort(),
-      ['asif:code-reviewer', 'asif:code-reviewer', 'asif:code-reviewer', 'asif:security-reviewer'])
+      ['agentkit:code-reviewer', 'agentkit:code-reviewer', 'agentkit:code-reviewer', 'agentkit:security-reviewer'])
     assert.equal(appels.passeurs.length, 3)
   },
   'rapport délégué : les 3 angles code-reviewer ne lancent pas d\'agent Claude, la sécurité si': async () => {
     const { appels, resultat } = await lancer({ cible: 'diff' }, { passeur: { statut: 'rapport', modele: 'gemini-4-neon-medium', findings: [GRAVE] } })
-    assert.deepEqual(appels.agents.filter(o => o.agentType).map(o => o.agentType), ['asif:security-reviewer'])
+    assert.deepEqual(appels.agents.filter(o => o.agentType).map(o => o.agentType), ['agentkit:security-reviewer'])
     assert.equal(appels.passeurs.every(p => p.opts.model === 'haiku'), true)
     assert.equal(resultat.bloquants.length, 3)  // 3 problèmes graves confirmés par les sceptiques simulés
   },
   'REPLI ou preuve rouge : retour à code-reviewer Claude': async () => {
     for (const statut of ['repli', 'rouge']) {
       const { appels } = await lancer({ cible: 'diff' }, { passeur: { statut } })
-      assert.equal(appels.agents.filter(o => o.agentType === 'asif:code-reviewer').length, 3, statut)
+      assert.equal(appels.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3, statut)
     }
   },
   'le passeur lance un seul script, brief en heredoc entre apostrophes, délimiteur absent du brief': async () => {
@@ -56,20 +56,20 @@ const cas = {
   },
   'statut inconnu ({})': async () => {
     const { appels } = await lancer({ cible: 'diff' }, { passeur: {} })
-    assert.equal(appels.agents.filter(o => o.agentType === 'asif:code-reviewer').length, 3)
+    assert.equal(appels.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
   },
   'passeur mort (agent rend null)': async () => {
     const { appels } = await lancer({ cible: 'diff' }, { passeur: null })
-    assert.equal(appels.agents.filter(o => o.agentType === 'asif:code-reviewer').length, 3)
+    assert.equal(appels.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
   },
   'agent passeur introuvable (exception) : code-reviewer Claude, le workflow ne plante pas': async () => {
     const { appels } = await lancer({ cible: 'diff' }, { passeur: new Error('agent type not found') })
-    assert.equal(appels.agents.filter(o => o.agentType === 'asif:code-reviewer').length, 3)
+    assert.equal(appels.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
   },
   'cible PR : jamais déléguée (le worktree ne contient pas la PR)': async () => {
     const { appels } = await lancer({ cible: 'pr 58' })
     assert.equal(appels.passeurs.length, 0)
-    assert.equal(appels.agents.filter(o => o.agentType === 'asif:code-reviewer').length, 3)
+    assert.equal(appels.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
   },
   'deleguer:false : aucun passeur': async () => {
     const { appels } = await lancer({ cible: 'diff', deleguer: false })

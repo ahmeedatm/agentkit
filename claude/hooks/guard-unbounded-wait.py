@@ -29,7 +29,7 @@ def deny(reason):
 if re.search(r"wait-until\.sh", cmd) and re.search(r"\bpgrep\s+(-\w*\s+)*-\w*f", cmd):
     deny("`pgrep -f` dans une vérif d'attente matche sa propre ligne : attente infinie. "
          "Attendre un PID : `wait-until.sh ... -- bash -c '! kill -0 <pid> 2>/dev/null'`. "
-         "Règle : ~/.local/share/asif/rules/commun/attente.md")
+         "Règle : ~/.local/share/agentkit/rules/commun/attente.md")
 
 # ~/.zshrc contient les jetons : le charger sans couper sa sortie peut les afficher.
 for m in re.finditer(r"(?:\bsource|(?:^|[;&|(]\s*)\.)\s+(?:~|\$HOME)/\.zshrc([^;&|\n]*)", cmd):
@@ -44,9 +44,9 @@ if not watched or not LOOP.search(cmd) or BOUNDED.search(cmd):
 reason = (
     "Boucle d'attente sans délai maximum : elle tourne jusqu'au timeout si l'état final n'arrive "
     "jamais ou si l'API échoue en silence. Utilise "
-    "`~/.local/share/asif/scripts/wait-until.sh --timeout <s> --interval <s> -- <vérif>` "
+    "`~/.local/share/agentkit/scripts/wait-until.sh --timeout <s> --interval <s> -- <vérif>` "
     "(vérif : exit 0 fini, 1 en cours, 2 erreur). "
-    "Règle : ~/.local/share/asif/rules/commun/attente.md"
+    "Règle : ~/.local/share/agentkit/rules/commun/attente.md"
 )
 print(json.dumps({"hookSpecificOutput": {
     "hookEventName": "PreToolUse",

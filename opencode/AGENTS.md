@@ -35,6 +35,6 @@ rules[11]:
     description: "Règle asif : worktree-isolation"
     applyTo[1]: **/*
 
-# asif
+# agentkit
 
 Règles de ce plugin : voir les fichiers de ce dossier.

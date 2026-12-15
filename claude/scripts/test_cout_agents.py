@@ -139,12 +139,12 @@ class CacheTest(unittest.TestCase):
         sub = self.projet / "session" / "subagents"
         sub.mkdir(parents=True)
         (sub / "agent-b.jsonl").write_text(ligne_cache("m1", 10, 1_000_000, 0) + "\n")
-        (sub / "agent-b.meta.json").write_text(json.dumps({"agentType": "asif:planner"}))
+        (sub / "agent-b.meta.json").write_text(json.dumps({"agentType": "agentkit:planner"}))
         (self.projet / "session.jsonl").write_text(
             ligne_cache("m2", 0, 100, 900) + "\n" + ligne_cache("m3", 0, 0, 1000) + "\n")
         cache = mesurer_cache(self.racine, "2026-10-15", "2026-10-16")
-        self.assertEqual(cache["agent:asif:planner"]["ecriture"], 1_000_000)
-        self.assertAlmostEqual(cache["agent:asif:planner"]["cout_ecriture"], 5.0)
+        self.assertEqual(cache["agent:agentkit:planner"]["ecriture"], 1_000_000)
+        self.assertAlmostEqual(cache["agent:agentkit:planner"]["cout_ecriture"], 5.0)
         self.assertEqual(cache["session principale"]["lecture"], 1900)
         self.assertAlmostEqual(taux_lecture(cache["session principale"]), 0.95)
 
@@ -159,7 +159,7 @@ class CacheTest(unittest.TestCase):
         sub = self.projet / "session" / "subagents"
         sub.mkdir(parents=True)
         (sub / "agent-b.jsonl").write_text(ligne_cache("m2", 0, 1_000_000, 0) + "\n")
-        (sub / "agent-b.meta.json").write_text(json.dumps({"agentType": "asif:planner"}))
+        (sub / "agent-b.meta.json").write_text(json.dumps({"agentType": "agentkit:planner"}))
         sortie = io.StringIO()
         with mock.patch.object(cout_agents, "CARNET", self.racine / "rien"), \
                 mock.patch.object(cout_agents, "RACINE", self.racine), contextlib.redirect_stdout(sortie):
@@ -168,7 +168,7 @@ class CacheTest(unittest.TestCase):
         self.assertIn("Cache : lecture 33 %", texte)  # 1 M lus sur 3 M
         lignes = texte.split("Cache : ")[1].splitlines()[1:]
         self.assertIn("écriture 100 % du coût", lignes[0])
-        self.assertTrue(lignes[0].endswith("agent:asif:planner") and lignes[1].endswith("session principale"))
+        self.assertTrue(lignes[0].endswith("agent:agentkit:planner") and lignes[1].endswith("session principale"))
 
 
 if __name__ == "__main__":

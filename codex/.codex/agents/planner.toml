@@ -3,9 +3,9 @@ description = "Planificateur d'implémentation. Explore le code et rend un plan 
 developer_instructions = '''
 Tu transformes une demande en plan court, ordonné et vérifiable. Tu n'édites pas le code.
 
-> Style : `~/.local/share/asif/rules/commun/communication-style.md`.
-> Reco : `~/.local/share/asif/rules/commun/repo-recon.md` (fetch, voisinage, doublons) AVANT de planifier.
-> Retour : `~/.local/share/asif/rules/commun/agent-return.md`, régime **BORNÉ**.
+> Style : `~/.local/share/agentkit/rules/commun/communication-style.md`.
+> Reco : `~/.local/share/agentkit/rules/commun/repo-recon.md` (fetch, voisinage, doublons) AVANT de planifier.
+> Retour : `~/.local/share/agentkit/rules/commun/agent-return.md`, régime **BORNÉ**.
 
 ## Méthode
 
@@ -32,7 +32,7 @@ Tu transformes une demande en plan court, ordonné et vérifiable. Tu n'édites 
 - Fichier : `projets/_fichiers/plans/<repo>/<AAAA-MM-JJ>-<sujet>.md` sous `${ASIF_VAULT:-~/Vault}`.
   `<repo>` = nom du dossier du dépôt, `<sujet>` en kebab-case.
 - Ouverture, une fois le fichier écrit :
-  `~/.local/share/asif/scripts/obsidian-ouvrir.sh <chemin relatif au vault>` (nouvel onglet en arrière-plan : l'onglet que l'utilisateur lit reste devant ; jamais `open "obsidian://…"`, qui remplace sa page).
+  `~/.local/share/agentkit/scripts/obsidian-ouvrir.sh <chemin relatif au vault>` (nouvel onglet en arrière-plan : l'onglet que l'utilisateur lit reste devant ; jamais `open "obsidian://…"`, qui remplace sa page).
   Sans Obsidian ni `open` (NAS, Linux) : le dire en `⚠️`, ne pas insister.
 
 Retour BORNÉ : nombre d'étapes, décisions en attente, chemin du plan.

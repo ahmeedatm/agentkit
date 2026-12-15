@@ -60,7 +60,7 @@ class Base(unittest.TestCase):
 class Refus(Base):
     def test_chaque_agent_route_est_refuse_avec_son_role(self):
         for agent, role in TABLE.items():
-            for nom in (agent, "asif:" + agent):
+            for nom in (agent, "agentkit:" + agent):
                 with self.subTest(nom=nom):
                     sortie = self.lancer(nom)
                     self.assertEqual(sortie["permissionDecision"], "deny")
@@ -69,10 +69,10 @@ class Refus(Base):
                     self.assertIn("sf preuve", sortie["permissionDecisionReason"])
 
     def test_outil_task_est_refuse_aussi(self):
-        self.assertEqual(self.lancer("asif:code-scout", outil="Task")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout", outil="Task")["permissionDecision"], "deny")
 
     def test_refus_ecrit_au_carnet_sans_texte(self):
-        self.lancer("asif:code-scout")
+        self.lancer("agentkit:code-scout")
         (ligne,) = self.carnet()
         self.assertEqual((ligne["role"], ligne["session"], ligne["decision"]), ("chercher", SESSION, "refus"))
         self.assertEqual(set(ligne), {"ts", "role", "session", "decision"})
@@ -80,30 +80,30 @@ class Refus(Base):
 
 class Passe(Base):
     def test_agent_non_route_passe(self):
-        for agent in ("debugger", "asif:planner", "tafat:autre", "asif:security-reviewer", "", "inconnu"):
+        for agent in ("debugger", "agentkit:planner", "designkit:autre", "agentkit:security-reviewer", "", "inconnu"):
             with self.subTest(agent=agent):
                 self.assertIsNone(self.lancer(agent))
         self.assertEqual(self.carnet(), [])
 
     def test_autre_outil_passe(self):
-        self.assertIsNone(self.lancer("asif:code-scout", outil="Bash"))
+        self.assertIsNone(self.lancer("agentkit:code-scout", outil="Bash"))
 
     def test_sf_absent_passe(self):
         env = dict(self.env, PATH="/usr/bin:/bin")
-        self.assertIsNone(self.lancer("asif:code-scout", env=env))
+        self.assertIsNone(self.lancer("agentkit:code-scout", env=env))
         self.assertFalse(self.base.exists())
 
     def test_session_non_interactive_passe(self):
         for valeur in ("0", ""):
             with self.subTest(valeur=valeur):
-                self.assertIsNone(self.lancer("asif:code-scout", env=dict(self.env, CLAUDE_CODE_SESSION_ATTENDED=valeur)))
+                self.assertIsNone(self.lancer("agentkit:code-scout", env=dict(self.env, CLAUDE_CODE_SESSION_ATTENDED=valeur)))
         env = {k: v for k, v in self.env.items() if k != "CLAUDE_CODE_SESSION_ATTENDED"}
-        self.assertIsNone(self.lancer("asif:code-scout", env=env))
+        self.assertIsNone(self.lancer("agentkit:code-scout", env=env))
 
     def test_fichier_desactive_passe(self):
         self.base.mkdir(parents=True)
         (self.base / "desactive").write_text("")
-        self.assertIsNone(self.lancer("asif:code-scout"))
+        self.assertIsNone(self.lancer("agentkit:code-scout"))
         self.assertEqual(self.carnet(), [])
 
     def test_entree_illisible_passe(self):
@@ -114,67 +114,67 @@ class Passe(Base):
     def test_erreur_de_lecture_passe(self):
         self.poser_jeton()
         (self.base / "journal.jsonl").write_bytes(b"\xff\xfe pas de l'utf-8\n")
-        self.assertIsNone(self.lancer("asif:code-scout"))
+        self.assertIsNone(self.lancer("agentkit:code-scout"))
 
 
 class Jeton(Base):
     def test_jeton_valide_passe_une_fois_puis_refus(self):
         jeton = self.poser_jeton()
-        self.assertIsNone(self.lancer("asif:code-scout"))
+        self.assertIsNone(self.lancer("agentkit:code-scout"))
         self.assertFalse(jeton.exists())
         self.assertTrue(jeton.with_suffix(".utilise").exists())
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
         self.assertEqual([c["decision"] for c in self.carnet()], ["repli", "refus"])
 
     def test_jeton_sans_ligne_de_journal_ne_passe_pas(self):
         jeton = self.poser_jeton(journal=False)
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
         self.assertTrue(jeton.exists())
 
     def test_journal_dont_l_issue_n_est_pas_repli_ne_passe_pas(self):
         self.poser_jeton(issue="ok")
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
 
     def test_jeton_d_un_autre_role_ne_passe_pas(self):
         self.poser_jeton(role="relire")
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
-        self.assertIsNone(self.lancer("asif:code-reviewer"))
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
+        self.assertIsNone(self.lancer("agentkit:code-reviewer"))
 
     def test_jeton_perime_ne_passe_pas(self):
         self.poser_jeton(age=31 * 60)
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
 
     def test_jeton_d_une_autre_session_ne_passe_pas(self):
         self.poser_jeton(session="autre")
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
 
     def test_session_sans_id_utilise_l_environnement(self):
         self.poser_jeton(session="env-7")
-        entree = json.dumps({"tool_name": "Agent", "tool_input": {"subagent_type": "asif:code-scout"}})
+        entree = json.dumps({"tool_name": "Agent", "tool_input": {"subagent_type": "agentkit:code-scout"}})
         env = dict(self.env, CLAUDE_CODE_SESSION_ID="env-7")
         self.assertIsNone(self.lancer(None, brut=entree, env=env))
 
     def test_identifiant_de_session_hostile_est_refuse(self):
         # jeton valide posé dans repli/ lui-même : seul le contrôle du nom de session l'écarte
         self.poser_jeton(session=".")
-        self.assertEqual(self.lancer("asif:code-scout", session="..")["permissionDecision"], "deny")
-        self.assertEqual(self.lancer("asif:code-scout", session="../repli/.")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout", session="..")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout", session="../repli/.")["permissionDecision"], "deny")
 
     def test_jeton_qui_n_est_pas_un_objet_est_ignore(self):
         jeton = self.poser_jeton()
         jeton.write_text("[]")
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
         self.assertTrue(jeton.exists())
 
     def test_role_pris_dans_le_journal_si_le_jeton_n_en_a_pas(self):
         jeton = self.poser_jeton()
         jeton.write_text("{}")
-        self.assertIsNone(self.lancer("asif:code-scout"))
+        self.assertIsNone(self.lancer("agentkit:code-scout"))
 
     def test_role_du_jeton_contredit_par_le_journal_ne_passe_pas(self):
         jeton = self.poser_jeton(role="relire")
         jeton.write_text(json.dumps({"role": "chercher"}))
-        self.assertEqual(self.lancer("asif:code-scout")["permissionDecision"], "deny")
+        self.assertEqual(self.lancer("agentkit:code-scout")["permissionDecision"], "deny")
 
 
 if __name__ == "__main__":

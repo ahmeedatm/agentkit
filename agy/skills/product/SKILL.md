@@ -12,18 +12,18 @@ description: >-
 # Product : la porte « Layers of Product Design » et les guides de product owner
 
 Une seule skill visible ; les guides de `couches/` et de `guides/` se lisent à la demande. Chemins relatifs à
-`~/.local/share/asif/skills/product/`. Les sept guides de product owner étaient des skills séparées jusqu'au
+`~/.local/share/agentkit/skills/product/`. Les sept guides de product owner étaient des skills séparées jusqu'au
 2026-12-15.
 
 ## Product ou scope
 
-- `asif:scope` mène la conversation avec l'utilisateur : idée floue, crible, salves `AskUserQuestion`, document de
+- `agentkit:scope` mène la conversation avec l'utilisateur : idée floue, crible, salves `AskUserQuestion`, document de
   design, porte dure. Elle décide quoi construire et pourquoi.
-- `asif:product` est une boîte à méthodes : où est la couche faible d'un produit, quel objet, quel parcours, quel
+- `agentkit:product` est une boîte à méthodes : où est la couche faible d'un produit, quel objet, quel parcours, quel
   vocabulaire, quelles stories. Elle ne pose pas les questions à sa place et ne remplace pas son document.
-- Idée à lancer ou design à écrire : `asif:scope`. Analyser ou restructurer un produit qui existe (le sien, un
-  concurrent, un projet du vault), ou travail de backlog : `asif:product`.
-- `asif:scope` peut ouvrir un guide de `asif:product` quand une salve touche une couche précise : besoins mal
+- Idée à lancer ou design à écrire : `agentkit:scope`. Analyser ou restructurer un produit qui existe (le sien, un
+  concurrent, un projet du vault), ou travail de backlog : `agentkit:product`.
+- `agentkit:scope` peut ouvrir un guide de `agentkit:product` quand une salve touche une couche précise : besoins mal
   fondés (`couches/besoins.md`), objets et vocabulaire flous (`couches/modele-conceptuel.md`), parcours
   (`couches/parcours.md`), choix entre paris (`couches/strategie.md`). Elle garde la main sur les questions et
   le document ; le guide fournit la technique et les garde-fous.

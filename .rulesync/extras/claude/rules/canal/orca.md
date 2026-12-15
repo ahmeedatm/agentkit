@@ -1,6 +1,6 @@
 # Canal Orca
 
-Session ouverte dans l'IDE Orca (`ORCA_*`). Verbe neutre → commande. Doute sur un nom : `orca <cmd> --help`. Skill `asif:orca-cli`.
+Session ouverte dans l'IDE Orca (`ORCA_*`). Verbe neutre → commande. Doute sur un nom : `orca <cmd> --help`. Skill `agentkit:orca-cli`.
 
 | Verbe | Commande |
 |---|---|
@@ -19,7 +19,7 @@ Session ouverte dans l'IDE Orca (`ORCA_*`). Verbe neutre → commande. Doute sur
 - Un worktree créé avec `--reference <clé>` devient la session détectée du ticket.
 - Fichiers non versionnés : Orca copie ou lie ceux que l'`orca.yaml` local déclare (`symlinkPaths`, `worktree.sharedDirectories`).
 - Une session se rattache au worktree où elle a démarré : ne jamais créer de worktree depuis elle, passer par `bin/ide session`.
-- Automatisations : `orca automations list|create|run` (pluriel). Orchestration : skill `orchestration`. Fenêtre : `asif:orca-cli` (guide `computer.md`).
+- Automatisations : `orca automations list|create|run` (pluriel). Orchestration : skill `orchestration`. Fenêtre : `agentkit:orca-cli` (guide `computer.md`).
 - Page de clés : jamais `orca snapshot` entier.
 - Pas de `--split` ni `--focus` : l'onglet s'ouvrirait devant celui que l'utilisateur regarde.
 

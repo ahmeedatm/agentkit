@@ -12,7 +12,7 @@ from pathlib import Path
 p = Path(sys.argv[1])
 manque = []
 for e in json.load(open(p / "portes.json")):
-    t, c = e["type"], e["cible"].removeprefix("asif:")
+    t, c = e["type"], e["cible"].removeprefix("agentkit:")
     if t == "skill":
         if not (p / "skills" / c).is_dir():
             manque.append(f"{e['id']}: skills/{c}")

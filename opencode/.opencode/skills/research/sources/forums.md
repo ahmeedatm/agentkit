@@ -38,4 +38,4 @@ URL lue : le fil ou commentaire ouvert. Extrait : phrase du message, mot pour mo
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/researcher.md`.
+Voir `~/.local/share/agentkit/agents/researcher.md`.

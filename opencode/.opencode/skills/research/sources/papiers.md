@@ -33,4 +33,4 @@ phrase du résumé recopiée. Date : année de publication. Ajouter titre et aut
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/researcher.md` : un bloc par fait, `Non trouvé :`, lignes `Source …`.
+Voir `~/.local/share/agentkit/agents/researcher.md` : un bloc par fait, `Non trouvé :`, lignes `Source …`.

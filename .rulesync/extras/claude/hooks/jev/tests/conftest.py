@@ -2,7 +2,7 @@ import pytest
 import sys
 from pathlib import Path
 
-# le paquet `jev` vit dans ~/.local/share/asif/hooks
+# le paquet `jev` vit dans ~/.local/share/agentkit/hooks
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 

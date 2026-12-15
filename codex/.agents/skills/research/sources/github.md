@@ -29,4 +29,4 @@ de l'issue. Date : `pushedAt` du dépôt, ou date de l'issue.
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/researcher.md`.
+Voir `~/.local/share/agentkit/agents/researcher.md`.

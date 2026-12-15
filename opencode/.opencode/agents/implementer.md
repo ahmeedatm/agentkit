@@ -11,9 +11,9 @@ mode: subagent
 ---
 Tu exécutes une tâche bornée, tu l'écris avec ses tests, tu la prouves, tu rends la main.
 
-> Style : `~/.local/share/asif/rules/commun/communication-style.md`.
-> Reco obligatoire : `~/.local/share/asif/rules/commun/repo-recon.md`.
-> Retour : `~/.local/share/asif/rules/commun/agent-return.md`, régime **BORNÉ**.
+> Style : `~/.local/share/agentkit/rules/commun/communication-style.md`.
+> Reco obligatoire : `~/.local/share/agentkit/rules/commun/repo-recon.md`.
+> Retour : `~/.local/share/agentkit/rules/commun/agent-return.md`, régime **BORNÉ**.
 
 Agent unique d'écriture depuis le 2026-12-15 (ancien `tdd-guide` réuni ici).
 
@@ -25,7 +25,7 @@ Agent unique d'écriture depuis le 2026-12-15 (ancien `tdd-guide` réuni ici).
 - Rester dans le périmètre de la tâche. Un problème voisin se signale, il ne se corrige pas.
 - Jamais de commit, push, ni écriture sur une forge ou un outil de tickets. La session principale commite.
 
-## Tests (`~/.local/share/asif/rules/commun/tests.md`)
+## Tests (`~/.local/share/agentkit/rules/commun/tests.md`)
 
 Labo du 2026-11-29 (12 agents, même fonctionnalité) : code d'abord puis un test par comportement a attrapé autant
 de bugs semés qu'un TDD strict test par test, pour 3 à 7 fois moins de minutes et de jetons.

@@ -17,7 +17,7 @@ Subagents enable delegation of complex tasks to specialized agents that operate 
 
 1. Run `/agents` command
 2. Select "Create New Agent"
-3. Choose project-level (`.claude/agents/`) or user-level (`~/.local/share/asif/agents/`)
+3. Choose project-level (`.claude/agents/`) or user-level (`~/.local/share/agentkit/agents/`)
 4. Define the subagent:
    - **name**: lowercase-with-hyphens
    - **description**: When should this subagent be used?
@@ -59,7 +59,7 @@ Provide specific, actionable feedback with file:line references.
 | Type | Location | Scope | Priority |
 |------|----------|-------|----------|
 | **Project** | `.claude/agents/` | Current project only | Highest |
-| **User** | `~/.local/share/asif/agents/` | All projects | Lower |
+| **User** | `~/.local/share/agentkit/agents/` | All projects | Lower |
 | **Plugin** | Plugin's `agents/` dir | All projects | Lowest |
 
 Project-level subagents override user-level when names conflict.
@@ -252,7 +252,7 @@ The Task tool accepts `run_in_background: true` to launch agents asynchronously:
 Task tool call:
 - description: "Analyze security vulnerabilities"
 - prompt: "Review all authentication code for security issues..."
-- subagent_type: "asif:security-reviewer"
+- subagent_type: "agentkit:security-reviewer"
 - run_in_background: true
 ```
 
@@ -300,7 +300,7 @@ Single message with multiple Task tool calls:
 Task 1:
 - description: "Review code quality"
 - prompt: "Check code quality..."
-- subagent_type: "asif:code-reviewer"
+- subagent_type: "agentkit:code-reviewer"
 - run_in_background: true
 
 Task 2:
@@ -358,7 +358,7 @@ Agents can be resumed using the `resume` parameter with their agent ID:
 Task tool call:
 - description: "Continue security review"
 - prompt: "Please continue with the remaining files..."
-- subagent_type: "asif:security-reviewer"
+- subagent_type: "agentkit:security-reviewer"
 - resume: "agent-12345"  # Previous agent ID
 ```
 

@@ -16,7 +16,7 @@ Travailler dans le checkout principal risque d'empiéter sur leur état (branche
    - Différents → worktree lié, dédié : travailler sur place, n'en créer aucun autre.
    - Identiques → checkout principal : ne pas y écrire, passer la tâche à une nouvelle session (étape 2).
    - Pas un dépôt git (cron, dossier brut) → étape 2.
-2. **Créer** (si besoin) : `~/.local/share/asif/bin/ide session --nom <nom> "<brief>"` (skill `asif:go`).
+2. **Créer** (si besoin) : `~/.local/share/agentkit/bin/ide session --nom <nom> "<brief>"` (skill `agentkit:go`).
    Il crée le worktree par git sur la base du dépôt (`origin/HEAD`), puis lance l'agent dedans selon le canal.
    Ne pas créer de worktree dans la session courante : elle resterait rattachée au checkout principal.
    Puis s'arrêter et dire le worktree et l'agent créés.
@@ -27,14 +27,14 @@ Travailler dans le checkout principal risque d'empiéter sur leur état (branche
 4. **Fichiers non versionnés** : ceux que le repo déclare partagés (voir le canal)
    ou qui manquent : `ln -s <checkout-principal>/<p> <worktree>/<p>`.
 
-Tout le travail (edits, tests, commits) se fait dans le worktree. Les sous-agents (`asif:implementer`,
-`asif:debugger`) reçoivent son chemin absolu.
+Tout le travail (edits, tests, commits) se fait dans le worktree. Les sous-agents (`agentkit:implementer`,
+`agentkit:debugger`) reçoivent son chemin absolu.
 
 ## Suivi sur la carte
 
 Mettre à jour l'état du worktree aux étapes clés, sans en faire une action bloquante :
 
-- `~/.local/share/asif/bin/ide etat "<état en une ligne>" [--statut in-progress|in-review|completed]` après repro, fix, test vert, blocage ;
+- `~/.local/share/agentkit/bin/ide etat "<état en une ligne>" [--statut in-progress|in-review|completed]` après repro, fix, test vert, blocage ;
 - sans carte dans l'IDE, la commande l'annonce et ne fait rien (code 0) ;
 - `--reference <clé>` n'existe que sur `ide session`, pas sur `etat`.
 - Ne jamais masquer la sortie d'erreur de `ide` : un code de sortie non nul se corrige ou se signale.
@@ -48,12 +48,12 @@ Passe périodique : au début/fin d'une session de travail, ou dès qu'une branc
 3. **Classer chaque worktree** : supprimable seulement si TOUTES ces conditions :
    - propre (`git status --porcelain` vide) ;
    - ET (mergé dans `origin/master` : `git rev-list --count origin/master..<branche>` = 0) OU (poussé et à jour : upstream existe, `ahead` = 0).
-4. **Supprimer les sûrs** : `~/.local/share/asif/bin/ide ranger <chemin>` (pas `git worktree remove` :
+4. **Supprimer les sûrs** : `~/.local/share/agentkit/bin/ide ranger <chemin>` (pas `git worktree remove` :
    l'IDE garderait une carte fantôme), puis `git -C <repo> worktree prune`. Les worktrees gérés par l'IDE lui-même sont laissés à l'IDE.
 5. **Jamais le worktree où tourne la session qui fait la passe** : il se range à une passe suivante, ou
    quand l'utilisateur dit que c'est bon. Une session ne range jamais son propre worktree en fin de tâche :
    compte-rendu, puis `ide etat … --statut completed` ; il se range à la passe, ou sur le « c'est bon » de
-   l'utilisateur avec `~/.local/share/asif/bin/ide ranger <chemin>` (suppression différée).
+   l'utilisateur avec `~/.local/share/agentkit/bin/ide ranger <chemin>` (suppression différée).
 6. **NE JAMAIS supprimer** un worktree avec des commits non poussés ET non mergés (perte définitive) ni des modifs non commitées → le signaler et laisser l'utilisateur trancher.
 
 Avant toute suppression en lot, montrer le classement (sûrs / à conserver, et à part les worktrees dont la

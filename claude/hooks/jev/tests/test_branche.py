@@ -87,7 +87,7 @@ def test_prefixe_commun_sans_etre_dedans_permis(ctx):
 
 
 def test_script_differe_permis(ctx):
-    assert branche.executer(entree(f"~/.local/share/asif/scripts/ranger-worktree.sh {WT}"), ctx) is None
+    assert branche.executer(entree(f"~/.local/share/agentkit/scripts/ranger-worktree.sh {WT}"), ctx) is None
 
 
 def test_commande_sans_suppression_permise(ctx):

@@ -15,10 +15,10 @@ jusqu'au timeout de la tâche (30 min pour Monitor) sans rien savoir.
 
 ## Règle
 
-Toute attente passe par `~/.local/share/asif/scripts/wait-until.sh` (un hook refuse les autres boucles en fond).
+Toute attente passe par `~/.local/share/agentkit/scripts/wait-until.sh` (un hook refuse les autres boucles en fond).
 
 ```bash
-~/.local/share/asif/scripts/wait-until.sh --timeout 3600 --interval 30 -- <vérif>
+~/.local/share/agentkit/scripts/wait-until.sh --timeout 3600 --interval 30 -- <vérif>
 ```
 
 La vérif rend : `0` fini, `1` en cours, `2` erreur. Trois erreurs d'affilée arrêtent l'attente

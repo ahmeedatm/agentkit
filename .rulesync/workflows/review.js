@@ -43,7 +43,7 @@ const VERDICT = {
 
 // Délégation (lot workflows, 2026-12-12). Mesure A1.4 : les sous-agents lancés par un workflow ne passent PAS par
 // hooks/guard-delegation.py. Les appels de rôle routé passent donc ici par `sf deleguer`, lancé par un passeur (haiku : un
-// script de workflow n'a pas de shell ; agent typé `asif:sf-relay` : un sous-agent générique recevait ~41 000 tokens de règles à chaque tour, un agent typé ~8 000). Passeur indisponible (sans `sf`, `~/.sf/deleguer/desactive`, session non
+// script de workflow n'a pas de shell ; agent typé `agentkit:sf-relay` : un sous-agent générique recevait ~41 000 tokens de règles à chaque tour, un agent typé ~8 000). Passeur indisponible (sans `sf`, `~/.sf/deleguer/desactive`, session non
 // interactive, code 2), REPLI (code 3) ou preuve rouge : l'appel d'avant, inchangé, tourne à la place.
 // `args.deleguer: false` coupe tout. Les agents hors périmètre (planner, security-reviewer) ne passent jamais ici.
 const DELEGUER = !(args && args.deleguer === false)
@@ -63,11 +63,11 @@ const PASSEUR = {
 // Familles acceptées par `--auteur` : une autre valeur est ignorée (elle finirait dans une ligne de commande).
 const AUTEURS = ['google', 'anthropic']
 // Agent typé du passeur (léger). `args.agentePasseur` le remplace : le registre d'agents est figé au démarrage de la session, un agent neuf y manque jusqu'au redémarrage.
-const AGENT_PASSEUR = (args && args.agentePasseur) || 'asif:sf-relay'
+const AGENT_PASSEUR = (args && args.agentePasseur) || 'agentkit:sf-relay'
 
 // Le passeur n'enchaîne plus 7 étapes en 7 à 10 tours : tout est dans scripts/sf_passeur.py (garde-fous, état avant, `sf deleguer`,
 // preuve relancée, `sf preuve`). L'agent lance UNE commande et recopie son JSON (1 à 2 tours). Les cas de repli sont ceux d'avant.
-const SCRIPT_PASSEUR = 'python3 ~/.local/share/asif/scripts/sf_passeur.py'
+const SCRIPT_PASSEUR = 'python3 ~/.local/share/agentkit/scripts/sf_passeur.py'
 
 async function deleguer(role, brief, { label, phase, auteur }) {
   if (!DELEGUER) return { statut: 'indisponible' }
@@ -97,14 +97,14 @@ const FORMAT_RELIRE = '\nDans « fait clé », un problème par ligne : `fichier
 const ANGLES = [
   {
     cle: 'justesse',
-    type: 'asif:code-reviewer',
+    type: 'agentkit:code-reviewer',
     consigne: 'bugs de logique, cas limites, erreurs avalées, régressions, appelants hors du diff cassés par un changement de signature ou de comportement ' +
       '(les chercher), montée en charge jugée contre la charge réelle du projet (la dire)',
   },
-  { cle: 'securite', type: 'asif:security-reviewer', consigne: 'secrets, entrées non validées, injection, droits, exposition réseau' },
+  { cle: 'securite', type: 'agentkit:security-reviewer', consigne: 'secrets, entrées non validées, injection, droits, exposition réseau' },
   {
     cle: 'tests',
-    type: 'asif:code-reviewer',
+    type: 'agentkit:code-reviewer',
     // Liste reprise de gstack (review/gate-integrity.md) : les façons de faire passer une porte sans faire le travail.
     consigne: 'comportements nouveaux sans test, et toute triche aux portes : test supprimé ou skippé, snapshot régénéré sans raison, ' +
       'placeholder ou TODO livré, test tautologique (vérifie ce qu\'il vient de poser), spec ou attendu modifié pour coller au code, ' +
@@ -116,7 +116,7 @@ const ANGLES = [
   },
   {
     cle: 'perimetre',
-    type: 'asif:code-reviewer',
+    type: 'agentkit:code-reviewer',
     // Angle « lean » repris de ponytail-review (DietrichGebert/ponytail, MIT).
     consigne: 'changements hors de la demande, comportements retirés ou ajoutés sans accord, doc devenue fausse, ' +
       'code superflu : déjà présent dans le dépôt (donner le chemin), fait par la bibliothèque standard, dépendance ajoutée pour quelques lignes, ' +
@@ -141,7 +141,7 @@ function consigneAngle(a) {
 // code-reviewer (rôle `relire`) : chez agy ou OpenCode quand la cible est le diff du worktree (une PR ou une branche
 // ne s'y lit pas). `args.auteur: "google"` si Gemini a écrit le changement. Le reste, et tout repli : l'agent d'avant.
 async function relireAngle(a) {
-  if (a.type === 'asif:code-reviewer' && cible === 'diff') {
+  if (a.type === 'agentkit:code-reviewer' && cible === 'diff') {
     const d = await deleguer('relire', consigneAngle(a) + FORMAT_RELIRE, {
       label: `relire:${a.cle}`, phase: 'Relire', auteur: args && args.auteur,
     })

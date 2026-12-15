@@ -71,7 +71,7 @@ const FINDINGS = {
 
 // Délégation (lot workflows, 2026-12-12). Mesure A1.4 : les sous-agents lancés par un workflow ne passent PAS par
 // hooks/guard-delegation.py. Les appels de rôle routé passent donc ici par `sf deleguer`, lancé par un passeur (haiku : un
-// script de workflow n'a pas de shell ; agent typé `asif:sf-relay` : un sous-agent générique recevait ~41 000 tokens de règles à chaque tour, un agent typé ~8 000). Passeur indisponible (sans `sf`, `~/.sf/deleguer/desactive`, session non
+// script de workflow n'a pas de shell ; agent typé `agentkit:sf-relay` : un sous-agent générique recevait ~41 000 tokens de règles à chaque tour, un agent typé ~8 000). Passeur indisponible (sans `sf`, `~/.sf/deleguer/desactive`, session non
 // interactive, code 2), REPLI (code 3) ou preuve rouge : l'appel d'avant, inchangé, tourne à la place.
 // `args.deleguer: false` coupe tout. Les agents hors périmètre (planner, security-reviewer) ne passent jamais ici.
 const DELEGUER = !(args && args.deleguer === false)
@@ -91,11 +91,11 @@ const PASSEUR = {
 // Familles acceptées par `--auteur` : une autre valeur est ignorée (elle finirait dans une ligne de commande).
 const AUTEURS = ['google', 'anthropic']
 // Agent typé du passeur (léger). `args.agentePasseur` le remplace : le registre d'agents est figé au démarrage de la session, un agent neuf y manque jusqu'au redémarrage.
-const AGENT_PASSEUR = (args && args.agentePasseur) || 'asif:sf-relay'
+const AGENT_PASSEUR = (args && args.agentePasseur) || 'agentkit:sf-relay'
 
 // Le passeur n'enchaîne plus 7 étapes en 7 à 10 tours : tout est dans scripts/sf_passeur.py (garde-fous, état avant, `sf deleguer`,
 // preuve relancée, `sf preuve`). L'agent lance UNE commande et recopie son JSON (1 à 2 tours). Les cas de repli sont ceux d'avant.
-const SCRIPT_PASSEUR = 'python3 ~/.local/share/asif/scripts/sf_passeur.py'
+const SCRIPT_PASSEUR = 'python3 ~/.local/share/agentkit/scripts/sf_passeur.py'
 
 async function deleguer(role, brief, { label, phase, auteur }) {
   if (!DELEGUER) return { statut: 'indisponible' }
@@ -138,7 +138,7 @@ async function coder(prompt, { label } = {}) {
     ? `\nUne tentative déléguée a laissé une preuve rouge (${d.resume || 'tests en échec'}) : pars de l'état actuel du worktree, corrige-la ou défais-la.`
     : ''
   if (d.statut !== 'indisponible') log(`${label || 'corriger'} : délégation ${d.statut}, implementer Claude à la place`)
-  return agent(prompt + suite, { ...(label ? { label } : {}), agentType: 'asif:implementer' })
+  return agent(prompt + suite, { ...(label ? { label } : {}), agentType: 'agentkit:implementer' })
 }
 
 phase('Planifier')
@@ -148,7 +148,7 @@ const plan = await agent(
   `Découpe en ${MAX_ETAPES} étapes au plus : regroupe ce qui touche les mêmes fichiers. Chaque étape est prouvée par un test. ` +
   'Une contrainte chiffrée (couverture, taille, durée) s\'écrit avec son chiffre et la commande qui le mesure, sinon elle n\'est pas vérifiable : ne la garde pas. ' +
   'Ne modifie aucun fichier du dépôt : écris le plan dans le vault, comme ton prompt le prévoit, puis rends son chemin, un résumé en deux phrases, les étapes et les risques.',
-  { agentType: 'asif:planner', schema: PLAN },
+  { agentType: 'agentkit:planner', schema: PLAN },
 )
 if (!plan) throw new Error('Le planificateur n\'a rien rendu')
 // Garde-fou si le schéma n'a pas été appliqué : au-delà, chaque étape coûte un agent de plus.
@@ -196,7 +196,7 @@ if (revue.bloquants.length) {
   if (dv.statut === 'rapport') verif = { findings: dv.findings || [] }
   else {
     if (dv.statut !== 'indisponible') log(`reverifier : délégation ${dv.statut}, code-reviewer Claude à la place`)
-    verif = await agent(consigneVerif, { label: 'reverifier', agentType: 'asif:code-reviewer', schema: FINDINGS })
+    verif = await agent(consigneVerif, { label: 'reverifier', agentType: 'agentkit:code-reviewer', schema: FINDINGS })
   }
   const restants = verif ? verif.findings : revue.bloquants
   revueFinale = { bloquants: restants, a_regarder: revue.a_regarder, reverifie: Boolean(verif) }
@@ -209,11 +209,11 @@ async function relire() {
     log('Relecture laissée à l\'usine (Copilot, Claude en secours) après le push')
     return { bloquants: [], a_regarder: [], laissee_a: 'usine' }
   }
-  if (relecture === 'complete') return workflow('asif:review', { cible: 'diff', contrat: tache, auteur, deleguer: DELEGUER, agentePasseur: args && args.agentePasseur })
+  if (relecture === 'complete') return workflow('agentkit:review', { cible: 'diff', contrat: tache, auteur, deleguer: DELEGUER, agentePasseur: args && args.agentePasseur })
   const r = await agent(
     'Relis le diff de la branche courante contre main (`git diff main...HEAD` et les fichiers non commités) sous l\'angle sécurité : ' +
     'secrets, entrées non validées, injection, droits, exposition réseau. Ne signale que des problèmes réels avec un scénario concret.',
-    { label: 'relire:securite', agentType: 'asif:security-reviewer', schema: FINDINGS },
+    { label: 'relire:securite', agentType: 'agentkit:security-reviewer', schema: FINDINGS },
   )
   if (!r) return null
   const graves = f => f.gravite === 'critique' || f.gravite === 'haute'

@@ -1,11 +1,11 @@
 ---
 name: go
-description: Démarre une tâche dans un nouveau worktree + session : une session Claude reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE (Orca, T3 ou terminal). Branche posée à la convention du repo. Invoquer via /asif:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une session à part », « donne ça à un autre Claude ». Ne suit pas la session lancée : la main revient tout de suite. Déjà dans un worktree neuf → pas de nouvelle session, la tâche se fait sur place.
+description: Démarre une tâche dans un nouveau worktree + session : une session Claude reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE (Orca, T3 ou terminal). Branche posée à la convention du repo. Invoquer via /agentkit:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une session à part », « donne ça à un autre Claude ». Ne suit pas la session lancée : la main revient tout de suite. Déjà dans un worktree neuf → pas de nouvelle session, la tâche se fait sur place.
 argument-hint: "<demande> (référence de ticket, nom de repo : optionnels dans le texte)"
 allowed-tools: Bash
 ---
 
-# /asif:go : un worktree + une session Claude par demande
+# /agentkit:go : un worktree + une session Claude par demande
 
 La demande est `$ARGUMENTS`. Vide → demander la demande et s'arrêter.
 

@@ -19,7 +19,7 @@ QUESTION = {"genre": {"type": "choice", "instructions":
                                                "l'information sans raisonnement poussé.",
                                    "reflechir": "Raisonner, concevoir, écrire ou relire du code, rédiger."}}}
 _NOM_AGENT = re.compile(r"[\w.-]+")
-PREFIXE = "asif:"   # nom sous lequel Claude Code expose les agents du plugin
+PREFIXE = "agentkit:"   # nom sous lequel Claude Code expose les agents du plugin
 
 
 def _nom_court(type_agent: str) -> str:

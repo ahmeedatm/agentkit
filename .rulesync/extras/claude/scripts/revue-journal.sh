@@ -28,7 +28,7 @@ rapport="$base/revues/$(date +%Y-%m-%d).md"
 tmp="$rapport.tmp.$$"
 trap 'rm -f "$tmp"' EXIT
 
-consigne="Applique la skill asif:learn, portée JOURNAL, au fichier $journal (lignes $((relu + 1)) à $total). \
+consigne="Applique la skill agentkit:learn, portée JOURNAL, au fichier $journal (lignes $((relu + 1)) à $total). \
 Propose seulement : réponds par un rapport Markdown, ne modifie aucune règle, aucun fichier."
 
 # Non interactif : lecture seule, et accès au dossier du journal (hors du dossier courant).

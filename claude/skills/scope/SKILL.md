@@ -3,7 +3,7 @@ name: scope
 description: Use at the start of every concrete task in any project (feature, change, bug to fix, e.g. "ajoute…", "je veux que…", "corrige…", "fais en sorte que…"), and when the user arrives with a product or project idea ("j'aimerais un…", "ce serait bien d'avoir…", "je pense installer…") or a task needs a real design before anything is built. Reads the code first, rates the task from level 0 (trivial and clear) to 3 (complex or vague), then asks questions dosed by level, all through AskUserQuestion: none at level 0, a full design at level 3 (vague idea challenged first, one design document checked by a fresh subagent). Ends with a 3-5 line recap and "Je pars là-dessus ?" (or the approved design document at level 3). After the go, no more questions until the result.
 ---
 
-# /asif:scope : cadrer une tâche ou une idée avant de la faire
+# /agentkit:scope : cadrer une tâche ou une idée avant de la faire
 
 Repris de l'étape « Cadrage » d'une règle d'autonomie, généralisé à tous les projets. Les questions, dosées selon le
 niveau, suivent `design.md` (dans ce dossier) : ancienne skill conception, réunie ici le 2026-12-15.
@@ -21,7 +21,7 @@ lancer des commandes en lecture seule reste permis.
 - Tout ce que le code ou la doc tranche déjà ne devient jamais une question.
 
 Nouvelle appli, nouveau produit, cahier des charges en vrac ou grosse fonctionnalité avec des écrans :
-ce n'est pas une tâche pour cadrer, charger le skill `asif:project` (la chaîne de l'idée à la livraison).
+ce n'est pas une tâche pour cadrer, charger le skill `agentkit:project` (la chaîne de l'idée à la livraison).
 
 ## 2. Noter le niveau, puis suivre `design.md`
 
@@ -64,7 +64,7 @@ Niveau 3 : le récap est le document de design, et son « On part là-dessus ? �
 - Plus aucune question jusqu'au résultat vérifié (`autonomie.md`). Un choix imprévu en route : le défaut le
   plus simple, écrit dans la description de la PR ou dans le compte-rendu.
 - S'arrêter seulement pour une action irréversible non autorisée ou un accès impossible.
-- Aiguillage selon `agents.md` : worktree, tests, workflow `asif:deliver` pour 3 fichiers ou plus, relecture
-  avant de fusionner ; niveau 3 : agent `asif:planner` d'abord.
+- Aiguillage selon `agents.md` : worktree, tests, workflow `agentkit:deliver` pour 3 fichiers ou plus, relecture
+  avant de fusionner ; niveau 3 : agent `agentkit:planner` d'abord.
 - Un retour de l'utilisateur sur le résultat : le traiter sur la même branche sans redemander. Nouvelle salve
   seulement si le retour change le besoin.

@@ -249,7 +249,7 @@ The Task tool accepts `run_in_background: true` to launch agents asynchronously:
 Task tool call:
 - description: "Analyze security vulnerabilities"
 - prompt: "Review all authentication code for security issues..."
-- subagent_type: "asif:security-reviewer"
+- subagent_type: "agentkit:security-reviewer"
 - run_in_background: true
 ```
 
@@ -297,7 +297,7 @@ Single message with multiple Task tool calls:
 Task 1:
 - description: "Review code quality"
 - prompt: "Check code quality..."
-- subagent_type: "asif:code-reviewer"
+- subagent_type: "agentkit:code-reviewer"
 - run_in_background: true
 
 Task 2:
@@ -355,7 +355,7 @@ Agents can be resumed using the `resume` parameter with their agent ID:
 Task tool call:
 - description: "Continue security review"
 - prompt: "Please continue with the remaining files..."
-- subagent_type: "asif:security-reviewer"
+- subagent_type: "agentkit:security-reviewer"
 - resume: "agent-12345"  # Previous agent ID
 ```
 

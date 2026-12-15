@@ -1,6 +1,6 @@
 <div align="center">
 
-# asif
+# agentkit
 
 **A working method for coding agents.**
 Skills, subagents, workflows, hooks and rules, packaged once and shipped to
@@ -14,7 +14,7 @@ Skills, subagents, workflows, hooks and rules, packaged once and shipped to
 
 ---
 
-Most agent setups are a pile of prompts. asif is a **method**: how an agent should frame a task, debug,
+Most agent setups are a pile of prompts. agentkit is a **method**: how an agent should frame a task, debug,
 review, test, deliver and learn from its mistakes, enforced by hooks instead of left to good intentions.
 It is the daily driver of its author, extracted and published as a single installable plugin.
 
@@ -44,9 +44,9 @@ weekly, add a cron line such as `0 9 * * 1 /path/to/asif/scripts/revue-journal.s
 
 ## Companion plugins
 
-- **[tafat](https://github.com/ahmeedatm/tafat)** (optional): the visual half: a subject-driven, anti-slop design loop (one round of questions, a validated DESIGN.md, UX before pixels, script checks then one visual review) and the diagram-first `visuel` output style. asif works without it and points to it where a task is visual.
-- **[tugna](https://github.com/ahmeedatm/tugna)** (optional): HTML video for coding agents with HyperFrames (compose, add media, narrate, render).
-- **asif-perso** (private): everything that names a person, a machine or a service.
+- **[designkit](https://github.com/ahmeedatm/designkit)** (optional): the visual half: a subject-driven, anti-slop design loop (one round of questions, a validated DESIGN.md, UX before pixels, script checks then one visual review) and the diagram-first `visuel` output style. agentkit works without it and points to it where a task is visual.
+- **[videokit](https://github.com/ahmeedatm/videokit)** (optional): HTML video for coding agents with HyperFrames (compose, add media, narrate, render).
+- **agentkit-perso** (private): everything that names a person, a machine or a service.
 
 ## Principles
 
@@ -62,29 +62,29 @@ weekly, add a cron line such as `0 9 * * 1 /path/to/asif/scripts/revue-journal.s
 ### Claude Code (auto-updating)
 
 ```
-/plugin marketplace add ahmeedatm/asif
-/plugin install asif@asif
+/plugin marketplace add ahmeedatm/agentkit
+/plugin install agentkit@agentkit
 ```
 
-To keep it current on its own, enable auto-update for the `asif` marketplace in `/plugin`, or declare it:
+To keep it current on its own, enable auto-update for the `agentkit` marketplace in `/plugin`, or declare it:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "asif": { "source": { "source": "github", "repo": "ahmeedatm/asif" }, "autoUpdate": true }
+    "agentkit": { "source": { "source": "github", "repo": "ahmeedatm/agentkit" }, "autoUpdate": true }
   },
-  "enabledPlugins": { "asif@asif": true }
+  "enabledPlugins": { "agentkit@agentkit": true }
 }
 ```
 
 ### agy, OpenCode, Codex
 
 ```
-git clone https://github.com/ahmeedatm/asif && cd asif && ./install.sh
+git clone https://github.com/ahmeedatm/agentkit && cd agentkit && ./install.sh
 ```
 
 Requires Python 3.9+ and [rulesync](https://github.com/dyoshikawa/rulesync). The installer sets a stable path
-(`~/.local/share/asif`) and installs the generated output of every CLI it finds. `rapport-generation.md`
+(`~/.local/share/agentkit`) and installs the generated output of every CLI it finds. `rapport-generation.md`
 lists what a given CLI cannot receive (workflows and output styles are Claude Code only); nothing is blocking.
 
 ## Repository layout

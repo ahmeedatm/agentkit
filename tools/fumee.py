@@ -3,13 +3,13 @@
 
   python3 tools/fumee.py [--home <dossier>] [--session] [--modele haiku]
 
-Lit le plugin posé sous <home>/.local/share/asif ou donné par --plugin et vérifie :
+Lit le plugin posé sous <home>/.local/share/agentkit ou donné par --plugin et vérifie :
   1. le plugin est posé (.claude-plugin/plugin.json) et activé dans settings.json ;
   2. les hooks de hooks.json pointent des fichiers qui existent ;
   3. guard-bash refuse `git push --force` ;
   4. contexte.py annonce un contexte (boulot dans un dépôt gitlab.exemple.test, perso ailleurs) ;
   5. aucune ancienne cible de règle ne reste (rules/common/autonomie.md…) ;
-  6. avec --session : une session `claude -p` cite le contexte et un skill asif:.
+  6. avec --session : une session `claude -p` cite le contexte et un skill agentkit:.
 Ne modifie rien (le dépôt jouet du test 4 vit dans un dossier temporaire). Sortie 0 si tout passe, 1 sinon.
 """
 import argparse
@@ -49,13 +49,13 @@ def contexte_annonce(plugin, cwd, env):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--home", default=str(Path.home()))
-    ap.add_argument("--plugin", default=None, help="racine du plugin (défaut : ~/.local/share/asif)")
+    ap.add_argument("--plugin", default=None, help="racine du plugin (défaut : ~/.local/share/agentkit)")
     ap.add_argument("--session", action="store_true")
     ap.add_argument("--modele", default="haiku")
     a = ap.parse_args()
     home = Path(a.home)
     claude = home / ".claude"
-    plugin = Path(a.plugin).resolve() if a.plugin else home / ".local" / "share" / "asif"
+    plugin = Path(a.plugin).resolve() if a.plugin else home / ".local" / "share" / "agentkit"
     env = dict(os.environ, HOME=str(home), ASIF_HOTE_BOULOT="gitlab.exemple.test")
     oks = []
 
@@ -65,7 +65,7 @@ def main():
     except (OSError, ValueError) as e:
         reglages = {}
         print(f"       settings.json illisible : {e}")
-    oks.append(verif("plugin activé", a.plugin is not None or reglages.get("enabledPlugins", {}).get("asif@asif") is True))
+    oks.append(verif("plugin activé", a.plugin is not None or reglages.get("enabledPlugins", {}).get("agentkit@agentkit") is True))
 
     manquants = []
     try:
@@ -103,9 +103,9 @@ def main():
             code, out, err = lancer(
                 ["claude", "-p", "--model", a.modele, "--max-turns", "2",
                  "Réponds en une seule ligne, sans outil : le mot du contexte annoncé dans tes instructions "
-                 "(boulot ou perso), puis le nom exact d'un skill disponible qui commence par asif:"],
+                 "(boulot ou perso), puis le nom exact d'un skill disponible qui commence par agentkit:"],
                 cwd=t, env=env, delai=180)
-        ok = code == 0 and "asif:" in out and re.search(r"\b(boulot|perso)\b", out)
+        ok = code == 0 and "agentkit:" in out and re.search(r"\b(boulot|perso)\b", out)
         oks.append(verif("session claude -p", bool(ok), (out or err).strip()[:200]))
 
     print("fumée : " + ("verte" if all(oks) else f"{oks.count(False)} échec(s)"))
