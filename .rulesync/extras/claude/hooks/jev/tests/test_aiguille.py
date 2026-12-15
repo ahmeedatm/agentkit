@@ -121,7 +121,7 @@ def test_le_catalogue_contient_les_anciennes_routes(ctx):
     aiguille.executer(entree(), avec(ctx, reseau))
     routes = list(json.loads(reseau.requetes[0][0].data)["questions"]["route"]["criteria"])
     assert set(ROUTES_ATTENDUES) <= set(routes) and len(ROUTES_ATTENDUES) == 8
-    assert "front" not in routes and "skill interface" not in routes   # le visuel vit dans tafat
+    assert "front" not in routes and "skill interface" not in routes
 
 
 def test_catalogue_par_defaut_est_celui_du_plugin_avec_des_cibles_prefixees(monkeypatch):
@@ -195,19 +195,18 @@ def test_les_portes_d_un_autre_plugin_sont_ajoutees(tmp_path, monkeypatch):
 
 
 def test_le_catalogue_d_un_plugin_compagnon_ajoute_ses_routes(ctx, tmp_path, monkeypatch):
-    """tafat livre un portes.json lu via $JEV_PORTES_SUPPLEMENTS (ou ~/.local/share/designkit/portes.json)."""
-    suppl = tmp_path / "portes-tafat.json"
-    suppl.write_text(json.dumps([{"id": "skill interface", "type": "skill", "cible": "designkit:interface",
+    """Un plugin compagnon livre un portes.json lu via $JEV_PORTES_SUPPLEMENTS (ou ~/.local/share/<plugin>/portes.json)."""
+    suppl = tmp_path / "portes-compagnon.json"
+    suppl.write_text(json.dumps([{"id": "skill interface", "type": "skill", "cible": "compagnon:interface",
                                   "quand": "Tout livrable visuel.", "consigne": "x", "sous_guides": []}]), encoding="utf-8")
     monkeypatch.setenv("JEV_PORTES_SUPPLEMENTS", str(suppl))
     reseau = Reseau(charge(choix("route", "skill interface", aiguille.SEUIL_FORT, ["autre"])))
     texte = aiguille.executer(entree("fais-moi un écran"), avec(ctx, reseau))["hookSpecificOutput"]["additionalContext"]
-    assert "Charge `designkit:interface` avec l'outil Skill avant de répondre." in texte
+    assert "Charge `compagnon:interface` avec l'outil Skill avant de répondre." in texte
 
 
-def test_les_catalogues_compagnons_par_defaut_sont_perso_tafat_et_tugna(monkeypatch):
+def test_les_catalogues_compagnons_par_defaut_sont_perso_et_video(monkeypatch):
     monkeypatch.delenv("JEV_PORTES_SUPPLEMENTS", raising=False)
     monkeypatch.setattr(aiguille.Path, "home", classmethod(lambda cls: Path("/nexiste-pas")))
     assert aiguille.chemins_supplementaires() == [Path("/nexiste-pas/.local/share/agentkit-perso/portes.json"),
-                                                  Path("/nexiste-pas/.local/share/designkit/portes.json"),
                                                   Path("/nexiste-pas/.local/share/videokit/portes.json")]

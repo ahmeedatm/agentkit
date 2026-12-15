@@ -77,7 +77,7 @@ risques qui dépendent de décisions non réglées dans les couches basses.
 Le breadboard sert à Claude et aux sous-agents (document de design) ; l'utilisateur ne le lit pas. Ce qu'on lui
 montre est une histoire : un cas réel de gauche à droite, un couloir par acteur, chaque lieu au survol
 de l'étape où il sert, jamais la carte des lieux ni le breadboard recopié dans des boîtes (style
-`designkit:visuel`, « Limite de mots » et « Parcours, processus » ; étape 3 de `agentkit:project`).
+`agentkit:visuel`, « Limite de mots » et « Parcours, processus » ; étape 3 de `agentkit:project`).
 
 Un breadboard définit la logique d'interaction sans s'engager sur la forme visuelle. Avant de passer à la
 surface (`surface.md`), s'assurer que le modèle conceptuel en dessous est stable.

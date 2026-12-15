@@ -31,18 +31,16 @@ L'utilisateur tranche. Petite tâche dans un projet existant : pas ici, c'est `a
 
 ## Les étapes
 
-Les étapes 3, 5 et 6 s'appuient sur le plugin compagnon tafat (`designkit:interface`, style `designkit:visuel`). Sans lui : parcours en tableau, directions et maquettes décrites en texte, à faire choisir par questions.
-
 | # | Étape | Avec | Sort | Arrêt de l'utilisateur |
 |---|-------|------|------|---------------|
 | 1 | Cadrer | skill `agentkit:scope` (crible si l'idée est floue) | le besoin cerné, les approches | il choisit l'approche |
 | 2 | Produit | skill `agentkit:product` (`couches/strategie.md`, `besoins.md`, `modele-conceptuel.md`) | document de design (pour Claude) | il valide le résumé par questions |
-| 3 | Parcours | `produit/couches/parcours.md` (breadboard, pour Claude), schéma selon le style `designkit:visuel` (Penpot quand il sera installé) | l'enchaînement des écrans, en formes | il valide |
-| 4 | Existant | `designkit:interface`, phase 1 (état de l'art du domaine) | références réelles et clichés du secteur | il lit |
-| 5 | Direction | skill `designkit:interface`, phases 1 et 2 | 3 directions issues du sujet, DESIGN.md | il choisit |
-| 6 | Maquettes | skill `designkit:interface`, phases 3 à 5, onglet Orca | écrans clés | il valide |
+| 3 | Parcours | `produit/couches/parcours.md` (breadboard, pour Claude), schéma selon le style `agentkit:visuel` | l'enchaînement des écrans, en formes | il valide |
+| 4 | Existant | état de l'art du domaine | références réelles et clichés du secteur | il lit |
+| 5 | Direction | références de l'étape 4 | des directions issues du sujet | il choisit |
+| 6 | Maquettes | HTML, onglet Orca | écrans clés | il valide |
 | 7 | Construire | agent `agentkit:planner`, puis worktree et workflow `agentkit:deliver` | code testé, PR | aucun (autonomie) |
-| 8 | Vérifier | `designkit:interface`, phase 5 et `regles/casser.md`, skill `agentkit:test`, relecture de `agents.md` | preuve que ça marche | compte-rendu |
+| 8 | Vérifier | skill `agentkit:test`, relecture de `agents.md` | preuve que ça marche | compte-rendu |
 
 Détail par étape :
 
@@ -54,15 +52,12 @@ Détail par étape :
 3. **Parcours** : le breadboard complet (écrans, gestes, états vide, erreur, premier lancement) va dans
    le document de design. L'utilisateur voit une histoire : un cas réel suivi de gauche à droite, étapes
    numérotées, un couloir par acteur, l'échec en flèche de retour rouge avec sa cause ; l'écran et le
-   détail de chaque étape au survol ou au clic (style `designkit:visuel`, « Limite de mots » et « Parcours,
-   processus »). Jamais la carte des écrans : 59 mots et pourtant incomprise (2026-12-12). Page marquée
-   `<meta name="asif-schema">`, ouverte dans un onglet Orca (le hook `guard-schema-mots` refuse un
-   schéma trop chargé), puis questions sur ce qu'il a vu.
-4. **Existant** : l'état de l'art du domaine de la phase 1 de `designkit:interface` ; la piste choisie nourrit l'étape 5.
-5. **Direction** : `designkit:interface`, phases 1 et 2 (3 directions issues du sujet, jamais une déjà utilisée, direction notée dans le `DESIGN.md`).
-   Arrêt : il choisit ; écrire le verdict dans `moi/journal-directions.md`.
-6. **Maquettes** : les écrans clés du parcours dans la direction choisie (règle `front-design` de tafat, onglet
-   Orca à côté). Arrêt : il valide, ou on reboucle sur l'écran corrigé.
+   détail de chaque étape au survol ou au clic (style `agentkit:visuel`, « Limite de mots » et « Parcours,
+   processus »). Jamais la carte des écrans : 59 mots et pourtant incomprise (2026-12-12). Page ouverte
+   dans un onglet Orca, puis questions sur ce qu'il a vu.
+4. **Existant** : l'état de l'art du domaine, avec des références réelles ; la piste choisie nourrit l'étape 5.
+5. **Direction** : des directions visuelles issues du sujet. Arrêt : il choisit.
+6. **Maquettes** : les écrans clés du parcours dans la direction choisie (onglet Orca à côté). Arrêt : il valide, ou on reboucle sur l'écran corrigé.
 7. **Construire** : plus aucune question jusqu'au résultat vérifié (`autonomie.md`). La porte dure de
    `agentkit:scope` est levée par les arrêts 2 à 6.
 8. **Vérifier** : relecture d'interface, pires données, `agentkit:test` sur l'app qui tourne, relecture de code

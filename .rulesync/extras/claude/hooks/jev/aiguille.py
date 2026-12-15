@@ -42,15 +42,15 @@ def charger_portes() -> dict:
 
 
 def chemins_supplementaires() -> list:
-    """$JEV_PORTES_SUPPLEMENTS (chemins séparés par « : »), sinon les catalogues des plugins compagnons (agentkit-perso, designkit, videokit)."""
+    """$JEV_PORTES_SUPPLEMENTS (chemins séparés par « : »), sinon les catalogues des plugins compagnons (agentkit-perso, videokit)."""
     brut = os.environ.get("JEV_PORTES_SUPPLEMENTS")
     if brut is not None:
         return [Path(c) for c in brut.split(":") if c]
-    return [Path.home() / ".local/share" / nom / "portes.json" for nom in ("agentkit-perso", "designkit", "videokit")]
+    return [Path.home() / ".local/share" / nom / "portes.json" for nom in ("agentkit-perso", "videokit")]
 
 
 def portes_supplementaires() -> list:
-    """Catalogues d'autres plugins (agentkit-perso, designkit, videokit). Illisible ou absent : ignoré."""
+    """Catalogues d'autres plugins (agentkit-perso, videokit). Illisible ou absent : ignoré."""
     sortie = []
     for c in chemins_supplementaires():
         try:

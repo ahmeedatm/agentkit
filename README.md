@@ -44,7 +44,6 @@ weekly, add a cron line such as `0 9 * * 1 /path/to/asif/scripts/revue-journal.s
 
 ## Companion plugins
 
-- **[designkit](https://github.com/ahmeedatm/designkit)** (optional): the visual half: a subject-driven, anti-slop design loop (one round of questions, a validated DESIGN.md, UX before pixels, script checks then one visual review) and the diagram-first `visuel` output style. agentkit works without it and points to it where a task is visual.
 - **[videokit](https://github.com/ahmeedatm/videokit)** (optional): HTML video for coding agents with HyperFrames (compose, add media, narrate, render).
 - **agentkit-perso** (private): everything that names a person, a machine or a service.
 

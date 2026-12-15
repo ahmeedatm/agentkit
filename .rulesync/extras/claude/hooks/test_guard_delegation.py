@@ -80,7 +80,7 @@ class Refus(Base):
 
 class Passe(Base):
     def test_agent_non_route_passe(self):
-        for agent in ("debugger", "agentkit:planner", "designkit:autre", "agentkit:security-reviewer", "", "inconnu"):
+        for agent in ("debugger", "agentkit:planner", "compagnon:autre", "agentkit:security-reviewer", "", "inconnu"):
             with self.subTest(agent=agent):
                 self.assertIsNone(self.lancer(agent))
         self.assertEqual(self.carnet(), [])

@@ -23,7 +23,7 @@ profondeur, donne-la, mais sans délayer.
   quand une phrase suffit.
   - Exception : trois marqueurs, en début de ligne uniquement : `⚠️` non vérifié
     ou bloquant, `✅` vérifié avec preuve, `❌` échec. Rien d'autre.
-    Définis par l'output style `designkit:visuel` (plugin compagnon designkit, optionnel).
+    Définis par l'output style `agentkit:visuel`.
 
 ## Liens
 La règle générale (toute ressource citée = lien cliquable) est dans `corrections.md`.

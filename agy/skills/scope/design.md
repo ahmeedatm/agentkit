@@ -93,7 +93,7 @@ Dans les deux modes, si ses choix suivent la convention plutôt que son envie, r
 à le justifier devant personne, tu voudrais quoi ? », avec 2 ou 3 options plus tranchées.
 
 **Le paysage (état de l'art).** Voir comment le problème est déjà résolu ailleurs avant de proposer
-une approche, avec la même rigueur que l'état de l'art de `designkit:interface` (plugin tafat, optionnel).
+une approche.
 
 - *Profondeur* (la dire en une ligne au lancement) : passe complète ici, au niveau 3 (~20 min) ; passe
   courte (~5 min, open source seulement, sans sous-agent) aux niveaux 1 et 2 quand la tâche ajoute un
@@ -109,9 +109,8 @@ une approche, avec la même rigueur que l'état de l'art de `designkit:interface
   de la source, jamais deviné), ce qu'elle fait bien, ce qu'on lui prend ou pourquoi on l'écarte. Puis
   3 lignes : ce que tout le monde fait, ce qui est récent, pourquoi l'évidence pourrait être fausse
   ici. Une vraie découverte s'écrit « EUREKA : … ».
-- Sujet avec un écran : ce tableau (le fonctionnel) reste ici ; l'état de l'art visuel s'y ajoute avec
-  la phase 1 de `designkit:interface` (état de l'art du domaine, 3 directions), au moment de « Montrer plutôt que
-  décrire ».
+- Sujet avec un écran : ce tableau couvre le fonctionnel ; l'état de l'art visuel s'y ajoute au moment de
+  « Montrer plutôt que décrire ».
 
 **Les prémisses.** Est-ce le bon problème ? Que se passe-t-il si on ne fait rien ? Quel outil déjà
 installé (NAS, Hermes, skills) le résout en partie ? Une question par prémisse (salves de 4 au plus),
@@ -150,7 +149,7 @@ comment l'utilisateur saura que c'est réussi. Aux niveaux 1 et 2, seulement ce 
   seules les bonnes deviennent des options.
 
 Montrer plutôt que décrire, au moment où ça sert : `preview` sur les options pour un petit visuel ;
-la skill `designkit:interface` (phase 1, directions à faire choisir) pour une interface (règle `front-design` de tafat ; sans tafat, propose les variantes en texte et en tableau), le style `designkit:visuel` pour un schéma ou un
+des variantes à faire choisir pour une interface, le style `agentkit:visuel` pour un schéma ou un
 parcours, puis la question à options sur ce qu'il a vu.
 
 Spike : un essai jetable est souvent le moyen le moins cher d'apprendre ce qu'il veut. Le proposer en
