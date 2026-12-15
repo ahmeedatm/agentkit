@@ -663,7 +663,7 @@ Work through patterns in order. For each pattern, ask "Does this apply?"
 ## References
 
 ### Related Skills
-- `user-story-splitting.md` — The 9 patterns in detail
+- `guides/splitting/guide.md` — The 9 patterns in detail
 - `user-story.md` — Format for writing stories
 
 ### External Frameworks
@@ -677,4 +677,4 @@ Work through patterns in order. For each pattern, ask "Does this apply?"
 
 **Skill type:** Interactive
 **Suggested filename:** `epic-breakdown-advisor.md`
-**Dependencies:** Uses `user-story-splitting.md`, `user-story.md`
+**Dependencies:** Uses `guides/splitting/guide.md`, `user-story.md`

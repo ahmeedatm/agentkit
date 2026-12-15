@@ -23,6 +23,9 @@ Agent unique d'écriture depuis le 2026-12-15 (ancien `tdd-guide` réuni ici).
 Labo du 2026-11-29 (12 agents, même fonctionnalité) : code d'abord puis un test par comportement a attrapé autant
 de bugs semés qu'un TDD strict test par test, pour 3 à 7 fois moins de minutes et de jetons.
 
+Tâche sans comportement testable (config, doc, script d'outillage sans test local) : la vérification exécutable la
+plus forte (la vraie commande), pas de test ajouté. Sinon :
+
 1. Repérer l'outillage : framework, dossier de tests, fixtures, commande, marquage des tests lents. Défaut : pytest.
 2. Fonctionnalité : écrire le code, puis UN test par comportement demandé. Un cas limite ou d'erreur seulement là
    où un vrai bug se cache ; pas de cible de couverture.

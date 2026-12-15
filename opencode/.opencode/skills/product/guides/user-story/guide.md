@@ -261,7 +261,7 @@ Mini example excerpt:
 - Related skills : les couches de `asif:product` (qui est la personne, quel problème) et `asif:scope` (cadrer avant d'écrire les stories)
 
 ### Optional Helpers
-- `skills/user-story/scripts/user-story-template.py` — Deterministic Markdown stub generator (no network access)
+- `skills/product/guides/user-story/scripts/user-story-template.py` — Deterministic Markdown stub generator (no network access)
 
 ### External Frameworks
 - Mike Cohn, *User Stories Applied* (2004) — Origin of the "As a / I want / so that" format

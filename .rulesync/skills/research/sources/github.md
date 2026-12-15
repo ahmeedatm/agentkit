@@ -1,4 +1,4 @@
-# Brief chercheur : GitHub
+# Brief researcher : GitHub
 
 Sources : dépôts, issues, code. Outil : `gh` (testé le 2026-12-05 : `gh search repos|issues|code` rendent du JSON).
 `gh` non connecté ou refusé : une ligne `Source github : <raison>`, puis WebSearch `site:github.com`.
@@ -29,4 +29,4 @@ de l'issue. Date : `pushedAt` du dépôt, ou date de l'issue.
 
 ## Format de retour
 
-Voir `${CLAUDE_PLUGIN_ROOT}/agents/chercheur.md`.
+Voir `${CLAUDE_PLUGIN_ROOT}/agents/researcher.md`.

@@ -1,4 +1,4 @@
-# Brief chercheur : papiers
+# Brief researcher : papiers
 
 Sources : OpenAlex (principale), arXiv, Crossref en appoint. Semantic Scholar renvoie 429 sans clé
 (testé le 2026-12-05) : ne pas en dépendre.
@@ -33,4 +33,4 @@ phrase du résumé recopiée. Date : année de publication. Ajouter titre et aut
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/chercheur.md` : un bloc par fait, `Non trouvé :`, lignes `Source …`.
+Voir `~/.local/share/asif/agents/researcher.md` : un bloc par fait, `Non trouvé :`, lignes `Source …`.

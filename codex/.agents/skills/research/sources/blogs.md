@@ -1,4 +1,4 @@
-# Brief chercheur : blogs d'ingénierie
+# Brief researcher : blogs d'ingénierie
 
 Sources : billets d'ingénierie, docs et rapports techniques d'éditeurs, newsletters techniques.
 Outils : WebSearch puis WebFetch.
@@ -23,4 +23,4 @@ URL lue : l'URL finale de la page ouverte. Extrait : phrase recopiée. Date : da
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/chercheur.md`.
+Voir `~/.local/share/asif/agents/researcher.md`.

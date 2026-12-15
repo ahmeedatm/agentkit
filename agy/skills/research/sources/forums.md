@@ -1,4 +1,4 @@
-# Brief chercheur : forums
+# Brief researcher : forums
 
 Sources : Hacker News (principale), Reddit (souvent bloqué).
 
@@ -38,4 +38,4 @@ URL lue : le fil ou commentaire ouvert. Extrait : phrase du message, mot pour mo
 
 ## Format de retour
 
-Voir `~/.local/share/asif/agents/chercheur.md`.
+Voir `~/.local/share/asif/agents/researcher.md`.

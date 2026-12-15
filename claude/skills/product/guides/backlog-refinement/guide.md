@@ -270,7 +270,7 @@ certification risk uncovered until it becomes a schedule problem.
 ## References
 
 ### Related Skills
-- [`user-story`](../user-story/guide.md) and [`user-story-splitting`](../splitting/guide.md): write and slice items
+- [`user-story`](../user-story/guide.md) and [`splitting`](../splitting/guide.md): write and slice items
 - [`epic-breakdown-advisor`](../splitting/guide.md): break a large epic down
 - [`prioritization-advisor`](../prioritization/guide.md): the order of the backlog
 
