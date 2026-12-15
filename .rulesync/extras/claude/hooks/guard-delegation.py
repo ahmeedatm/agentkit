@@ -16,8 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PREFIXE = "asif:"
-ROLES = {"code-scout": "chercher", "implementer": "ecrire", "tdd-guide": "ecrire",
-         "code-reviewer": "relire", "chercheur": "rechercher", "doc-scout": "rechercher"}
+ROLES = {"code-scout": "chercher", "implementer": "ecrire", "code-reviewer": "relire",
+         "researcher": "rechercher"}
 VALIDITE = 30 * 60  # secondes : un jeton de repli plus vieux ne passe plus
 _SUR = re.compile(r"[\w.-]+")
 

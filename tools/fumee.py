@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 ANCIENNES = ("rules/common/autonomie.md", "rules/common/agents.md", "rules/common/corrections.md",
-             "skills/conception/SKILL.md", "agents/code-scout.md")
+             "skills/scope/SKILL.md", "agents/code-scout.md")
 
 
 def verif(nom, ok, detail=""):

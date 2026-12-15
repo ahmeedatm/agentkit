@@ -61,7 +61,7 @@ Les règles, skills, agents et hooks de ce plugin viennent de la config Claude C
 Équivalences dans agy :
 - Outil `Agent` / `Task` : `invoke_subagent` avec un agent du plugin ({agents}). Ignorer le paramètre `model` (sonnet/haiku/opus).
 - Outil `Skill` : lire le `SKILL.md` du skill dans ton contexte et le suivre.
-- Outil `Workflow` (`livrer`, `revue`, `enquete`, `comprendre`) : absent ici ; faire le travail soi-même (`debogage`, `code-reviewer`).
+- Outil `Workflow` (`deliver`, `review`) : absent ici ; faire le travail soi-même (`debug`, `code-reviewer`).
 - `Read`, `Edit`, `Write`, `Bash`, `Grep`, `Glob`, `WebFetch`, `WebSearch` : outils natifs équivalents (`read_file`, `edit_file`, `write_file`, `run_command`, `search_web`).
 - `Monitor`, `AskUserQuestion`, `ToolSearch`, style de sortie : propres à Claude Code (utiliser `ask_question` pour les choix multiples).
 - Hooks déterministes (`guard-*`, `jev`, `contexte`, hooks `atm`/`qa`) : actifs via `asif-hook-bridge` dans `hooks.json`.

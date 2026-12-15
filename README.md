@@ -19,22 +19,22 @@ review, test, deliver and learn from its mistakes, enforced by hooks instead of 
 It is the daily driver of its author, extracted and published as a single installable plugin.
 
 ```
- request ──► cadrer ──► plan ──► implement ──► review ──► deliver
+ request ──► scope  ──► plan ──► implement ──► review ──► deliver
               │           │          │            │          │
-          size the     planner   tdd-guide    3-angle     worktree,
+          size the     planner  implementer   3-angle     worktree,
           task, ask    agent     + tests      verified    PR-ready
           few, good                           findings
               ▲                                              │
-              └────────────  learn  ◄── retro  ◄─────────────┘
+              └──────────  learn (retro, fixes)  ◄──────────┘
 ```
 
 ## What is inside
 
 | | Count | Highlights |
 |---|---|---|
-| **Skills** | 24 | `cadrer` (size a task, ask only what matters), `debogage` (root cause before any fix), `conception` (idea to approved design), `recherche` (multi-source research with verified citations), `test` (probe a running app for real), `security-audit`, `release-readiness`, `retro`, `learn`, `reverse-engineer-anything`, plus product skills: user stories, splitting, roadmap, prioritization |
-| **Subagents** | 11 | `planner`, `implementer`, `tdd-guide`, `debugger`, `code-reviewer`, `security-reviewer`, `code-scout`, `doc-scout`, `chercheur` (web researcher), `session-analyst`, `passeur` |
-| **Workflows** | 2 | `livrer` (plan, code and tests, verified review, fixes) and `revue` (four review angles, every finding re-checked by a second pass) |
+| **Skills** | 13 | `scope` (size a task or an idea, ask only what matters, design document when it is big), `debug` (root cause before any fix), `research` (multi-source research with verified citations), `test` (probe a running app for real), `learn` (turn a correction or a session retro into rules, without piling up), `product` (product layers plus seven product-owner guides: user stories, story map, splitting, backlog, prioritization, roadmap, release readiness), `project` (idea to delivery chain), `go`, `orca-cli`, `security-audit`, `reverse-engineer-anything`, `skill-creator`, `subagent-creator` |
+| **Subagents** | 9 | `planner`, `implementer` (code and its tests), `debugger`, `code-reviewer`, `security-reviewer`, `code-scout`, `researcher` (official docs or multi-source facts, every one with the page it was read on), `session-analyst`, `sf-relay` |
+| **Workflows** | 2 | `deliver` (plan, code and tests, verified review, fixes) and `review` (four review angles, every finding re-checked by a second pass) |
 | **Hooks** | 4 guards + router | guards refuse weakened tests, unbounded wait loops and mechanical shell mistakes, and gate subagent delegation; a router nudges the right skill at the right moment; rules are injected at session start |
 | **Rules** | 10 | communication style, subagent contract, autonomy, tests, worktree isolation, repo reconnaissance before writing code |
 

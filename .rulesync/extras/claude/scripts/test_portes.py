@@ -12,7 +12,7 @@ import portes
 DEBUT, FIN = "<!-- portes:debut -->", "<!-- portes:fin -->"
 CATALOGUE = [
     {"id": "skill interface", "type": "skill", "cible": "interface", "quand": "Page, écran ou maquette.", "consigne": "x", "sous_guides": []},
-    {"id": "workflow livrer", "type": "workflow", "cible": "livrer", "quand": "3 fichiers.", "consigne": "y", "sous_guides": []},
+    {"id": "workflow deliver", "type": "workflow", "cible": "deliver", "quand": "3 fichiers.", "consigne": "y", "sous_guides": []},
     {"id": "skill test", "type": "skill", "cible": "test", "quand": "Tester une app | qui tourne.", "consigne": "z", "sous_guides": []},
 ]
 
@@ -32,7 +32,7 @@ def test_table_ne_contient_que_les_skills(fichiers):
     texte = cible.read_text()
     assert "| Besoin | Skill |" in texte
     assert "| Page, écran ou maquette. | `interface` |" in texte
-    assert "livrer" not in texte and "vieux" not in texte
+    assert "deliver" not in texte and "vieux" not in texte
     assert texte.startswith("avant\n") and texte.endswith("après\n")
 
 

@@ -8,112 +8,49 @@
     "sous_guides": []
   },
   {
-    "id": "skill projet",
+    "id": "skill project",
     "type": "skill",
-    "cible": "asif:projet",
+    "cible": "asif:project",
     "quand": "Nouvelle appli ou nouveau produit, cahier des charges en vrac, grosse fonctionnalité avec des écrans, ou reprise d'un projet en cours de chaîne (« on reprend X »).",
-    "consigne": "Nouveau projet ou grosse fonctionnalité : charge le skill projet (la chaîne de l'idée à la livraison)",
+    "consigne": "Nouveau projet ou grosse fonctionnalité : charge le skill project (la chaîne de l'idée à la livraison)",
     "sous_guides": []
   },
   {
-    "id": "skill conception",
+    "id": "skill scope (idée)",
     "type": "skill",
-    "cible": "asif:conception",
+    "cible": "asif:scope",
     "quand": "Idée encore floue d'un outil, d'un réglage ou d'un service sans écrans (« j'aimerais un… », « je pense installer… »), ou design détaillé d'architecture à écrire.",
-    "consigne": "Idée floue ou design à écrire : charge le skill conception",
+    "consigne": "Idée floue ou design à écrire : charge le skill scope",
     "sous_guides": []
   },
   {
-    "id": "skill produit",
+    "id": "skill product",
     "type": "skill",
-    "cible": "asif:produit",
-    "quand": "Analyser, auditer ou restructurer un produit qui existe couche par couche (stratégie, besoins, domaine, modèle conceptuel, parcours, surface, comportement observé).",
-    "consigne": "Analyse de produit par couches : charge le skill produit",
+    "cible": "asif:product",
+    "quand": "Analyser, auditer ou restructurer un produit qui existe couche par couche (stratégie, besoins, domaine, modèle conceptuel, parcours, surface, comportement observé) ; ou travail de product owner : user story, carte d'histoires, découper un epic trop gros, affiner le backlog, choisir un cadre de priorisation, feuille de route, vérifier qu'une version peut sortir.",
+    "consigne": "Analyse de produit ou travail de product owner : charge le skill product",
     "sous_guides": [
-      "couches/"
+      "couches/",
+      "guides/"
     ]
   },
   {
-    "id": "skill recherche",
+    "id": "skill research",
     "type": "skill",
-    "cible": "asif:recherche",
+    "cible": "asif:research",
     "quand": "Recherche approfondie sur un sujet, croisant papiers, GitHub, forums et blogs : choix technique, veille, principes à tester sur son travail avec l'IA.",
-    "consigne": "Recherche profonde : charge le skill recherche",
+    "consigne": "Recherche profonde : charge le skill research",
     "sous_guides": [
       "sources/",
       "experience.md"
     ]
   },
   {
-    "id": "skill user-story-mapping",
-    "type": "skill",
-    "cible": "asif:user-story-mapping",
-    "quand": "Découper un produit ou un MVP en carte d'histoires (parcours de l'utilisateur en colonnes, tranches de livraison en lignes) pour décider ce qui entre dans la première version.",
-    "consigne": "Travail de product owner : charge le skill user-story-mapping",
-    "sous_guides": []
-  },
-  {
-    "id": "skill user-story-splitting",
-    "type": "skill",
-    "cible": "asif:user-story-splitting",
-    "quand": "Une story ou un epic est trop gros pour un sprint : le couper en tranches fines qui apportent chacune de la valeur (9 motifs de découpe).",
-    "consigne": "Travail de product owner : charge le skill user-story-splitting",
-    "sous_guides": []
-  },
-  {
-    "id": "skill user-story",
-    "type": "skill",
-    "cible": "asif:user-story",
-    "quand": "Écrire une user story au format Mike Cohn avec critères d'acceptation Given/When/Then, prête pour le développement.",
-    "consigne": "Travail de product owner : charge le skill user-story",
-    "sous_guides": []
-  },
-  {
-    "id": "skill epic-breakdown-advisor",
-    "type": "skill",
-    "cible": "asif:epic-breakdown-advisor",
-    "quand": "Décomposer un epic en stories avec un guide pas à pas (contexte, motif de découpe, vérification INVEST).",
-    "consigne": "Travail de product owner : charge le skill epic-breakdown-advisor",
-    "sous_guides": []
-  },
-  {
-    "id": "skill prioritization-advisor",
-    "type": "skill",
-    "cible": "asif:prioritization-advisor",
-    "quand": "Choisir comment ordonner un backlog ou des fonctionnalités (RICE, ICE, Kano, valeur contre effort) et recommander le cadre qui colle au contexte.",
-    "consigne": "Travail de product owner : charge le skill prioritization-advisor",
-    "sous_guides": []
-  },
-  {
-    "id": "skill roadmap-planning",
-    "type": "skill",
-    "cible": "asif:roadmap-planning",
-    "quand": "Construire une feuille de route produit orientée résultats (Now/Next/Later), de la stratégie à la présentation, avec priorisation et séquencement.",
-    "consigne": "Travail de product owner : charge le skill roadmap-planning",
-    "sous_guides": []
-  },
-  {
-    "id": "skill backlog-refinement-advisor",
-    "type": "skill",
-    "cible": "asif:backlog-refinement-advisor",
-    "quand": "Préparer ou animer un affinage de backlog : trier ce qui est prêt, à couper, à clarifier ou à jeter, et fixer une définition de « prêt ».",
-    "consigne": "Travail de product owner : charge le skill backlog-refinement-advisor",
-    "sous_guides": []
-  },
-  {
-    "id": "skill release-readiness",
-    "type": "skill",
-    "cible": "asif:release-readiness",
-    "quand": "Avant une mise en production : vérifier en sept points (tests, retour arrière, observabilité…) que la version peut partir, avec un go ou un stop.",
-    "consigne": "Travail de product owner : charge le skill release-readiness",
-    "sous_guides": []
-  },
-  {
-    "id": "workflow livrer",
+    "id": "workflow deliver",
     "type": "workflow",
-    "cible": "asif:livrer",
+    "cible": "asif:deliver",
     "quand": "Tâche de code qui touche 3 fichiers ou plus.",
-    "consigne": "Code sur 3 fichiers ou plus : worktree, puis workflow livrer",
+    "consigne": "Code sur 3 fichiers ou plus : worktree, puis workflow deliver",
     "sous_guides": []
   },
   {
@@ -133,19 +70,19 @@
     "sous_guides": []
   },
   {
-    "id": "skill cadrer",
+    "id": "skill scope",
     "type": "skill",
-    "cible": "asif:cadrer",
+    "cible": "asif:scope",
     "quand": "Début de toute tâche concrète (ajoute, corrige, je veux que…) : lire le code, évaluer la tâche de 0 à 3 avant d'écrire du code ou un plan.",
-    "consigne": "Tâche concrète à démarrer : charge la skill cadrer",
+    "consigne": "Tâche concrète à démarrer : charge la skill scope",
     "sous_guides": []
   },
   {
-    "id": "skill debogage",
+    "id": "skill debug",
     "type": "skill",
-    "cible": "asif:debogage",
+    "cible": "asif:debug",
     "quand": "Bug, test rouge ou comportement inattendu rencontré en session, avant toute correction : cause racine d'abord.",
-    "consigne": "Bug ou test rouge en session : charge la skill debogage avant de corriger",
+    "consigne": "Bug ou test rouge en session : charge la skill debug avant de corriger",
     "sous_guides": []
   },
   {
@@ -154,14 +91,6 @@
     "cible": "asif:orca-cli",
     "quand": "Piloter Orca : worktrees, terminaux, navigateur intégré, onglets.",
     "consigne": "Pilotage d'Orca : charge la skill orca-cli",
-    "sous_guides": []
-  },
-  {
-    "id": "skill tiktok-script",
-    "type": "skill",
-    "cible": "asif:tiktok-script",
-    "quand": "Écrire un script de vidéo TikTok ou de format court.",
-    "consigne": "Script TikTok : charge la skill tiktok-script",
     "sous_guides": []
   },
   {
@@ -181,14 +110,6 @@
     "sous_guides": []
   },
   {
-    "id": "skill retro",
-    "type": "skill",
-    "cible": "asif:retro",
-    "quand": "Rétrospective d'une session Claude Code qui s'est mal passée à cause du réglage (« fais une retro », « j'ai dû te corriger »).",
-    "consigne": "Rétrospective de session : charge la skill retro",
-    "sous_guides": []
-  },
-  {
     "id": "skill reverse-engineer-anything",
     "type": "skill",
     "cible": "asif:reverse-engineer-anything",
@@ -200,8 +121,8 @@
     "id": "skill learn",
     "type": "skill",
     "cible": "asif:learn",
-    "quand": "l'utilisateur corrige un comportement (« ne refais plus… », « la prochaine fois… »), ou veut faire le ménage dans ses règles : la leçon s'intègre aux règles existantes (réécrire, fusionner, supprimer) au lieu de s'empiler.",
-    "consigne": "Correction ou ménage des règles : charge la skill learn",
+    "quand": "L'utilisateur corrige un comportement (« ne refais plus… », « la prochaine fois… »), veut faire le ménage dans ses règles, ou demande la rétrospective d'une session (« fais une retro », « j'ai dû te corriger ») : la leçon s'intègre aux règles existantes (réécrire, fusionner, supprimer) au lieu de s'empiler.",
+    "consigne": "Correction, retro de session ou ménage des règles : charge la skill learn",
     "sous_guides": []
   },
   {

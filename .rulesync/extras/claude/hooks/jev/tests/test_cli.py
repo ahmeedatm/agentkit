@@ -17,7 +17,7 @@ PAQUET = Path(__file__).resolve().parents[1]
 def ctx(tmp_path):
     (tmp_path / "jev").mkdir()
     (tmp_path / "jev" / "typesafe.key").write_text("cle-secrete-123")
-    return Contexte(dossier=tmp_path, ouvrir=Reseau(charge(choix("route", "workflow livrer", 0.9, ["autre"]))),
+    return Contexte(dossier=tmp_path, ouvrir=Reseau(charge(choix("route", "workflow deliver", 0.9, ["autre"]))),
                     horloge=lambda: 0.0)
 
 

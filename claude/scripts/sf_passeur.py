@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Passeur des workflows `revue` et `livrer` vers `sf deleguer`, en script (2026-12-12).
+"""Passeur des workflows `review` et `deliver` vers `sf deleguer`, en script (2026-12-12).
 
 Avant, un agent haiku faisait ces étapes en 7 à 10 tours (~130 000 tokens). Elles sont mécaniques : ce script
 les fait d'un coup. L'agent du workflow n'a plus qu'à lancer UNE commande et recopier son JSON.

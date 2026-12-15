@@ -12,8 +12,8 @@ from pathlib import Path
 
 HOOK = Path(__file__).with_name("guard-delegation.py")
 SESSION = "sess-1"
-TABLE = {"code-scout": "chercher", "implementer": "ecrire", "tdd-guide": "ecrire",
-         "code-reviewer": "relire", "chercheur": "rechercher", "doc-scout": "rechercher"}
+TABLE = {"code-scout": "chercher", "implementer": "ecrire", "code-reviewer": "relire",
+         "researcher": "rechercher"}
 
 
 class Base(unittest.TestCase):

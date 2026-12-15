@@ -8,7 +8,7 @@ from faux import Reseau, charge, choix
 from jev import aiguille, etat
 from jev.contexte import Contexte
 
-ROUTES_ATTENDUES = ["trivial", "skill conception", "workflow livrer",
+ROUTES_ATTENDUES = ["trivial", "skill scope (idée)", "workflow deliver",
                     "petite-modif", "skill test",
                     "skill reverse-engineer-anything", "skill security-audit", "autre"]
 
@@ -33,16 +33,16 @@ def entree(prompt="le deploiement plante sans message d'erreur", session="s1"):
 
 
 def test_route_sure_donne_une_ligne_a_claude(ctx):
-    reseau = Reseau(charge(choix("route", "workflow livrer", 0.91, ["autre"])))
+    reseau = Reseau(charge(choix("route", "workflow deliver", 0.91, ["autre"])))
     sortie = aiguille.executer(entree(), avec(ctx, reseau))
     sp = sortie["hookSpecificOutput"]
     assert sp["hookEventName"] == "UserPromptSubmit"
     texte = sp["additionalContext"]
-    assert texte.startswith("Jev (aiguilleur) : workflow livrer (p=0.91). ")
-    assert "workflow livrer" in texte.split("(p=0.91). ")[1]
+    assert texte.startswith("Jev (aiguilleur) : workflow deliver (p=0.91). ")
+    assert "workflow deliver" in texte.split("(p=0.91). ")[1]
     assert "Ignore-le s'il ne colle pas." in texte
     assert "tout appel Agent passe model (sonnet par défaut, haiku pour chercher)" in texte
-    assert decisions(ctx)[0]["choix"] == "workflow livrer" and decisions(ctx)[0]["applique"] is True
+    assert decisions(ctx)[0]["choix"] == "workflow deliver" and decisions(ctx)[0]["applique"] is True
 
 
 def test_trivial_dit_que_rien_n_est_utile(ctx):
@@ -147,25 +147,25 @@ def test_catalogue_absent_ne_casse_rien(ctx, tmp_path, monkeypatch):
 
 
 def test_au_dessus_du_seuil_fort_jev_ordonne_de_charger_la_skill(ctx):
-    reseau = Reseau(charge(choix("route", "skill conception", aiguille.SEUIL_FORT, ["autre"])))
+    reseau = Reseau(charge(choix("route", "skill scope (idée)", aiguille.SEUIL_FORT, ["autre"])))
     texte = aiguille.executer(entree("fais-moi un écran"), avec(ctx, reseau))["hookSpecificOutput"]["additionalContext"]
-    assert "Charge `asif:conception` avec l'outil Skill avant de répondre." in texte
+    assert "Charge `asif:scope` avec l'outil Skill avant de répondre." in texte
     assert "Ignore-le" not in texte
     assert ".." not in texte
 
 
 def test_entre_les_deux_seuils_conseil_simple(ctx):
     p = (aiguille.SEUIL + aiguille.SEUIL_FORT) / 2
-    reseau = Reseau(charge(choix("route", "skill conception", p, ["autre"])))
+    reseau = Reseau(charge(choix("route", "skill scope (idée)", p, ["autre"])))
     texte = aiguille.executer(entree("fais-moi un écran"), avec(ctx, reseau))["hookSpecificOutput"]["additionalContext"]
-    assert "Charge `asif:conception` avec l'outil Skill" not in texte
-    assert "conception" in texte
+    assert "Charge `asif:scope` avec l'outil Skill" not in texte
+    assert "scope" in texte
 
 
 def test_seuil_fort_sans_effet_sur_un_workflow(ctx):
-    reseau = Reseau(charge(choix("route", "workflow livrer", 0.99, ["autre"])))
+    reseau = Reseau(charge(choix("route", "workflow deliver", 0.99, ["autre"])))
     texte = aiguille.executer(entree(), avec(ctx, reseau))["hookSpecificOutput"]["additionalContext"]
-    assert "avec l'outil Skill" not in texte and "workflow livrer" in texte
+    assert "avec l'outil Skill" not in texte and "workflow deliver" in texte
 
 
 def test_porte_reservee_donne_sa_consigne_sans_forcer_de_skill(ctx, tmp_path, monkeypatch):
