@@ -25,4 +25,4 @@ Session ouverte dans l'IDE Orca (`ORCA_*`). Verbe neutre → commande. Doute sur
 
 ## File de tâches
 
-- Le compteur de `taches` s'affiche sur la carte du worktree.
+- Le compteur `[k/N]` de la liste de tâches native s'affiche sur la carte du worktree (hook `rappel-taches`).

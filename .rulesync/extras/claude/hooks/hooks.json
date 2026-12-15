@@ -51,6 +51,11 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/contexte.py\" --morceau 9"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/activer-taches-natives.py\"",
+            "timeout": 5
           }
         ]
       },
@@ -148,7 +153,7 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/rappel-taches.py\"",
-            "timeout": 5
+            "timeout": 20
           }
         ]
       }

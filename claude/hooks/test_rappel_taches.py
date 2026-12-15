@@ -1,4 +1,4 @@
-"""Tests du hook PostToolUse qui rappelle de tenir la file de tâches."""
+"""Tests du hook qui rappelle la liste de tâches native et l'affiche (carte Orca, titre T3)."""
 import json
 import subprocess
 import sys
@@ -7,45 +7,55 @@ from pathlib import Path
 HOOK = Path(__file__).with_name("rappel-taches.py")
 
 
-def appel(tmp_path, t3=None, **entree):
+def appel(tmp_path, t3=None, env=None, **entree):
     entree.setdefault("session_id", "s1")
-    env = {"XDG_STATE_HOME": str(tmp_path), "PATH": ""}
+    e = {"XDG_STATE_HOME": str(tmp_path / "etat"), "CLAUDE_CONFIG_DIR": str(tmp_path), "PATH": "", **(env or {})}
     if t3:
-        env["T3CODE_THREAD_ID"] = t3
-    r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(entree), capture_output=True, text=True, env=env)
+        e["T3CODE_THREAD_ID"] = t3
+    r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(entree), capture_output=True, text=True, env=e)
     assert r.returncode == 0
     return r.stdout.strip()
 
 
-def file(tmp_path, taches):
-    p = tmp_path / "asif" / "taches" / "s1.json"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"taches": taches}), encoding="utf-8")
+def liste(tmp_path, taches, ident="s1"):
+    d = tmp_path / "tasks" / ident
+    d.mkdir(parents=True, exist_ok=True)
+    for f in d.glob("*.json"):
+        f.unlink()
+    for i, t in enumerate(taches, 1):
+        (d / f"{i}.json").write_text(json.dumps({"id": str(i), **t}), encoding="utf-8")
 
 
 def rappels(tmp_path, n, **entree):
     return [i for i in range(1, n + 1) if appel(tmp_path, **entree)]
 
 
-def test_rappel_au_5e_appel_sans_file_puis_tous_les_20(tmp_path):
+def contexte(sortie):
+    return json.loads(sortie)["hookSpecificOutput"]
+
+
+def test_rappel_au_5e_appel_sans_liste_puis_tous_les_20(tmp_path):
     assert rappels(tmp_path, 25) == [5, 25]
-    sortie = json.loads(appel(tmp_path) or "{}")  # 26e : silencieux
-    assert sortie == {}
 
 
-def test_le_rappel_est_un_contexte_posttooluse(tmp_path):
+def test_le_rappel_cite_taskcreate(tmp_path):
     for _ in range(4):
         appel(tmp_path)
-    ctx = json.loads(appel(tmp_path))["hookSpecificOutput"]
-    assert ctx["hookEventName"] == "PostToolUse" and "taches ajoute" in ctx["additionalContext"]
+    ctx = contexte(appel(tmp_path))
+    assert ctx["hookEventName"] == "PostToolUse" and "TaskCreate" in ctx["additionalContext"]
 
 
-def test_file_non_vide_silence_et_remet_a_zero(tmp_path):
+def test_tache_ouverte_silence_et_remet_a_zero(tmp_path):
     for _ in range(3):
         appel(tmp_path)
-    file(tmp_path, [{"texte": "a", "etat": "faire"}])
+    liste(tmp_path, [{"subject": "a", "status": "pending"}])
     assert rappels(tmp_path, 10) == []
-    file(tmp_path, [])  # `taches vide` : le compte repart de zéro
+    liste(tmp_path, [{"subject": "a", "status": "completed"}])
+    assert rappels(tmp_path, 5) == [5]
+
+
+def test_tache_bloquee_compte_comme_fermee(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "pending", "metadata": {"bloque": "2FA"}}])
     assert rappels(tmp_path, 5) == [5]
 
 
@@ -56,55 +66,13 @@ def test_sous_agent_et_entree_invalide_ignores(tmp_path):
     assert r.returncode == 0 and r.stdout == ""
 
 
-def test_file_entierement_faite_compte_comme_sans_file(tmp_path):
-    file(tmp_path, [{"texte": "a", "etat": "fait"}, {"texte": "b", "etat": "bloque"}])
-    assert rappels(tmp_path, 5) == [5]
+def test_message_utilisateur_sans_tache_ouverte_rappelle_avant_le_premier_outil(tmp_path):
+    ctx = contexte(appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="fais x"))
+    assert ctx["hookEventName"] == "UserPromptSubmit" and "TaskCreate" in ctx["additionalContext"]
 
 
-def bash(commande):
-    return {"tool_name": "Bash", "tool_input": {"command": commande}}
-
-
-def test_sous_t3_chaque_changement_de_file_demande_le_renommage(tmp_path):
-    file(tmp_path, [{"texte": "a", "etat": "fait"}, {"texte": "b", "etat": "faire"}, {"texte": "c", "etat": "faire"}])
-    ctx = json.loads(appel(tmp_path, t3="th1", **bash("cd x && taches fait 1 >/dev/null")))
-    texte = ctx["hookSpecificOutput"]["additionalContext"]
-    assert "t3_thread_update" in texte and "[2/3]" in texte
-
-
-def test_sous_t3_file_close_demande_de_retirer_le_prefixe(tmp_path):
-    file(tmp_path, [])
-    texte = json.loads(appel(tmp_path, t3="th1", **bash("taches vide")))["hookSpecificOutput"]["additionalContext"]
-    assert "sans préfixe" in texte
-
-
-def test_hors_t3_ou_taches_voir_pas_de_demande_de_renommage(tmp_path):
-    file(tmp_path, [{"texte": "a", "etat": "faire"}])
-    assert appel(tmp_path, **bash("taches fait 1")) == ""
-    assert appel(tmp_path, t3="th1", **bash("taches voir")) == ""
-
-
-def test_sous_t3_file_toute_close_garde_n_sur_n_comme_taches(tmp_path):
-    file(tmp_path, [{"texte": "a", "etat": "fait"}, {"texte": "b", "etat": "bloque"}])
-    texte = json.loads(appel(tmp_path, t3="th1", **bash("taches fait 2")))["hookSpecificOutput"]["additionalContext"]
-    assert "[2/2]" in texte
-
-
-def test_taches_cite_dans_un_message_ne_demande_pas_de_renommage(tmp_path):
-    file(tmp_path, [{"texte": "a", "etat": "faire"}])
-    for c in ('git commit -m "taches fait: renommage"', 'grep "taches vide" f', "echo taches ajoute x"):
-        assert appel(tmp_path, t3="th1", **bash(c)) == "", c
-    for c in ("a && taches fait 1", "x; ~/bin/taches ajoute y", "taches vide"):
-        assert "t3_thread_update" in appel(tmp_path, t3="th1", **bash(c)), c
-
-
-def test_message_utilisateur_sans_file_rappelle_avant_le_premier_outil(tmp_path):
-    ctx = json.loads(appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="fais x"))["hookSpecificOutput"]
-    assert ctx["hookEventName"] == "UserPromptSubmit" and "taches ajoute" in ctx["additionalContext"]
-
-
-def test_message_utilisateur_avec_file_ouverte_silencieux(tmp_path):
-    file(tmp_path, [{"texte": "a", "etat": "faire"}])
+def test_message_utilisateur_avec_tache_ouverte_silencieux(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "in_progress"}])
     assert appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="fais x") == ""
 
 
@@ -112,3 +80,55 @@ def test_message_utilisateur_ne_compte_pas_comme_un_outil(tmp_path):
     for _ in range(4):
         appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
     assert rappels(tmp_path, 5) == [5]
+
+
+def test_t3_renomme_avec_le_prefixe_seulement_quand_il_change(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "completed"}, {"subject": "b", "status": "pending"},
+                     {"subject": "c", "status": "pending"}])
+    ctx = contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))
+    assert "t3_thread_update" in ctx["additionalContext"] and "[2/3]" in ctx["additionalContext"]
+    liste(tmp_path, [{"subject": "a", "status": "completed"}, {"subject": "b", "status": "in_progress"},
+                     {"subject": "c", "status": "pending"}])
+    assert appel(tmp_path, t3="fil", tool_name="TaskUpdate") == ""  # in_progress : même compteur
+
+
+def test_t3_liste_finie_puis_supprimee(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "completed"}])
+    assert "[1/1]" in contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))["additionalContext"]
+    liste(tmp_path, [])
+    assert "sans préfixe" in contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))["additionalContext"]
+
+
+def test_t3_lit_la_liste_par_son_id(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "pending"}], ident="mcp-x")
+    ctx = contexte(appel(tmp_path, t3="fil", tool_name="TaskCreate", env={"CLAUDE_CODE_TASK_LIST_ID": "mcp:x"}))
+    assert "[1/1]" in ctx["additionalContext"]
+
+
+def test_orca_pose_le_compteur_sur_la_carte(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    trace = tmp_path / "orca.log"
+    faux = bin_dir / "orca"
+    faux.write_text(f'#!/bin/sh\necho "$@" >> "{trace}"\necho "{{}}"\n', encoding="utf-8")
+    faux.chmod(0o755)
+    liste(tmp_path, [{"subject": "a", "status": "pending"}])
+    env = {"ORCA_WORKTREE_ID": "w1", "PATH": f"{bin_dir}:/usr/bin:/bin"}
+    assert appel(tmp_path, tool_name="TaskCreate", env=env) == ""
+    assert "--comment [1/1] a" in trace.read_text(encoding="utf-8")
+
+
+def test_reste_seulement_une_bloquee_le_compteur_le_dit(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "completed"}, {"subject": "b", "status": "pending",
+                                                               "metadata": {"bloque": "2FA"}}])
+    assert "[2/2]" in contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))["additionalContext"]
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("liste_native", HOOK.with_name("liste_native.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.compteur([{"status": "completed"}, {"status": "pending", "subject": "b", "metadata": {"bloque": "x"}}]) \
+        == "[2/2] bloquée : b"
+
+
+def test_liste_vide_sans_rien_annonce_silencieux(tmp_path):
+    assert appel(tmp_path, t3="fil", tool_name="TaskUpdate") == ""
