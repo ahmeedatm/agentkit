@@ -2,16 +2,18 @@
 name: learn
 description: >-
   Point d'entrée unique pour apprendre de ses erreurs, en intégrant la leçon aux
-  règles existantes au lieu de l'empiler. CORRECTION — l'utilisateur corrige un
+  règles existantes au lieu de l'empiler. CORRECTION : l'utilisateur corrige un
   comportement (« la prochaine fois… », « ne refais plus… », « règle pour tel
   agent… ») → la règle visée est réécrite, fusionnée ou supprimée, une ligne
-  ajoutée seulement si rien ne la couvre. SESSION — retro d'une session, la
+  ajoutée seulement si rien ne la couvre. SESSION : retro d'une session, la
   courante ou une passée (« fais une retro », « qu'est-ce qu'on pourrait
   améliorer », « pourquoi tu t'es planté », « j'ai dû te corriger », « tu perds
   du temps à chercher ») → correctifs de l'environnement (règles, skills, hooks,
-  workflows) classés par gravité, appliqués seulement après accord. RANGER — un
-  fichier de règles est trop long ou se contredit (« fais le ménage dans mes
-  règles ») → passe de fusion et de suppression.
+  workflows) classés par gravité, appliqués seulement après accord. JOURNAL :
+  revue du journal de frictions des skills (« relis le journal », revue hebdo) :
+  propositions seulement, rapport Markdown. RANGER : un fichier de règles est
+  trop long ou se contredit (« fais le ménage dans mes règles ») → passe de
+  fusion et de suppression.
 ---
 # /asif:learn : apprendre de ses erreurs sans empiler
 
@@ -68,3 +70,12 @@ Méthode complète (où chercher, familles de candidats, garde-fous) : `~/.local
 2. Repérer doublons, contradictions et règles périmées (vérifier qu'un outil, chemin ou skill cité
    existe encore avec `ls` ou `grep`).
 3. Proposer les fusions et suppressions, `avant → après`, puis appliquer après accord.
+
+## JOURNAL
+
+Fin d'exécution d'une skill : une action s'est répétée ou a coincé → `journal-skill "<skill>" "<friction>"` (une ligne, sans secret).
+Journal : `${XDG_STATE_HOME:-~/.local/state}/asif/journal-skills.md`, lignes `- date | skill | friction`.
+
+1. Lire les lignes indiquées par la consigne (sinon tout le journal), regrouper par skill et par friction qui revient.
+2. Par groupe : correctif exact (règle ou skill à réécrire, `avant → après`, « Intégrer, pas empiler »), ou « rien à faire ».
+3. Rapport Markdown seulement, classé par gravité. Aucune règle modifiée sans accord (`revue-journal.sh` lance cette portée).
