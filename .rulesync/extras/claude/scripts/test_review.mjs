@@ -36,13 +36,14 @@ const GRAVE = { fichier: 'x.py', ligne: 3, gravite: 'haute', probleme: 'p', scen
 // Mode eval : un faux agent() répond comme eval.py (une ligne JSON dans { sortie }), journalise l'ordre des appels.
 const BANC = '/lab dir/review-eval'
 const JEU = '/lab dir/review-eval/banc/review/jeu.json'
-async function lancerEval(args, { cas = [{ id: 'f1', type: 'fautif' }, { id: 'f2', type: 'fautif' }, { id: 's1', type: 'sain' }], fichierRevue = 'x.py', jette = [], attente = 0, nettoyerDiff = { ok: true }, clore = { ok: true, chat: 'Rappel 1/1', ligne: { bras: 'review-eval', partiel: false } } } = {}) {
+async function lancerEval(args, { cas = [{ id: 'f1', type: 'fautif' }, { id: 'f2', type: 'fautif' }, { id: 's1', type: 'sain' }], fichierRevue = 'x.py', jette = [], attente = 0, casse = {}, nettoyerDiff = { ok: true }, clore = { ok: true, chat: 'Rappel 1/1', ligne: { bras: 'review-eval', partiel: false } } } = {}) {
   const j = { evts: [], prompts: [], clore: null, juges: [], patchs: [], enCours: 0, max: 0 }
   const id = prompt => /--cas '(\w+)'/.exec(prompt)?.[1] || /--copie '\/tmp\/review-eval-(\w+)'/.exec(prompt)?.[1]
   const rep = o => ({ sortie: JSON.stringify(o) })
   const agent = async (prompt, opts = {}) => {
     j.prompts.push({ prompt, opts })
     const l = opts.label || ''
+    if (casse[l] > 0) { casse[l]--; return { sortie: '{"ok": true, "copie": "/tmp/rev' } }
     if (l === 'eval:lister') { j.evts.push('lister'); return rep({ ok: true, depot: 'd', jeu: 'jeu.json', jeu_sha256: 'h', cas, n_fautifs: 2, n_sains: 1 }) }
     if (l.startsWith('eval:preparer:')) {
       const c = id(prompt); j.evts.push('preparer:' + c); j.max = Math.max(j.max, ++j.enCours)
@@ -162,6 +163,18 @@ const cas = {
       const { resultat } = await lancerEval({ oui: true })
       assert.equal(resultat.statut, 'ok')
     } finally { Date.now = vrai }
+  },
+  // Run réel du 2026-12-15 : haiku a mal recopié une longue ligne (JSON tronqué). Seule une lecture pure est relancée.
+  'eval : sortie illisible relancée une fois pour lister, jamais pour preparer (copie déjà créée)': async () => {
+    const r = await lancerEval({ oui: true }, { casse: { 'eval:lister': 1 } })
+    assert.equal(r.resultat.statut, 'ok'); assert.equal(r.j.prompts.filter(x => x.opts.label === 'eval:lister').length, 2)
+    const r2 = await lancerEval({ oui: true }, { casse: { 'eval:preparer:s1': 1 } })
+    assert.deepEqual(r2.resultat.echecs.map(e => e.id), ['s1'])
+    assert.equal(r2.j.prompts.filter(x => x.opts.label === 'eval:preparer:s1').length, 1)
+  },
+  'eval : variante transmise à clore si c\'est un mot simple, ignorée sinon': async () => {
+    assert.match((await lancerEval({ oui: true, variante: 'grille-gravite' })).j.clore, / --variante grille-gravite <</)
+    for (const v of ["x' ; rm", '--partiel', '-x', 'a'.repeat(41)]) assert.ok(!(await lancerEval({ oui: true, variante: v })).j.clore.includes('--variante'), v)
   },
   'eval : nettoyage raté => chemin signalé dans restes et run partiel': async () => {
     const r = await lancerEval({ oui: true }, { nettoyerDiff: { ok: false, raison: 'refusé' } })
