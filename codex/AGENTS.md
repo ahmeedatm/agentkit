@@ -356,7 +356,7 @@ Tout travail de plus de 2 étapes est tenu dans une file avec la commande `tache
 
 - `taches ajoute "texte" [--tete]`, `taches fait <n>`, `taches bloque <n> "raison"`, `taches voir`, `taches vide`.
 - La tâche en cours est la première ouverte. Chaque commande affiche la file et un compteur `[3/7] tâche en cours`.
-- Sous Orca, le compteur s'affiche sur la carte du worktree.
+- Si le canal a une carte (règle du canal), le compteur s'y affiche.
 
 ## Règles
 
@@ -365,8 +365,7 @@ Tout travail de plus de 2 étapes est tenu dans une file avec la commande `tache
 - Ne pas s'arrêter tant que la file a des tâches ouvertes (le hook Stop bloque l'arrêt une fois).
 - Tâche bloquée (accès, 2FA, décision de l'utilisateur) : `taches bloque <n> "raison"`. Elle ressort en ligne `⚠️`
   dans le compte-rendu, jamais cochée faite.
-- Sortie qui finit par `T3: préfixe du titre du fil = "[k/N]"` : outil MCP `t3_thread_update` (rename), titre =
-  ce préfixe suivi du sujet du fil, sans l'ancien préfixe. Préfixe vide : retirer le préfixe.
+- Sortie de `taches` qui demande une action sur le fil : voir la règle du canal.
 - Travail fini : `taches vide`.
 
 # Navigateur : toujours celui de l'IDE
