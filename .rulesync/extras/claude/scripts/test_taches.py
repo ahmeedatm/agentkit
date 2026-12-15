@@ -10,7 +10,8 @@ import taches as f
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    for v in ("CLAUDE_CODE_SESSION_ID", "ORCA_CLI_COMMAND", "T3CODE_THREAD_ID"):
+    for v in [k for k in os.environ if k.startswith(("ORCA_", "T3CODE_"))] + [
+            "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"]:
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
@@ -115,10 +116,10 @@ def test_orca_echec_affiche_stderr_sans_faire_echouer(env, monkeypatch, capsys):
     assert etat(env)[0]["texte"] == "a"
 
 
-def test_orca_absent_ou_sans_variable_silencieux(env, monkeypatch, capsys):
-    monkeypatch.setenv("ORCA_CLI_COMMAND", "orca")  # variable mais pas de binaire
+def test_orca_absent_signale_ou_hors_orca_silencieux(env, monkeypatch, capsys):
+    monkeypatch.setenv("ORCA_CLI_COMMAND", "orca")  # variable mais pas de binaire : erreur visible, taches réussit
     assert f.main(["ajoute", "a"]) == 0
-    assert capsys.readouterr().err == ""
+    assert "orca" in capsys.readouterr().err
     log = faux_orca(env)
     monkeypatch.delenv("ORCA_CLI_COMMAND")  # binaire mais pas de variable
     f.main(["ajoute", "b"])
@@ -162,3 +163,11 @@ def test_hook_stop_lit_la_file_ecrite_par_taches(env):
     r = subprocess.run([sys.executable, str(hook)], input=json.dumps({"session_id": "s1"}),
                        capture_output=True, text=True, env={**os.environ, "PATH": "/usr/bin:/bin"})
     assert r.stdout == ""
+
+
+def test_orca_reconnu_sans_orca_cli_command(env, monkeypatch):
+    """Orca 1.4 ne définit plus ORCA_CLI_COMMAND : une autre variable ORCA_* suffit (comme `ide`)."""
+    log = faux_orca(env)
+    monkeypatch.setenv("ORCA_WORKTREE_ID", "repo::/chemin/wt")
+    f.main(["ajoute", "a"])
+    assert log.read_text().splitlines()[-1] == "worktree set --worktree active --comment [1/1] a --json"

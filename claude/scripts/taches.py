@@ -7,7 +7,6 @@ id = $CLAUDE_CODE_SESSION_ID, sinon nom de la branche git, sinon « defaut ».
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -72,13 +71,13 @@ def afficher_en_direct(taches: list[dict]) -> None:
 
     File vide : le commentaire Orca est effacé et le fil T3 perd son préfixe [k/N]."""
     ligne = compteur(taches) if taches else ""
-    if shutil.which("orca") and os.environ.get("ORCA_CLI_COMMAND"):
+    if not os.environ.get("T3CODE_THREAD_ID"):
+        # `ide etat` reconnaît le canal (Orca : n'importe quelle variable ORCA_*) ; hors Orca il ne fait rien.
+        ide = Path(__file__).resolve().parent.parent / "bin" / "ide"
         try:
-            r = subprocess.run(
-                ["orca", "worktree", "set", "--worktree", "active", "--comment", ligne, "--json"],
-                capture_output=True, text=True, timeout=15)
+            r = subprocess.run([sys.executable, str(ide), "etat", ligne], capture_output=True, text=True, timeout=15)
             if r.returncode != 0:
-                print(f"orca: échec ({r.returncode}) {r.stderr.strip()}", file=sys.stderr)
+                print(f"orca: échec ({r.returncode}) {(r.stderr or r.stdout).strip()}", file=sys.stderr)
         except (OSError, subprocess.SubprocessError) as e:
             print(f"orca: {e}", file=sys.stderr)
     if os.environ.get("T3CODE_THREAD_ID"):
