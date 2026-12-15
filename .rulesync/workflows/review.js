@@ -280,7 +280,11 @@ async function evaluer(a) {
     let copie, patch
     try {
       const prep = await sh(`preparer:${c.id}`, `preparer --jeu ${q(a.jeu)} --cas ${q(String(c.id))}`)
-      if (!prep.ok || !prep.copie) return { id: c.id, type: c.type, statut: 'echec', raison: prep.raison || 'preparation refusée' }
+      if (!prep.ok || !prep.copie) {
+        // Ligne illisible : la copie existe peut-être déjà, chemin perdu (run du 2026-12-15). On le dit au lieu de l'ignorer.
+        if (prep.illisible) restes.push(`copie de ${c.id} au chemin inconnu (sortie de preparer illisible), dossier temporaire review-eval-*`)
+        return { id: c.id, type: c.type, statut: 'echec', raison: prep.raison || 'preparation refusée' }
+      }
       // Une copie hors liste blanche ne part jamais dans une ligne shell.
       if (!sur(prep.copie)) return { id: c.id, type: c.type, statut: 'echec', raison: 'chemin de copie refusé' }
       copie = prep.copie

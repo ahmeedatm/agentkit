@@ -171,6 +171,9 @@ const cas = {
     const r2 = await lancerEval({ oui: true }, { casse: { 'eval:preparer:s1': 1 } })
     assert.deepEqual(r2.resultat.echecs.map(e => e.id), ['s1'])
     assert.equal(r2.j.prompts.filter(x => x.opts.label === 'eval:preparer:s1').length, 1)
+    // La copie a pu être créée avant la recopie ratée : le run le dit (restes, partiel), il ne l'ignore pas.
+    assert.equal(r2.resultat.restes.length, 1); assert.match(r2.resultat.restes[0], /s1/)
+    assert.equal(r2.resultat.partiel, true)
   },
   'eval : variante transmise à clore si c\'est un mot simple, ignorée sinon': async () => {
     assert.match((await lancerEval({ oui: true, variante: 'grille-gravite' })).j.clore, / --variante grille-gravite <</)
