@@ -48,7 +48,7 @@ mot. Doute → une seule.
 - **Repo** : le repo courant par défaut (le dépôt du cwd). Demande qui vise
   clairement un autre repo (lien, nom cité) → son chemin local, passé par `--repo <chemin>`
   (sous Orca, `orca repo list --json` donne les dépôts connus). Doute entre deux repos → demander.
-- **Ticket** : référence de ticket dans la demande → dans le nom et le brief (`--reference <clé>` en plus sous Orca).
+- **Ticket** : référence de ticket dans la demande → dans le nom et le brief.
   Aucune clé → rien. Ne jamais créer de ticket ici.
 - **Nom du worktree** : kebab-case, 40 caractères max, sans accent.
   `<clé-en-minuscule>-<3-4-mots>` avec ticket, sinon `<3-4-mots>`.
@@ -105,7 +105,7 @@ if [[ "$("$IDE" canal)" == orca && -x "$HOME/.orca/equipe/bin/agent-actif.sh" ]]
   if [[ -n "$AGENT_MODEL" ]]; then extra=(--modele "$AGENT_MODEL"); fi
 fi
 "$IDE" session --nom <nom> \
-  [--repo <chemin>] [--branche <branche>] [--reference <clé>] \
+  [--repo <chemin>] [--branche <branche>] \
   --agent "$AGENT_ID" "${extra[@]}" [--effort <niveau>] \
   --commentaire "démarrage : <résumé en 5 mots>" \
   "$BRIEF"

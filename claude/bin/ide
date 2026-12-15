@@ -190,7 +190,7 @@ def parser():
     s.add_argument("-v", action="store_true")
     s.set_defaults(f=verbe_canal)
     s = sub.add_parser("session", parents=[commun])
-    for opt in ("nom", "repo", "branche", "base", "titre", "reference", "agent", "modele", "effort", "commentaire",
+    for opt in ("nom", "repo", "branche", "base", "titre", "agent", "modele", "effort", "commentaire",
                 "brief-fichier"):
         s.add_argument("--" + opt, required=(opt == "nom"))
     s.add_argument("brief", nargs="?")
