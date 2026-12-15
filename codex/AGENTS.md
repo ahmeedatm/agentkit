@@ -482,7 +482,7 @@ Travailler dans le checkout principal risque d'empiéter sur leur état (branche
    - Différents → worktree lié, dédié : travailler sur place, n'en créer aucun autre.
    - Identiques → checkout principal : ne pas y écrire, passer la tâche à une nouvelle session (étape 2).
    - Pas un dépôt git (cron, dossier brut) → étape 2.
-2. **Créer** (si besoin) : `~/.local/share/agentkit/bin/ide session --nom <nom> "<brief>"` (skill `agentkit:go`).
+2. **Créer** (si besoin ; sauf si la règle du canal l'interdit, comme sous T3 : travailler sur place) : `~/.local/share/agentkit/bin/ide session --nom <nom> "<brief>"` (skill `agentkit:go`).
    Il crée le worktree par git sur la base du dépôt (`origin/HEAD`), puis lance l'agent dedans selon le canal.
    Ne pas créer de worktree dans la session courante : elle resterait rattachée au checkout principal.
    Puis s'arrêter et dire le worktree et l'agent créés.
@@ -502,7 +502,6 @@ Mettre à jour l'état du worktree aux étapes clés, sans en faire une action b
 
 - `~/.local/share/agentkit/bin/ide etat "<état en une ligne>" [--statut in-progress|in-review|completed]` après repro, fix, test vert, blocage ;
 - sans carte dans l'IDE, la commande l'annonce et ne fait rien (code 0) ;
-- `--reference <clé>` n'existe que sur `ide session`, pas sur `etat`.
 - Ne jamais masquer la sortie d'erreur de `ide` : un code de sortie non nul se corrige ou se signale.
 
 ## Nettoyage régulier (worktrees dont le travail est fini)

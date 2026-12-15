@@ -1,6 +1,6 @@
 ---
 name: go
-description: Démarre une tâche dans un nouveau worktree + session : une session Claude reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE (Orca, T3 ou terminal). Branche posée à la convention du repo. Invoquer via /agentkit:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une session à part », « donne ça à un autre Claude ». Ne suit pas la session lancée : la main revient tout de suite. Déjà dans un worktree neuf → pas de nouvelle session, la tâche se fait sur place.
+description: Démarre une tâche dans un nouveau worktree + session : une session Claude reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE (Orca, T3 ou terminal). Branche posée à la convention du repo. Invoquer via /agentkit:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une session à part », « donne ça à un autre Claude ». Ne suit pas la session lancée : la main revient tout de suite. Déjà dans un worktree neuf, ou sous T3 → pas de nouvelle session, la tâche se fait sur place.
 argument-hint: "<demande> (référence de ticket, nom de repo : optionnels dans le texte)"
 allowed-tools: Bash
 ---
@@ -8,6 +8,8 @@ allowed-tools: Bash
 # /agentkit:go : un worktree + une session Claude par demande
 
 La demande est `$ARGUMENTS`. Vide → demander la demande et s'arrêter.
+
+**Sous T3** (`${CLAUDE_PLUGIN_ROOT}/bin/ide canal` rend `t3`) : pas de passation, jamais de nouvelle session ni de nouveau worktree. La tâche se fait ici, dans la session courante : appliquer le cadre de l'étape 3 à soi-même (le reste de ce skill ne vaut pas). Exception : l'utilisateur demande explicitement une session à part.
 
 C'est une **passation** : la nouvelle session porte la tâche. Ne pas l'implémenter ici,
 ne pas attendre qu'elle finisse. Seule exception : la session tourne déjà dans un worktree
