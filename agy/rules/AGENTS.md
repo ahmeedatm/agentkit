@@ -13,7 +13,7 @@ Toujours passer un `subagent_type` spécialisé, choisi sur la description de l'
 
 Une skill de plugin ou un workflow qui demande `general-purpose` : utiliser
 `agentkit:implementer` pour une tâche d'écriture, `agentkit:code-scout` pour une recherche, `agentkit:planner` pour un plan.
-Aucun agent ne correspond à un rôle récurrent → proposer d'en créer un, pas de contournement.
+Besoin d'un agent, d'une skill, d'un workflow ou d'une règle : étendre l'existant, sans le renommer ; rien ne colle → proposer d'en créer un.
 
 ## Modèle (CRITICAL)
 
