@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Hook PostToolUse : rappelle de tenir la file de tâches quand la session enchaîne les outils sans file.
 
+Sous T3 (T3CODE_THREAD_ID), après chaque `taches` qui change la file, demande aussi de renommer le fil avec le
+compteur [k/N] : aucune CLI ne renomme un fil, seul l'outil MCP de la session le peut.
+
 Compte les appels d'outil de la session principale tant que sa file (`taches`) est vide ou absente.
 Au SEUIL-ième appel, puis tous les PAS appels, ajoute un rappel au contexte. Une file avec une tâche ouverte
 remet le compteur à zéro. Sous-agents ignorés. Échec ouvert : toute erreur → sortie 0 silencieuse.
@@ -23,8 +26,26 @@ def dossier() -> Path:
     return Path(base) / "asif" / "taches"
 
 
+RENOMMER = ("[taches] Renomme ce fil T3 maintenant : outil `mcp__t3-code__t3_thread_update` (action rename), "
+            "titre = {titre}. Garde le sujet du fil, remplace seulement l'ancien préfixe [k/N].")
+# `taches` en tête de commande (début, ou après ; & | ( ou un saut de ligne), pas dans un message de commit.
+CHANGE_LA_FILE = re.compile(r"(?:^|[;&|(\n])\s*(?:\S*/)?taches\s+(?:ajoute|fait|bloque|vide)\b")
+
+
+def prefixe(taches: list) -> str:
+    """Le préfixe [k/N] que `taches` affiche : k = 1re tâche à faire, [N/N] si tout est clos, rien si file vide."""
+    n = len(taches)
+    k = next((i for i, t in enumerate(taches, 1) if t.get("etat") == "faire"), n)
+    return f"[{k}/{n}]" if n else ""
+
+
 def doit_rappeler(appels: int) -> bool:
     return appels >= SEUIL and (appels - SEUIL) % PAS == 0
+
+
+def sortir(texte: str) -> None:
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": texte}},
+                     ensure_ascii=False))
 
 
 def main() -> int:
@@ -40,6 +61,12 @@ def main() -> int:
             taches = json.loads(file.read_text(encoding="utf-8")).get("taches", [])
         except (OSError, ValueError):
             taches = []
+        commande = str((entree.get("tool_input") or {}).get("command") or "")
+        if os.environ.get("T3CODE_THREAD_ID") and entree.get("tool_name") == "Bash" and CHANGE_LA_FILE.search(commande):
+            p = prefixe(taches)
+            titre = f"« {p} <sujet du fil> »" if p else "le sujet du fil, sans préfixe"
+            sortir(RENOMMER.format(titre=titre))
+            return 0
         if any(t.get("etat") == "faire" for t in taches):
             compteur.unlink(missing_ok=True)
             return 0
@@ -50,8 +77,7 @@ def main() -> int:
         compteur.parent.mkdir(parents=True, exist_ok=True)
         compteur.write_text(str(appels), encoding="utf-8")
         if doit_rappeler(appels):
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": RAPPEL}},
-                             ensure_ascii=False))
+            sortir(RAPPEL)
     except Exception:
         return 0
     return 0
