@@ -392,6 +392,13 @@ restreinte : le hook les laisse passer. Les bots et sessions interactives lancé
 `export AGENTKIT_TACHES_LIBRE=1` avant de lancer la session, ou `touch ~/.local/state/asif/taches/libre`
 (le supprimer pour réactiver) : le hook laisse tout passer.
 
+## Panneau et sous-étapes
+
+- Le panneau de tâches (à droite de la conversation, `/taches` le rouvre) range une sous-étape sous sa tâche par son
+  numéro : « 2. Migrer » puis « 2.1 Écrire le script », « 2.2 Le tester ».
+- Le temps actif et les tokens vont à la tâche passée en `in_progress`. Une tâche jamais passée en `in_progress` n'a ni
+  temps ni tokens : ce qui est fait en dehors va sur la ligne « Hors tâche ».
+
 # Navigateur : toujours celui de l'IDE
 
 Toute page à ouvrir pour l'utilisateur ou pour Claude s'ouvre dans le navigateur intégré de l'IDE où
