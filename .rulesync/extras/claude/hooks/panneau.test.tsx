@@ -65,7 +65,9 @@ test('la reprise compte une réponse une seule fois, sous-agents compris', () =>
 
 test('durées et nombres se lisent en français', () => {
   expect(duree(42_000)).toBe('42 s')
-  expect(duree(192_000)).toBe('3 min')
+  expect(duree(64_000)).toBe('1 min 04')
+  expect(duree(192_000)).toBe('3 min 12')
+  expect(duree(624_000)).toBe('10 min 24')
   expect(duree(3_840_000)).toBe('1 h 04')
   expect(compter(950)).toBe('950')
   expect(compter(1234)).toBe('1,2k')
@@ -92,6 +94,29 @@ test('le panneau montre une tâche créée par un vrai appel', async ($, on) => 
   })
   expect((await ui.find({ type: 'Text', text: /Lire le code/ }))?.text).toBe('Lire le code')
   expect(await ui.find({ type: 'Text', text: /^Tâches 0\/1$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('une durée de 10 min ou plus reste séparée du titre et alignée sous « temps »', async ($, on) => {
+  let t = 1000
+  on('clock.now', () => ({ value: t }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('tool.call', { tool: 'TaskCreate' }, () => ({ result: { task: { id: '1', subject: 'Lire' } } }))
+  on('tool.call', { tool: 'TaskUpdate' }, () => ({ result: { success: true } }))
+  await $.tool.call({ tool: 'TaskCreate', subject: 'Lire', description: 'x' })
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '1', status: 'in_progress' })
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  t += 624_000
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '1', status: 'completed' })
+  const ui = await $.ui.mount({
+    plugin: 'agentkit',
+    component: 'Pane',
+    requestId: 'taches',
+    surface: 'terminal',
+    props: { title: 'Tâches', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  })
+  expect((await ui.find({ type: 'Text', text: /temps/ }))?.text).toBe('     temps  tokens')
+  expect((await ui.find({ type: 'Text', text: /10 min/ }))?.text).toBe(' 10 min 24       0')
   await ui.unmount()
 })
 

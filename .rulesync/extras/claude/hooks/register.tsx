@@ -11,10 +11,12 @@ const MORCEAU = 4 * 1024 * 1024
 const etat = atom({ plugin: 'agentkit', key: 'etat' } as const, vide(''), { shape: 'etat-1' })
 const heure = atom({ plugin: 'agentkit', key: 'heure' } as const, 0)
 
-const COLONNE = 8
+// « 10 min 24 » fait 9 caractères : 10 garde un espace avec le titre.
+const COLONNE_TEMPS = 10
+const COLONNE_TOKENS = 8
 
 /** Les deux colonnes de droite, vides tant que rien n'est mesuré. */
-const colonnes = (temps: string, tokens: string): string => temps.padStart(COLONNE) + tokens.padStart(COLONNE)
+const colonnes = (temps: string, tokens: string): string => temps.padStart(COLONNE_TEMPS) + tokens.padStart(COLONNE_TOKENS)
 const chiffres = (m: Mesure): string => colonnes(duree(m.ms), compter(m.neufs))
 const estVide = (m: Mesure): boolean => m.ms + m.neufs + m.relus === 0
 
