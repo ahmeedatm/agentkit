@@ -59,13 +59,13 @@ export const register: Register = on => {
         await update($, heure, () => t)
       }
     })
-    void $.ui.open({ id: PANNEAU, title: TITRE, columns: 52 })
+    void $.ui.open({ id: PANNEAU, title: TITRE, columns: 52, backgroundColor: 'transparent' })
 
     return next(e)
   })
 
   on('command.run', { command: 'taches' }, async $ => {
-    await $.ui.open({ id: PANNEAU, title: TITRE, columns: 52 })
+    await $.ui.open({ id: PANNEAU, title: TITRE, columns: 52, backgroundColor: 'transparent' })
 
     return { text: 'Panneau des tâches ouvert.' }
   })

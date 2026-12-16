@@ -87,3 +87,26 @@ test('le panneau montre une tâche créée par un vrai appel', async ($, on) => 
   expect((await ui.find({ type: 'Text', text: /Lire le code/ }))?.text).toBe('○ Lire le code')
   await ui.unmount()
 })
+
+test('le panneau s’ouvre sans fond, au démarrage comme par /taches', async ($, on) => {
+  const ouvertures: Array<{ id?: string; backgroundColor?: unknown; columns?: number; title?: string }> = []
+  on('command.register', () => ({ value: { command: 'taches' } }))
+  on('ui.open', (_, e) => {
+    ouvertures.push(e)
+    return { value: { isPlaced: true } }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.id', () => ({ value: 's' }))
+  on('session.info', () => ({ value: { transcriptPath: '' } }))
+  on('clock.every', () => ({ value: { id: 'c' } }))
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'taches' })
+
+  expect(ouvertures.length).toBe(2)
+  for (const o of ouvertures) {
+    expect(o.backgroundColor).toBe('transparent')
+    expect(o.columns).toBe(52)
+    expect(o.title).toBe('Tâches')
+  }
+})
