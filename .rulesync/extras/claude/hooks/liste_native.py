@@ -4,6 +4,8 @@ Une tâche = un fichier <id>.json dans <CLAUDE_CONFIG_DIR ou ~/.claude>/tasks/<l
 <liste> = $CLAUDE_CODE_TASK_LIST_ID (posé par l'IDE), sinon l'id de session ; caractères hors [A-Za-z0-9_-] → « - ».
 Tâche bloquée : metadata.bloque = "raison" (pas de statut natif pour ça).
 """
+from __future__ import annotations
+
 import json
 import os
 import re
