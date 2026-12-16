@@ -1,37 +1,37 @@
 #!/usr/bin/env python3
 """Hooks UserPromptSubmit et PostToolUse de la liste de tâches native (TaskCreate, TaskUpdate).
 
-- Message de l'utilisateur sans tâche ouverte : rappel DEBUT, avant le premier outil.
+- Message de l'utilisateur : pose le repère daté de la demande (lu par exiger-taches.py) ; sans tâche ouverte,
+  rappel DEBUT avant le premier outil.
 - Après TaskCreate ou TaskUpdate qui change le compteur [k/N] : l'affiche. Orca : commentaire de la carte du worktree
   (`bin/ide etat`). T3 : la liste s'affiche seule ; demande en plus de renommer le fil avec le préfixe
   [k/N] (seul l'outil MCP de la session renomme un fil).
-- Appels d'outil sans tâche ouverte : rappel au SEUIL-ième, puis tous les PAS appels.
-Sous-agents ignorés. Échec ouvert : toute erreur → sortie 0 silencieuse.
+- Tenue à jour : liste ouverte sans TaskCreate/TaskUpdate depuis SEUIL appels d'outil, puis tous les PAS : rappel
+  non bloquant (le refus d'un appel sans tâche est dans exiger-taches.py).
+Sous-agents, sessions sans interface et coupe-circuit ignorés (liste_native.exempte). Échec ouvert : toute erreur
+→ sortie 0 silencieuse.
 """
 import json
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
 
-from liste_native import charger, compteur, ouverte, prefixe
+import time
 
-SEUIL = 5
+from liste_native import charger, compteur, etat, exempte, identifiant, ouverte, prefixe
+
+SEUIL = 12
 PAS = 20
 OUTILS_LISTE = {"TaskCreate", "TaskUpdate"}
-RAPPEL = ("[taches] Plusieurs outils lancés sans liste de tâches. Compte les étapes de toute la demande, faites "
-          "comprises : plus de 2, crée-les maintenant avec TaskCreate (TaskUpdate completed pour celles déjà "
-          "faites), puis tiens-les à jour (règle file-de-taches). Demande entière d'une ou deux étapes : ignore.")
-DEBUT = ("[taches] Avant le premier outil : si cette demande compte plus de 2 étapes, crée-les avec TaskCreate "
-         "(règle file-de-taches). Une ou deux étapes : ignore.")
+RAPPEL = ("[taches] {n} appels d'outil sans mise à jour de la liste. Mets-la à jour maintenant avec TaskUpdate : "
+          "completed pour ce qui est fini et vérifié, in_progress pour l'étape en cours, TaskCreate pour ce qui "
+          "s'ajoute (règle file-de-taches).")
+DEBUT = ("[taches] Avant le premier outil : crée au moins une tâche avec TaskCreate (outils différés : ToolSearch "
+         "`select:TaskCreate,TaskUpdate`). Toute demande qui utilise un outil a au moins une tâche, même en une "
+         "étape ; sans outil, aucune tâche (règle file-de-taches). Un outil lancé sans tâche est refusé.")
 RENOMMER = ("[taches] Renomme ce fil T3 maintenant : outil `mcp__t3-code__t3_thread_update` (action rename), "
             "titre = {titre}. Garde le sujet du fil, remplace seulement l'ancien préfixe [k/N].")
-
-
-def etat() -> Path:
-    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(base) / "asif" / "taches"
 
 
 def doit_rappeler(appels: int) -> bool:
@@ -57,16 +57,22 @@ def carte_orca(ligne: str) -> None:
 def main() -> int:
     try:
         entree = json.load(sys.stdin)
-        if entree.get("agent_id"):
+        if exempte(entree):
             return 0
         sid = str(entree.get("session_id") or "")
         taches = charger(sid)
+        ident = identifiant(sid)
         if entree.get("hook_event_name") == "UserPromptSubmit":
+            if ident:
+                repere = etat() / f"{ident}.repere"
+                repere.parent.mkdir(parents=True, exist_ok=True)
+                repere.write_text(repr(time.time()), encoding="utf-8")
             if not any(ouverte(t) for t in taches):
                 sortir(DEBUT, "UserPromptSubmit")
             return 0
-        ident = re.sub(r"[^A-Za-z0-9._-]", "_", sid)
         if entree.get("tool_name") in OUTILS_LISTE:
+            if ident:
+                (etat() / f"{ident}.rappel").unlink(missing_ok=True)
             ligne = compteur(taches)
             dernier = etat() / f"{ident or 'defaut'}.compteur"
             try:
@@ -86,7 +92,7 @@ def main() -> int:
         if not ident:
             return 0
         fichier = etat() / f"{ident}.rappel"
-        if any(ouverte(t) for t in taches):
+        if not any(ouverte(t) for t in taches):
             fichier.unlink(missing_ok=True)
             return 0
         try:
@@ -96,7 +102,7 @@ def main() -> int:
         fichier.parent.mkdir(parents=True, exist_ok=True)
         fichier.write_text(str(appels), encoding="utf-8")
         if doit_rappeler(appels):
-            sortir(RAPPEL)
+            sortir(RAPPEL.format(n=appels))
     except Exception:
         return 0
     return 0

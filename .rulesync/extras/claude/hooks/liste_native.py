@@ -9,6 +9,41 @@ import os
 import re
 from pathlib import Path
 
+LIBRE = "AGENTKIT_TACHES_LIBRE"
+
+
+def etat() -> Path:
+    """Dossier d'état des hooks de tâches (compteurs, repère de demande, coupe-circuit `libre`)."""
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "asif" / "taches"
+
+
+def identifiant(session_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(session_id or ""))
+
+
+def exempte(entree: dict) -> bool:
+    """Sous-agent, session sans interface (`claude -p` et SDK : entrypoint sdk-cli, sdk-ts, sdk-py), ou coupe-circuit
+    (variable AGENTKIT_TACHES_LIBRE=1, ou fichier `libre` dans le dossier d'état)."""
+    return bool(entree.get("agent_id")
+                or str(os.environ.get("CLAUDE_CODE_ENTRYPOINT") or "").startswith("sdk")
+                or os.environ.get(LIBRE) == "1"
+                or (etat() / "libre").exists())
+
+
+def derniere_modif(session_id: str = "") -> float:
+    """Date de la dernière création ou modification d'une tâche (supprimées exclues) ; 0 sans liste."""
+    d = dossier(session_id)
+    if d is None or not d.is_dir():
+        return 0.0
+    dates = []
+    for f in d.glob("*.json"):
+        try:
+            dates.append(f.stat().st_mtime)
+        except OSError:
+            continue
+    return max(dates, default=0.0)
+
 
 def dossier(session_id: str = "") -> Path | None:
     liste = (os.environ.get("CLAUDE_CODE_TASK_LIST_ID") or "").strip() or str(session_id or "").strip()

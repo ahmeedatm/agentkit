@@ -34,33 +34,41 @@ def contexte(sortie):
     return json.loads(sortie)["hookSpecificOutput"]
 
 
-def test_rappel_au_5e_appel_sans_liste_puis_tous_les_20(tmp_path):
-    assert rappels(tmp_path, 25) == [5, 25]
+def ouverte(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "in_progress"}])
 
 
-def test_le_rappel_cite_taskcreate(tmp_path):
-    for _ in range(4):
+def test_liste_ouverte_inchangee_rappel_non_bloquant_au_12e_appel_puis_tous_les_20(tmp_path):
+    ouverte(tmp_path)
+    assert rappels(tmp_path, 35) == [12, 32]
+
+
+def test_le_rappel_demande_un_taskupdate(tmp_path):
+    ouverte(tmp_path)
+    for _ in range(11):
         appel(tmp_path)
     ctx = contexte(appel(tmp_path))
-    assert ctx["hookEventName"] == "PostToolUse" and "TaskCreate" in ctx["additionalContext"]
+    assert ctx["hookEventName"] == "PostToolUse" and "TaskUpdate" in ctx["additionalContext"]
+    assert "permissionDecision" not in ctx
 
 
-def test_tache_ouverte_silence_et_remet_a_zero(tmp_path):
-    for _ in range(3):
+def test_taskupdate_remet_le_compteur_a_zero(tmp_path):
+    ouverte(tmp_path)
+    for _ in range(8):
         appel(tmp_path)
-    liste(tmp_path, [{"subject": "a", "status": "pending"}])
-    assert rappels(tmp_path, 10) == []
+    appel(tmp_path, tool_name="TaskUpdate")
+    assert rappels(tmp_path, 11) == []
+
+
+def test_sans_tache_ouverte_pas_de_rappel_en_cours_de_route(tmp_path):
+    assert rappels(tmp_path, 15) == []
     liste(tmp_path, [{"subject": "a", "status": "completed"}])
-    assert rappels(tmp_path, 5) == [5]
-
-
-def test_tache_bloquee_compte_comme_fermee(tmp_path):
-    liste(tmp_path, [{"subject": "a", "status": "pending", "metadata": {"bloque": "2FA"}}])
-    assert rappels(tmp_path, 5) == [5]
+    assert rappels(tmp_path, 15) == []
 
 
 def test_sous_agent_et_entree_invalide_ignores(tmp_path):
-    assert rappels(tmp_path, 6, agent_id="a1") == []
+    ouverte(tmp_path)
+    assert rappels(tmp_path, 14, agent_id="a1") == []
     r = subprocess.run([sys.executable, str(HOOK)], input="pas du json", capture_output=True, text=True,
                        env={"XDG_STATE_HOME": str(tmp_path), "PATH": ""})
     assert r.returncode == 0 and r.stdout == ""
@@ -69,6 +77,7 @@ def test_sous_agent_et_entree_invalide_ignores(tmp_path):
 def test_message_utilisateur_sans_tache_ouverte_rappelle_avant_le_premier_outil(tmp_path):
     ctx = contexte(appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="fais x"))
     assert ctx["hookEventName"] == "UserPromptSubmit" and "TaskCreate" in ctx["additionalContext"]
+    assert "2 étapes" not in ctx["additionalContext"] and "ignore" not in ctx["additionalContext"]
 
 
 def test_message_utilisateur_avec_tache_ouverte_silencieux(tmp_path):
@@ -77,9 +86,20 @@ def test_message_utilisateur_avec_tache_ouverte_silencieux(tmp_path):
 
 
 def test_message_utilisateur_ne_compte_pas_comme_un_outil(tmp_path):
-    for _ in range(4):
+    ouverte(tmp_path)
+    for _ in range(11):
         appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
-    assert rappels(tmp_path, 5) == [5]
+    assert rappels(tmp_path, 12) == [12]
+
+
+def test_message_utilisateur_pose_le_repere_de_la_demande(tmp_path):
+    appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
+    assert float((tmp_path / "etat" / "asif" / "taches" / "s1.repere").read_text()) > 0
+
+
+def test_session_sans_interface_ignoree(tmp_path):
+    ouverte(tmp_path)
+    assert rappels(tmp_path, 14, env={"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"}) == []
 
 
 def test_t3_renomme_avec_le_prefixe_seulement_quand_il_change(tmp_path):

@@ -350,8 +350,10 @@ Motifs récurrents que les sessions ont dû corriger et qu'aucune autre règle n
 
 # Liste de tâches
 
-Tout travail de plus de 2 étapes est tenu dans la liste de tâches native de Claude Code (une liste par session).
+Toute demande qui utilise un outil a au moins une tâche, même en une seule étape. La liste de tâches native de
+Claude Code (une liste par session) est tenue à jour pendant tout le travail, quel qu'il soit.
 L'IDE l'affiche, avec un compteur `[k/N]` posé par le hook `rappel-taches` (voir la règle du canal).
+Une réponse sans aucun outil n'a pas de tâche.
 
 ## Outils
 
@@ -359,12 +361,18 @@ L'IDE l'affiche, avec un compteur `[k/N]` posé par le hook `rappel-taches` (voi
 - `TaskUpdate` : `in_progress` en commençant une tâche, `completed` quand elle est finie et vérifiée.
 - Outils différés : les charger d'abord avec `ToolSearch` (`select:TaskCreate,TaskUpdate`).
 - Absents même après `ToolSearch` : le hook `activer-taches-natives` les active à la session suivante ; tenir
-  la liste dans le message en attendant.
+  la liste dans le message en attendant (le hook `exiger-taches` laisse passer au bout de 10 refus).
 
 ## Règles
 
-- Créer la liste avant le premier outil. Les étapes se comptent sur toute la demande, faites comprises :
-  rappel `[taches]` reçu en cours de route, la créer tout de suite et passer en `completed` les étapes déjà faites.
+- Créer la liste avant le premier outil, hors `ToolSearch`, `Skill` et `AskUserQuestion`. Le hook `exiger-taches`
+  (PreToolUse) refuse tout autre appel tant que la demande n'a pas de tâche : une tâche ouverte, ou créée ou
+  modifiée depuis le dernier message de l'utilisateur. Refusé : `ToolSearch` `select:TaskCreate,TaskUpdate`,
+  `TaskCreate`, première tâche en `in_progress`, puis relancer l'appel.
+- Les étapes se comptent sur toute la demande, faites comprises : rappel `[taches]` reçu en cours de route, créer
+  la liste tout de suite et passer en `completed` les étapes déjà faites.
+- Tenir la liste à jour : `TaskUpdate` dès qu'une étape change d'état. Une liste ouverte qui ne bouge pas pendant
+  une douzaine d'appels d'outil déclenche un rappel `[taches]` (non bloquant).
 - Remarque de l'utilisateur en cours de travail : `TaskCreate`, et répondre « ajoutée en position n ».
   Si elle invalide la tâche en cours, la traiter d'abord.
 - Ne pas s'arrêter tant que la liste a des tâches ouvertes (le hook Stop bloque l'arrêt une fois).
@@ -372,6 +380,17 @@ L'IDE l'affiche, avec un compteur `[k/N]` posé par le hook `rappel-taches` (voi
   Elle ressort en ligne `⚠️` dans le compte-rendu, jamais passée en `completed`.
 - Sortie d'un hook `[taches]` qui demande une action sur le fil : voir la règle du canal.
 - Tâche devenue inutile : `TaskUpdate` `deleted`.
+
+## Exemptés
+
+Sous-agents, et sessions sans interface (`claude -p`, SDK : entrypoint `sdk-*`) dont la liste d'outils est
+restreinte : le hook les laisse passer. Les bots et sessions interactives lancés par d'autres sessions
+(tout entrypoint autre que `sdk-*`) sont soumis à la règle comme les autres.
+
+## Coupe-circuit
+
+`export AGENTKIT_TACHES_LIBRE=1` avant de lancer la session, ou `touch ~/.local/state/asif/taches/libre`
+(le supprimer pour réactiver) : le hook laisse tout passer.
 
 # Navigateur : toujours celui de l'IDE
 
