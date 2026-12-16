@@ -1,12 +1,12 @@
-// Pont OpenCode (v1 et v2) vers asif-hook-bridge (hooks asif, atm, qa).
-// Déployé par l'installeur asif dans ~/.config/opencode/plugins/asif-bridge.js.
+// Pont OpenCode (v1 et v2) vers agentkit-hook-bridge (hooks agentkit, atm, qa).
+// Déployé par l'installeur agentkit dans ~/.config/opencode/plugins/agentkit-bridge.js.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-const BRIDGE_BIN = process.env.ASIF_HOOK_BRIDGE || join(homedir(), ".local", "share", "agentkit", "bin", "asif-hook-bridge");
-const MANIFEST = process.env.ASIF_OPENCODE_HOOKS_MANIFEST || join(homedir(), ".config", "opencode", "asif-hooks-manifest.json");
+const BRIDGE_BIN = process.env.AGENTKIT_HOOK_BRIDGE || process.env.ASIF_HOOK_BRIDGE || join(homedir(), ".local", "share", "agentkit", "bin", "agentkit-hook-bridge");
+const MANIFEST = process.env.AGENTKIT_OPENCODE_HOOKS_MANIFEST || process.env.ASIF_OPENCODE_HOOKS_MANIFEST || join(homedir(), ".config", "opencode", "agentkit-hooks-manifest.json");
 
 function callBridge(event, payload, timeoutMs = 15000) {
   if (!existsSync(BRIDGE_BIN) || !existsSync(MANIFEST)) return null;
@@ -36,7 +36,7 @@ function extractPromptText(parts) {
     .trim();
 }
 
-export const AsifBridgePlugin = async (ctx) => {
+export const AgentkitBridgePlugin = async (ctx) => {
   const cwd = ctx?.directory || process.cwd();
   const sessionContext = new Map();
   const pendingPromptContext = new Map();
@@ -77,7 +77,7 @@ export const AsifBridgePlugin = async (ctx) => {
         args: output?.args || {},
       }, 75000);
       if (res && (res.decision === "deny" || res.decision === "ask")) {
-        throw new Error(res.reason || "Action bloquée par un garde asif.");
+        throw new Error(res.reason || "Action bloquée par un garde agentkit.");
       }
     },
 
@@ -96,4 +96,4 @@ export const AsifBridgePlugin = async (ctx) => {
   };
 };
 
-export default AsifBridgePlugin;
+export default AgentkitBridgePlugin;

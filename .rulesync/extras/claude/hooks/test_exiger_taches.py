@@ -81,7 +81,7 @@ def test_coupe_circuit_variable_et_fichier(tmp_path):
     message(tmp_path)
     assert outil(tmp_path, env={"AGENTKIT_TACHES_LIBRE": "1"}) == ""
     assert refuse(outil(tmp_path))
-    (tmp_path / "etat" / "asif" / "taches" / "libre").touch()
+    (tmp_path / "etat" / "agentkit" / "taches" / "libre").touch()
     assert outil(tmp_path) == ""
 
 
@@ -223,8 +223,8 @@ def test_titre_exemptions_et_coupe_circuit(tmp_path):
     for ep in ["sdk-cli", "sdk-ts", "sdk-py"]:
         assert titre(tmp_path, TROP, env={"CLAUDE_CODE_ENTRYPOINT": ep}) == "", ep
     assert titre(tmp_path, TROP, env={"AGENTKIT_TACHES_LIBRE": "1"}) == ""
-    (tmp_path / "etat" / "asif" / "taches").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "etat" / "asif" / "taches" / "libre").touch()
+    (tmp_path / "etat" / "agentkit" / "taches").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "etat" / "agentkit" / "taches" / "libre").touch()
     assert titre(tmp_path, TROP) == ""
 
 

@@ -3,7 +3,7 @@
 
   contexte.py --morceau <i>
 
-SessionStart : détecte le contexte (remote git de $ASIF_HOTE_BOULOT ou dossier de contexte-boulot.txt, sinon
+SessionStart : détecte le contexte (remote git de $AGENTKIT_HOTE_BOULOT ou dossier de contexte-boulot.txt, sinon
 perso), découpe rules/commun/*.md (+ rules/perso/*.md en perso) en morceaux de 9 500 caractères au plus et rend le
 morceau i. Un hook par morceau dans hooks.json : l'injection d'un hook ne passe en ligne que sous ~10 000
 caractères, et les hooks d'un même événement s'additionnent. Morceau vide : aucune sortie.
@@ -11,7 +11,7 @@ Front matter d'une règle : `paths:` (jamais injectée, Claude Code la charge pa
 lire>` (une ligne d'index avec son chemin absolu au lieu du texte, regroupée en fin de contexte) ; `si-chemin: <chemin>`
 (injectée seulement si ce chemin existe sur la machine : règle propre à un poste).
 Canal (orca ou terminal) : lu dans l'environnement. Sa règle rules/canal/<canal>.md est injectée après les autres, sauf avec --perso-seul.
-Journal : ~/.local/state/asif/contexte.jsonl. Fail-open : erreur = commun seul, sortie 0, une ligne sur stderr.
+Journal : ~/.local/state/agentkit/contexte.jsonl. Fail-open : erreur = commun seul, sortie 0, une ligne sur stderr.
 Python 3.9, bibliothèque standard seule.
 """
 import json
@@ -24,7 +24,7 @@ from pathlib import Path
 
 LIMITE = 9500
 NB_SESSION_START = 10   # hooks SessionStart de hooks.json
-HOTE_BOULOT = os.environ.get("ASIF_HOTE_BOULOT", "")   # vide : aucun contexte « boulot » détecté
+HOTE_BOULOT = os.environ.get("AGENTKIT_HOTE_BOULOT") or os.environ.get("ASIF_HOTE_BOULOT", "")   # vide : aucun contexte « boulot » ; repli : ancien nom de la variable
 REMOTE_BOULOT = re.compile(r"(^|[@/])" + re.escape(HOTE_BOULOT) + r"([:/]|$)") if HOTE_BOULOT else None
 LISTE_DOSSIERS = "contexte-boulot.txt"
 RACINE = Path(__file__).resolve().parent.parent
@@ -51,7 +51,7 @@ def dossiers_boulot(racine, home):
 
 
 def detecter(cwd, racine, home=None):
-    """(contexte, motif) : boulot si un remote pointe sur $ASIF_HOTE_BOULOT ou si cwd est sous un dossier connu."""
+    """(contexte, motif) : boulot si un remote pointe sur $AGENTKIT_HOTE_BOULOT ou si cwd est sous un dossier connu."""
     home = home or os.path.expanduser("~")
     for url in (remotes(cwd) if REMOTE_BOULOT else []):
         if REMOTE_BOULOT.search(url):
@@ -188,7 +188,7 @@ def lire_entree(flux):
 
 
 def ecrire_journal(home, entree):
-    chemin = Path(home) / ".local" / "state" / "asif" / "contexte.jsonl"
+    chemin = Path(home) / ".local" / "state" / "agentkit" / "contexte.jsonl"
     chemin.parent.mkdir(parents=True, exist_ok=True)
     with open(str(chemin), "a", encoding="utf-8") as f:
         f.write(json.dumps(entree, ensure_ascii=False) + "\n")

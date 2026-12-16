@@ -17,7 +17,7 @@ LIBRE = "AGENTKIT_TACHES_LIBRE"
 def etat() -> Path:
     """Dossier d'état des hooks de tâches (compteurs, repère de demande, coupe-circuit `libre`)."""
     base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(base) / "asif" / "taches"
+    return Path(base) / "agentkit" / "taches"
 
 
 def identifiant(session_id: str) -> str:

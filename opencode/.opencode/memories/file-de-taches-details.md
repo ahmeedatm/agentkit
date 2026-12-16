@@ -6,7 +6,7 @@ Sous-agents, et sessions sans interface (`claude -p`, SDK : entrypoint `sdk-*`) 
 
 ## Coupe-circuit
 
-`export AGENTKIT_TACHES_LIBRE=1` avant de lancer la session, ou `touch ~/.local/state/asif/taches/libre` (le supprimer pour réactiver) : le hook laisse tout passer.
+`export AGENTKIT_TACHES_LIBRE=1` avant de lancer la session, ou `touch ~/.local/state/agentkit/taches/libre` (le supprimer pour réactiver) : le hook laisse tout passer.
 
 ## Panneau et sous-étapes
 

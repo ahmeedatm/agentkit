@@ -39,8 +39,8 @@ It is the daily driver of its author, extracted and published as a single instal
 | **Rules** | 16 | 6 loaded at session start (communication style, autonomy, corrections, subagents, worktree isolation, task list) and 10 read on demand from a one-line index (subagent contract, tests, repo reconnaissance, waiting, browser, delegation, cleanup…) |
 
 Friction journal: skills log repeated or stuck actions with `journal-skill`. `scripts/revue-journal.sh` reviews new
-lines with `claude -p` (proposals only, report in `~/.local/state/asif/revues/`). Nothing is scheduled for you; to run it
-weekly, add a cron line such as `0 9 * * 1 /path/to/asif/scripts/revue-journal.sh`.
+lines with `claude -p` (proposals only, report in `~/.local/state/agentkit/revues/`). Nothing is scheduled for you; to run it
+weekly, add a cron line such as `0 9 * * 1 /path/to/agentkit/scripts/revue-journal.sh`.
 
 ## Companion plugins
 

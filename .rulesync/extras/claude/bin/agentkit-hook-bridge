@@ -2,7 +2,7 @@
 """Pont universel de hooks Claude Code -> agy / OpenCode.
 
 Traduit les payloads stdin/stdout de agy ou OpenCode vers le protocole Claude Code,
-exécute les hooks déclarés dans un manifeste (asif, atm, qa, locaux), puis retraduit
+exécute les hooks déclarés dans un manifeste (agentkit, atm, qa, locaux), puis retraduit
 la décision ou le contexte additionnel vers le format du CLI appelant.
 
 Fail-open sur toute panne d'un hook individuel : seul un refus explicite (deny/ask)
@@ -205,7 +205,7 @@ def extract_decision(res):
     hso = res.get("hookSpecificOutput") if isinstance(res.get("hookSpecificOutput"), dict) else {}
     dec = hso.get("permissionDecision") or res.get("decision")
     if dec in ("deny", "ask"):
-        reason = hso.get("permissionDecisionReason") or res.get("reason") or "Bloqué par un hook asif."
+        reason = hso.get("permissionDecisionReason") or res.get("reason") or "Bloqué par un hook agentkit."
         return dec, str(reason)
     return None, ""
 
@@ -224,7 +224,7 @@ def _pending_file(raw):
     sid = re.sub(r"[^A-Za-z0-9_-]", "", str(raw.get("conversationId") or ""))
     if not isinstance(art, str) or not art or not sid:
         return None
-    return Path(art) / "scratch" / f".asif_bridge_{sid}.json"
+    return Path(art) / "scratch" / f".agentkit_bridge_{sid}.json"
 
 
 def _save_pending(raw, notes):

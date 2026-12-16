@@ -15,7 +15,7 @@ Chercheurs et vérificateur : agent `agentkit:researcher` (Haiku), jamais `gener
 ## 0. Existant
 
 ```bash
-grep -ril "<mot-clé du sujet>" ${ASIF_VAULT:-~/Vault}/recherches/ 2>/dev/null
+grep -ril "<mot-clé du sujet>" ${AGENTKIT_VAULT:-~/Vault}/recherches/ 2>/dev/null
 ```
 
 Une note proche existe : la lire, le dire à l'utilisateur, partir d'elle (ne chercher que ce qui manque ou a
@@ -73,7 +73,7 @@ plus le brouillon et la liste des faits. Sur sa réponse :
 
 ## 5. Rangement dans le vault
 
-Fichier `${ASIF_VAULT:-~/Vault}/recherches/AAAA-MM-JJ-<sujet>.md`. Dossier neuf : y poser `_theme.md`
+Fichier `${AGENTKIT_VAULT:-~/Vault}/recherches/AAAA-MM-JJ-<sujet>.md`. Dossier neuf : y poser `_theme.md`
 (`pro: true`, `description:` d'une ligne) comme `outils-dev/_theme.md`. L'index du vault reprend la
 note seul grâce à `description:`.
 

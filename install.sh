@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe asif pour les CLI autres que Claude Code (agy, OpenCode, Codex) et pose le chemin stable ~/.local/share/agentkit.
+# Installe agentkit pour les CLI autres que Claude Code (agy, OpenCode, Codex) et pose le chemin stable ~/.local/share/agentkit.
 # Claude Code : /plugin marketplace add ahmeedatm/agentkit puis /plugin install agentkit@agentkit (mise à jour auto : voir README).
 # Usage : ./install.sh [--dry-run]        Python 3.9+, rulesync (brew install rulesync) requis.
 set -euo pipefail

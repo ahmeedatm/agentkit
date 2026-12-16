@@ -1,9 +1,9 @@
 """Bibliothèque stdlib-only de staging, scan de secrets et manifeste hooks pour sync-config-cli.
 
-Lit la config Claude Code de l'utilisateur (plugin asif + plugins pro actifs comme atm et qa + règles
+Lit la config Claude Code de l'utilisateur (plugin agentkit + plugins pro actifs comme atm et qa + règles
 résiduelles de ~/.claude), génère une arborescence canonique `.rulesync/` propre, la scanne
 avec gitleaks et des motifs regex (échec fermé), et construit le manifeste hooks unifié pour
-`asif-hook-bridge`. Python 3.9+, bibliothèque standard seule (fonctionne avec `/usr/bin/python3`).
+`agentkit-hook-bridge`. Python 3.9+, bibliothèque standard seule (fonctionne avec `/usr/bin/python3`).
 """
 import json
 import os
@@ -64,7 +64,7 @@ Les règles, skills, agents et hooks de ce plugin viennent de la config Claude C
 - Outil `Workflow` (`deliver`, `review`) : absent ici ; faire le travail soi-même (`debug`, `code-reviewer`).
 - `Read`, `Edit`, `Write`, `Bash`, `Grep`, `Glob`, `WebFetch`, `WebSearch` : outils natifs équivalents (`read_file`, `edit_file`, `write_file`, `run_command`, `search_web`).
 - `Monitor`, `AskUserQuestion`, `ToolSearch`, style de sortie : propres à Claude Code (utiliser `ask_question` pour les choix multiples).
-- Hooks déterministes (`guard-*`, `jev`, `contexte`, hooks `atm`/`qa`) : actifs via `asif-hook-bridge` dans `hooks.json`.
+- Hooks déterministes (`guard-*`, `jev`, `contexte`, hooks `atm`/`qa`) : actifs via `agentkit-hook-bridge` dans `hooks.json`.
 - Les règles `perso/` (hors boulot) et `atm/` (en contexte boulot) sont injectées dynamiquement au `SessionStart`.
 - Les consignes explicites de la tâche en cours priment sur les règles générales quand elles se contredisent.
 """
@@ -78,7 +78,7 @@ générés par `sync-config-cli` via `rulesync`.
 - Outil `Agent` / `Task` : utiliser `task` / `subagent` avec un agent de `~/.config/opencode/agents/` ({agents}).
 - Outil `Skill` : utiliser l'outil natif `skill` ou lire le `SKILL.md` sous `~/.config/opencode/skills/`.
 - `Read`, `Edit`, `Write`, `Bash`, `Grep`, `Glob`, `WebFetch`, `WebSearch` : outils natifs OpenCode équivalents.
-- Hooks déterministes (`guard-*`, `jev`, `contexte`, hooks `atm`/`qa`) : actifs via le plugin `asif-bridge.js`.
+- Hooks déterministes (`guard-*`, `jev`, `contexte`, hooks `atm`/`qa`) : actifs via le plugin `agentkit-bridge.js`.
 - Les règles `perso/` (hors boulot) et `atm/` (en contexte boulot) sont injectées dynamiquement au démarrage de session.
 - Les consignes explicites de la tâche en cours priment sur les règles générales quand elles se contredisent.
 """
@@ -245,9 +245,9 @@ def resoudre_plugin_root(texte, plugin_root):
 
 
 def decouvrir_plugins(claude_dir, filtre=None):
-    """Retourne [(nom_court, Path)] des plugins actifs (asif local + enabledPlugins installés)."""
+    """Retourne [(nom_court, Path)] des plugins actifs (agentkit local + enabledPlugins installés)."""
     trouves = {}
-    local_agentkit = Path(os.environ.get("ASIF_ROOT") or Path.home() / ".local" / "share" / "agentkit")
+    local_agentkit = Path(os.environ.get("AGENTKIT_ROOT") or os.environ.get("ASIF_ROOT") or Path.home() / ".local" / "share" / "agentkit")
     if (local_agentkit / ".claude-plugin" / "plugin.json").is_file():
         trouves["agentkit"] = local_agentkit.resolve()
 
@@ -454,7 +454,7 @@ def _construire_regles(rs, claude_dir, plugins, agents_pris, vault, vault_ok, jo
                 journal.append(f"règle exclue : {chemin.name}")
                 continue
             corps = resoudre_plugin_root(convertir_imports(corps, claude_dir, vault, vault_ok, journal), agentkit_root)
-            _ecrire_regle(rs / "rules" / f"10-asif-{chemin.stem}.md", chemin, corps, data, f"Règle asif ({chemin.stem})")
+            _ecrire_regle(rs / "rules" / f"10-agentkit-{chemin.stem}.md", chemin, corps, data, f"Règle agentkit ({chemin.stem})")
 
     if (claude_dir / "rules").is_dir():
         for chemin in sorted((claude_dir / "rules").rglob("*.md")):
@@ -488,7 +488,7 @@ _JEV_MODELE = re.compile(r"hooks/jev['\"]?\s+modele\b")
 
 
 def construire_manifeste_hooks(claude_dir, plugins):
-    """Construit le manifeste JSON consommé par `asif-hook-bridge` (asif + atm + qa + local)."""
+    """Construit le manifeste JSON consommé par `agentkit-hook-bridge` (agentkit + atm + qa + local)."""
     hooks = []
     for pnom, proot in plugins:
         hfile = proot / "hooks" / "hooks.json"
@@ -525,7 +525,7 @@ def construire_manifeste_hooks(claude_dir, plugins):
                         continue
                     if pnom == "agentkit" and _JEV_MODELE.search(cmd):
                         continue
-                    # Garder ${CLAUDE_PLUGIN_ROOT} intact : asif-hook-bridge l'exporte dans env (évite l'injection shell)
+                    # Garder ${CLAUDE_PLUGIN_ROOT} intact : agentkit-hook-bridge l'exporte dans env (évite l'injection shell)
                     hooks.append({
                         "plugin": pnom,
                         "plugin_root": str(proot),

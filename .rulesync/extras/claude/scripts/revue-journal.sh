@@ -3,16 +3,16 @@
 #
 #   revue-journal.sh
 #
-# Journal : ${XDG_STATE_HOME:-~/.local/state}/asif/journal-skills.md
+# Journal : ${XDG_STATE_HOME:-~/.local/state}/agentkit/journal-skills.md
 # Sans ligne nouvelle depuis la dernière revue -> sortie 0, claude non appelé.
 # Sinon : `claude -p` (skill learn, portée JOURNAL) écrit le rapport dans
-# ${XDG_STATE_HOME}/asif/revues/AAAA-MM-JJ.md, puis le journal est marqué relu
+# ${XDG_STATE_HOME}/agentkit/revues/AAAA-MM-JJ.md, puis le journal est marqué relu
 # (nombre de lignes dans journal-skills.relu). Échec de claude -> journal non marqué, sortie 1.
 
 set -u
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
-base="${XDG_STATE_HOME:-$HOME/.local/state}/asif"
+base="${XDG_STATE_HOME:-$HOME/.local/state}/agentkit"
 journal="$base/journal-skills.md"
 marque="$base/journal-skills.relu"
 

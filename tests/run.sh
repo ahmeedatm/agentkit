@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Toutes les suites d'asif : pytest (hooks, scripts, outillage), node (workflows), bats (structure, chemins, portes…).
+# Toutes les suites d'agentkit : pytest (hooks, scripts, outillage), node (workflows), bats (structure, chemins, portes…).
 set -u
 cd "$(dirname "$0")/.."
 code=0

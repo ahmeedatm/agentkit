@@ -3,7 +3,7 @@
 
   journal-skill "<skill>" "<friction>"
 
-Journal : ${XDG_STATE_HOME:-~/.local/state}/asif/journal-skills.md, une ligne par friction.
+Journal : ${XDG_STATE_HOME:-~/.local/state}/agentkit/journal-skills.md, une ligne par friction.
 """
 import datetime
 import os
@@ -13,7 +13,7 @@ from pathlib import Path
 
 def journal_path():
     base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(base) / "asif" / "journal-skills.md"
+    return Path(base) / "agentkit" / "journal-skills.md"
 
 
 def main(argv):

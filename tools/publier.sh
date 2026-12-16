@@ -9,6 +9,6 @@ bash tests/anti-fuite.sh
 gitleaks dir --config .gitleaks.toml --redact --no-banner .
 git checkout --orphan main-publication
 git add -A
-git commit -qm "asif : première publication (méthode de travail pour agents de code)"
+git commit -qm "agentkit : première publication (méthode de travail pour agents de code)"
 git branch -M main-publication main 2>/dev/null || git branch -M main
 echo "branche main prête (1 commit). L'historique complet reste dans la branche integration."

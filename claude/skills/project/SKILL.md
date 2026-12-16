@@ -22,7 +22,7 @@ L'utilisateur tranche. Petite tâche dans un projet existant : pas ici, c'est `a
   proposer de reprendre à l'étape utile (souvent 3) quand la direction du projet est déjà fixée
   (`DESIGN.md`, skill d'écran comme `ecran-design`).
 - **Mémoire** : l'étape en cours se note dans la fiche du projet du vault,
-  `${ASIF_VAULT:-~/Vault}/projets/<nom>.md`, section `## Chaîne` (étape, date, ce qui a été tranché en une
+  `${AGENTKIT_VAULT:-~/Vault}/projets/<nom>.md`, section `## Chaîne` (étape, date, ce qui a été tranché en une
   ligne par décision), puis commit et push du vault. Pas de fiche : la créer (règles du `CLAUDE.md` du
   vault) dès l'étape 1. Au démarrage, lire cette section et reprendre là où on s'est arrêté, en le disant
   en une ligne.

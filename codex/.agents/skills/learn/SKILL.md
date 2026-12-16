@@ -22,7 +22,7 @@ sinon SESSION.
 
 ## Où écrire une leçon
 
-- **Comportement général** → la règle `~/.local/share/agentkit/rules/*/*.md` qui traite le sujet (asif la
+- **Comportement général** → la règle `~/.local/share/agentkit/rules/*/*.md` qui traite le sujet (agentkit la
   synchronise sur les autres machines). Aucune ne colle : `corrections.md` s'il existe.
 - **Fait durable** (appareil, projet, chemin) → la note du vault concernée, selon son `CLAUDE.md`.
 - **Erreur mécanique** (motif fixe, commande interdite, chemin) → hook ou script, pas une leçon.
@@ -74,7 +74,7 @@ Méthode complète (où chercher, familles de candidats, garde-fous) : `~/.local
 ## JOURNAL
 
 Fin d'exécution d'une skill : une action s'est répétée ou a coincé → `journal-skill "<skill>" "<friction>"` (une ligne, sans secret).
-Journal : `${XDG_STATE_HOME:-~/.local/state}/asif/journal-skills.md`, lignes `- date | skill | friction`.
+Journal : `${XDG_STATE_HOME:-~/.local/state}/agentkit/journal-skills.md`, lignes `- date | skill | friction`.
 
 1. Lire les lignes indiquées par la consigne (sinon tout le journal), regrouper par skill et par friction qui revient.
 2. Par groupe : correctif exact (règle ou skill à réécrire, `avant → après`, « Intégrer, pas empiler »), ou « rien à faire ».

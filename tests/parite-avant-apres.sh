@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Parité entre l'ancien plugin (~/.claude/plugins-local/asif, ou le dossier donné) et claude/ : mêmes skills, agents,
-# hooks, règles et workflows, aux éléments près partis dans asif-perso (perso) ou retirés (visuel : 3 skills,
+# Parité entre l'ancien plugin (le dossier donné) et claude/ : mêmes skills, agents,
+# hooks, règles et workflows, aux éléments près partis dans agentkit-perso (perso) ou retirés (visuel : 3 skills,
 # 4 agents, 1 règle, 1 garde).
-# Usage : tests/parite-avant-apres.sh [ancien-plugin]
+# Usage : tests/parite-avant-apres.sh <ancien-plugin>
 set -u
 ICI="$(cd "$(dirname "$0")/.." && pwd)"
-ANCIEN="${1:-$HOME/.claude/plugins-local/asif}"
+ANCIEN="${1:?usage : tests/parite-avant-apres.sh <dossier de l'ancien plugin>}"
 [ -d "$ANCIEN" ] || { echo "ancien plugin introuvable : $ANCIEN" >&2; exit 2; }
 exec python3 - "$ANCIEN" "$ICI/claude" <<'PY'
 import json, sys

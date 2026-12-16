@@ -31,7 +31,7 @@ def faux_claude(tmp_path, code=0, sortie="# Rapport"):
 
 
 def journal(env):
-    return Path(env["XDG_STATE_HOME"]) / "asif" / "journal-skills.md"
+    return Path(env["XDG_STATE_HOME"]) / "agentkit" / "journal-skills.md"
 
 
 def note(env, skill, friction):
@@ -81,7 +81,7 @@ def test_appele_une_fois_puis_marque_relu_et_rapport_ecrit(env, tmp_path):
     r = revue(env)
     assert r.returncode == 0, r.stderr
     assert log.read_text().count("x") == 1
-    rapports = list((Path(env["XDG_STATE_HOME"]) / "asif" / "revues").glob("*.md"))
+    rapports = list((Path(env["XDG_STATE_HOME"]) / "agentkit" / "revues").glob("*.md"))
     assert len(rapports) == 1 and "# Rapport" in rapports[0].read_text()
     note(env, "learn", "c")  # ligne nouvelle -> nouvelle revue
     revue(env)
@@ -93,7 +93,7 @@ def test_echec_de_claude_journal_non_marque(env, tmp_path):
     note(env, "learn", "a")
     r = revue(env)
     assert r.returncode == 1 and "échoué" in r.stderr
-    assert not (Path(env["XDG_STATE_HOME"]) / "asif" / "journal-skills.relu").exists()
+    assert not (Path(env["XDG_STATE_HOME"]) / "agentkit" / "journal-skills.relu").exists()
     faux_claude(tmp_path, code=0)  # claude revient : la même ligne est relue
     assert revue(env).returncode == 0
     assert log.read_text().count("x") == 2
@@ -115,4 +115,4 @@ def test_sortie_vide_de_claude_journal_non_marque(env, tmp_path):
     note(env, "learn", "a")
     r = revue(env)
     assert r.returncode == 1 and "rien rendu" in r.stderr
-    assert not (Path(env["XDG_STATE_HOME"]) / "asif" / "journal-skills.relu").exists()
+    assert not (Path(env["XDG_STATE_HOME"]) / "agentkit" / "journal-skills.relu").exists()

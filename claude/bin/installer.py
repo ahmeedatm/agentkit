@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""installeur asif : adapte la config Claude Code de l'utilisateur (asif + plugins pro) à agy et OpenCode.
+"""installeur agentkit : adapte la config Claude Code de l'utilisateur (agentkit + plugins pro) à agy et OpenCode.
 
 Architecture hybride :
 1. Découvre les plugins actifs (`agentkit` + `atm` + `qa` + règles résiduelles de ~/.claude).
 2. Construit une source canonique `.rulesync/` + scan de secrets fail-closed (`gitleaks` + regex).
 3. Lance `rulesync generate` pour chaque CLI cible (`antigravity-plugin`, `opencodev1` / `opencode`).
-4. Ajoute l'index du vault, le pont hooks universel (`asif-hook-bridge` + `asif-bridge.js`) et pose
+4. Ajoute l'index du vault, le pont hooks universel (`agentkit-hook-bridge` + `agentkit-bridge.js`) et pose
    proprement sur les cibles (incluant les 4 HOME du NAS avec `runuser` pour `agy-run`).
 
 Usage : sync-config-cli [--dry-run] [--targets agy,opencode] [--opencode-version auto|1|2]
@@ -23,20 +23,21 @@ import sys
 import tempfile
 from pathlib import Path
 
-LIB_DIR = Path(__file__).resolve().parent   # sync_lib.py et asif-bridge.js vivent à côté (bin/ du plugin)
+LIB_DIR = Path(__file__).resolve().parent   # sync_lib.py et agentkit-bridge.js vivent à côté (bin/ du plugin)
 sys.path.insert(0, str(LIB_DIR))
 
 import sync_lib  # noqa: E402
 
 CLAUDE_DIR = Path.home() / ".claude"
-VAULT = Path(os.environ.get("ASIF_VAULT") or str(Path.home() / "Vault"))
+VAULT = Path(os.environ.get("AGENTKIT_VAULT") or os.environ.get("ASIF_VAULT") or str(Path.home() / "Vault"))
 ETAT = Path("/var/lib/sync-config-cli") if os.geteuid() == 0 else Path.home() / ".local/state/sync-config-cli"
-PLUGIN_AGY = "claude-asif"
+PLUGIN_AGY = "claude-agentkit"
+ANCIEN_PLUGIN_AGY = "claude-asif"   # ancien nom du plugin agy : retiré à chaque passage (sinon ses hooks restent actifs)
 INDEX_REGLE = "rules/40-index-vault.md"
 STABLE = Path.home() / ".local" / "share" / "agentkit"   # chemin stable : lien vers la racine du plugin
 ANCIEN_NOM = Path.home() / ".local" / "share" / "asif"    # ancien nom du chemin stable : lien vers STABLE, pour les appelants pas encore migrés
-BRIDGE_BIN = STABLE / "bin" / "asif-hook-bridge"
-OPENCODE_BRIDGE_SRC = LIB_DIR / "asif-bridge.js"
+BRIDGE_BIN = STABLE / "bin" / "agentkit-hook-bridge"
+OPENCODE_BRIDGE_SRC = LIB_DIR / "agentkit-bridge.js"
 CIBLES_VALIDES = {"agy", "opencode"}
 
 CIBLES_NAS = [
@@ -108,9 +109,9 @@ def hooks_json_agy(bridge_bin, manifeste_hooks):
     """hooks.json au format Antigravity (racine du plugin), timeouts dérivés du manifeste."""
     b = shlex.quote(str(bridge_bin))
     def cmd(ev):
-        return f'{b} --from agy --event {ev} --manifest "./asif-hooks-manifest.json"'
+        return f'{b} --from agy --event {ev} --manifest "./agentkit-hooks-manifest.json"'
     return {
-        "asif-bridge": {
+        "agentkit-bridge": {
             "SessionStart": [{"type": "command", "command": cmd("SessionStart"), "timeout": _timeout_evenement(manifeste_hooks, "SessionStart", 15)}],
             "PreInvocation": [{"type": "command", "command": cmd("UserPromptSubmit"), "timeout": _timeout_evenement(manifeste_hooks, "UserPromptSubmit", 10)}],
             "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": cmd("PreToolUse"), "timeout": _timeout_evenement(manifeste_hooks, "PreToolUse", 15)}]}],
@@ -130,7 +131,7 @@ def generer_agy(src_root, agy_prep, journal):
         raise SystemExit(f"rulesync antigravity-plugin a échoué : {r.stderr or r.stdout}")
     (agy_prep / "plugin.json").write_text(json.dumps({
         "name": PLUGIN_AGY,
-        "displayName": "Config Claude de l'utilisateur (asif + pro)",
+        "displayName": "Config Claude de l'utilisateur (agentkit + pro)",
         "version": "2.0.0",
         "description": "Règles, skills, agents et hooks synchronisés par sync-config-cli via rulesync.",
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -146,7 +147,7 @@ def _preparer_arbre_agy(agy_prep, base_dir, profil, meme_utilisateur, index_text
         (arbre / INDEX_REGLE).write_text(index_texte, encoding="utf-8")
     # Les hooks pointent vers ~/.claude du propriétaire courant : jamais exposés vers un autre compte (ex. agy-run sur NAS)
     if avec_hooks and meme_utilisateur and manifeste_hooks.get("hooks"):
-        (arbre / "asif-hooks-manifest.json").write_text(
+        (arbre / "agentkit-hooks-manifest.json").write_text(
             json.dumps(manifeste_hooks, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         (arbre / "hooks.json").write_text(
@@ -178,7 +179,19 @@ def poser_agy(agy_prep, tmp_root, index_par_profil, manifeste_hooks, avec_hooks,
         if essai:
             journal.append(f"essai : poserait {dest}")
             continue
+        _retirer_ancien_plugin_agy(dest.parent / ANCIEN_PLUGIN_AGY, proprietaire, meme_user, journal)
         _synchroniser_dossier_agy(arbres[cle], dest, proprietaire, meme_user, profil, journal)
+
+
+def _retirer_ancien_plugin_agy(ancien, proprietaire, meme_user, journal):
+    """Supprime l'ancien dossier du plugin agy (`claude-asif`) : ses hooks visent un pont qui n'existe plus."""
+    if not ancien.is_dir() or ancien.is_symlink():
+        return
+    if meme_user:
+        shutil.rmtree(ancien)
+    else:
+        subprocess.run(["runuser", "-u", proprietaire, "--", "rm", "-r", str(ancien)], check=True)
+    journal.append(f"retiré l'ancien plugin agy : {ancien}")
 
 
 def _synchroniser_dossier_agy(arbre, dest, proprietaire, meme_user, profil, journal):
@@ -364,12 +377,12 @@ def generer_et_poser_opencode(src_root, tmp_root, cible_oc, manifeste_hooks, ave
             nouveaux_dirs.append(f"skills/{d.name}")
     if avec_hooks and manifeste_hooks.get("hooks") and OPENCODE_BRIDGE_SRC.is_file():
         (dest / "plugins").mkdir(parents=True, exist_ok=True)
-        shutil.copy2(OPENCODE_BRIDGE_SRC, dest / "plugins" / "asif-bridge.js")
-        nouveaux_files.append("plugins/asif-bridge.js")
-        (dest / "asif-hooks-manifest.json").write_text(
+        shutil.copy2(OPENCODE_BRIDGE_SRC, dest / "plugins" / "agentkit-bridge.js")
+        nouveaux_files.append("plugins/agentkit-bridge.js")
+        (dest / "agentkit-hooks-manifest.json").write_text(
             json.dumps(manifeste_hooks, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
-        nouveaux_files.append("asif-hooks-manifest.json")
+        nouveaux_files.append("agentkit-hooks-manifest.json")
 
     _nettoyer_opencode_obsoletes(dest, ancien, nouveaux_files, nouveaux_dirs)
     cfg = dest / "opencode.jsonc" if (dest / "opencode.jsonc").is_file() or not (dest / "opencode.json").is_file() else dest / "opencode.json"
@@ -418,7 +431,7 @@ def poser_chemin_stable(racine_plugin, essai, journal):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Synchronise la config Claude (asif + plugins pro) vers agy et OpenCode")
+    parser = argparse.ArgumentParser(description="Synchronise la config Claude (agentkit + plugins pro) vers agy et OpenCode")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--targets", default="agy,opencode", help="Liste séparée par virgule : agy,opencode")
     parser.add_argument("--opencode-version", default="auto", choices=("auto", "1", "2"))
@@ -442,7 +455,7 @@ def main(argv=None):
     try:
         fcntl.flock(verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        raise SystemExit("l'installeur asif tourne déjà")
+        raise SystemExit("l'installeur agentkit tourne déjà")
 
     poser_chemin_stable(LIB_DIR.parent, args.dry_run, journal)
     plugins = sync_lib.decouvrir_plugins(CLAUDE_DIR, filtre=filtre_plugins)
@@ -483,7 +496,7 @@ def main(argv=None):
                 index_par_profil.get("perso"), journal, args.dry_run,
             )
 
-    journal.insert(0, f"installeur asif : {compte['rules']} règles, {compte['skills']} skills, {compte['agents']} agents")
+    journal.insert(0, f"installeur agentkit : {compte['rules']} règles, {compte['skills']} skills, {compte['agents']} agents")
     if not args.dry_run:
         (ETAT / "rapport.txt").write_text("\n".join(journal) + "\n", encoding="utf-8")
         (ETAT / "rapport.txt").chmod(0o600)

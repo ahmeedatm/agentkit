@@ -30,7 +30,7 @@ Tu transformes une demande en plan court, ordonné et vérifiable. Tu n'édites 
 
 Écrire le plan (cases à cocher) dans le vault, hors index, puis l'ouvrir dans Obsidian :
 
-- Fichier : `projets/_fichiers/plans/<repo>/<AAAA-MM-JJ>-<sujet>.md` sous `${ASIF_VAULT:-~/Vault}`.
+- Fichier : `projets/_fichiers/plans/<repo>/<AAAA-MM-JJ>-<sujet>.md` sous `${AGENTKIT_VAULT:-~/Vault}`.
   `<repo>` = nom du dossier du dépôt, `<sujet>` en kebab-case.
 - Ouverture, une fois le fichier écrit :
   `~/.local/share/agentkit/scripts/obsidian-ouvrir.sh <chemin relatif au vault>` (nouvel onglet en arrière-plan : l'onglet que l'utilisateur lit reste devant ; jamais `open "obsidian://…"`, qui remplace sa page).

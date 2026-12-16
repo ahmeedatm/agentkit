@@ -6,4 +6,4 @@ $stable = Join-Path $HOME ".local\share\agentkit"
 New-Item -ItemType Directory -Force -Path (Split-Path $stable) | Out-Null
 if (Test-Path $stable) { Remove-Item -Recurse -Force $stable }
 Copy-Item -Recurse -Force (Join-Path $ici "claude") $stable
-Write-Host "asif posé dans $stable (copie : relance ce script après chaque mise à jour du dépôt)"
+Write-Host "agentkit posé dans $stable (copie : relance ce script après chaque mise à jour du dépôt)"

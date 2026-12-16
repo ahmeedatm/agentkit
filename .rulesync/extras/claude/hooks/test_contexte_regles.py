@@ -12,8 +12,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("contexte.py")
 PLUGIN = SCRIPT.parent.parent
-os.environ["ASIF_HOTE_BOULOT"] = "gitlab.exemple.test"   # l'hôte du contexte « boulot » vient de l'environnement
-spec = importlib.util.spec_from_file_location("asif_contexte", SCRIPT)
+os.environ["AGENTKIT_HOTE_BOULOT"] = "gitlab.exemple.test"   # l'hôte du contexte « boulot » vient de l'environnement
+spec = importlib.util.spec_from_file_location("agentkit_contexte", SCRIPT)
 contexte = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(contexte)
 
@@ -144,7 +144,7 @@ class TestCanal(Base):
 
     def test_le_journal_porte_le_canal(self):
         self.lancer(0, self.charge(), env={"ORCA_CLI_COMMAND": "/x/orca"})
-        e = json.loads((self.home / ".local/state/asif/contexte.jsonl").read_text(encoding="utf-8").splitlines()[0])
+        e = json.loads((self.home / ".local/state/agentkit/contexte.jsonl").read_text(encoding="utf-8").splitlines()[0])
         self.assertEqual(e["canal"], "orca")
 
     def test_regle_de_canal_absente_ne_casse_rien(self):
@@ -265,7 +265,7 @@ class TestSessionStart(Base):
         p, out = self.lancer(0, self.charge(d))
         self.assertTrue(out["additionalContext"].startswith("Contexte : boulot ("))
         self.assertIn("# commun/a.md", out["additionalContext"])
-        self.assertNotIn("# boulot/w.md", out["additionalContext"])  # plus de règles boulot dans asif
+        self.assertNotIn("# boulot/w.md", out["additionalContext"])  # plus de règles boulot dans agentkit
         self.assertNotIn("# perso/p.md", out["additionalContext"])
 
     def test_morceau_vide_ne_sort_rien(self):
@@ -275,7 +275,7 @@ class TestSessionStart(Base):
     def test_journal_une_ligne_par_detection(self):
         self.lancer(0, self.charge(self.tmp))
         self.lancer(1, self.charge(self.tmp))  # les autres morceaux ne journalisent pas
-        lignes = (self.home / ".local/state/asif/contexte.jsonl").read_text(encoding="utf-8").splitlines()
+        lignes = (self.home / ".local/state/agentkit/contexte.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(lignes), 1)
         e = json.loads(lignes[0])
         self.assertEqual((e["contexte"], e["session"], e["evenement"]), ("perso", "s1", "SessionStart"))

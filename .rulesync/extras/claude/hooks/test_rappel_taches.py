@@ -92,7 +92,7 @@ def test_message_utilisateur_ne_compte_pas_comme_un_outil(tmp_path):
 
 def test_message_utilisateur_pose_le_repere_de_la_demande(tmp_path):
     appel(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
-    assert float((tmp_path / "etat" / "asif" / "taches" / "s1.repere").read_text()) > 0
+    assert float((tmp_path / "etat" / "agentkit" / "taches" / "s1.repere").read_text()) > 0
 
 
 def test_session_sans_interface_ignoree(tmp_path):

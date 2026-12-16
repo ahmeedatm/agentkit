@@ -86,14 +86,14 @@ def arbre_entree(tmp):
     copier(SRC / "subagents", ent / "subagents")
     regles = ent / "rules"
     regles.mkdir(parents=True)
-    (regles / "00-asif.md").write_text(
+    (regles / "00-agentkit.md").write_text(
         '---\nroot: true\ntargets: ["*"]\ndescription: "Règles communes d\'agentkit"\nglobs: ["**/*"]\n---\n'
         "# %s\n\nRègles de ce plugin : voir les fichiers de ce dossier.\n" % nom_plugin(), encoding="utf-8")
     for r in sorted(f for d in ("commun", "perso") for f in (EXTRAS / "rules" / d).glob("*.md")):
         entete, corps = entete_plugin(r.read_text(encoding="utf-8"))
         if "si-chemin" in entete:   # règle propre à une machine : une règle statique ne peut pas la conditionner
             continue
-        desc = "Règle asif : " + r.stem
+        desc = "Règle agentkit : " + r.stem
         (regles / r.name).write_text(
             '---\nroot: false\ntargets: ["*"]\ndescription: "%s"\nglobs: ["**/*"]\n---\n%s' % (desc, corps), encoding="utf-8")
     for p in ent.rglob("*"):
@@ -130,7 +130,7 @@ def ecrire_rapport(dest, comptes):
     for cli in ("agy", "opencode", "codex"):
         lignes.append("| %d workflows | %s | sautée | les workflows sont propres à Claude Code |" % (wf, cli))
         lignes.append("| %d styles de sortie | %s | sautée | le style de sortie est propre à Claude Code |" % (styles, cli))
-        lignes.append("| %d scripts de hooks | %s | sautée | installés par `bin/installer.py` via `asif-hook-bridge` |" % (hooks, cli))
+        lignes.append("| %d scripts de hooks | %s | sautée | installés par `bin/installer.py` via `agentkit-hook-bridge` |" % (hooks, cli))
         lignes.append("| skills imbriquées (`SKILL.md` de sous-dossier) | %s | sautée | rulesync ne lit que `skills/<nom>/SKILL.md` |" % cli)
     lignes += ["| `tools:` et `color:` des agents | agy, opencode, codex | perdus | champs propres à Claude Code |",
                "| tout | Claude Code | aucun écart | copie fidèle de `.rulesync/` |", "",

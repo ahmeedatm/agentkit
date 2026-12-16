@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test de fumée du plugin asif sur une machine (Python 3.9+, stdlib seule, marche sous Windows).
+"""Test de fumée du plugin agentkit sur une machine (Python 3.9+, stdlib seule, marche sous Windows).
 
   python3 tools/fumee.py [--home <dossier>] [--session] [--modele haiku]
 
@@ -56,7 +56,7 @@ def main():
     home = Path(a.home)
     claude = home / ".claude"
     plugin = Path(a.plugin).resolve() if a.plugin else home / ".local" / "share" / "agentkit"
-    env = dict(os.environ, HOME=str(home), ASIF_HOTE_BOULOT="gitlab.exemple.test")
+    env = dict(os.environ, HOME=str(home), AGENTKIT_HOTE_BOULOT="gitlab.exemple.test")
     oks = []
 
     oks.append(verif("plugin posé", (plugin / ".claude-plugin" / "plugin.json").is_file(), str(plugin)))
