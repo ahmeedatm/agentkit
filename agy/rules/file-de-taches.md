@@ -34,6 +34,16 @@ Une réponse sans aucun outil n'a pas de tâche.
 - Sortie d'un hook `[taches]` qui demande une action sur le fil : voir la règle du canal.
 - Tâche devenue inutile : `TaskUpdate` `deleted`.
 
+## Granularité
+
+Une tâche = un seul résultat vérifiable, un verbe, quelques minutes de travail. La livraison se découpe : tests,
+relecture, commit et push font une sous-étape chacun. Le hook `exiger-taches` refuse un titre de 3 actions ou plus
+(un titre renvoyé à l'identique passe au 2e essai).
+
+- Avant : « Corrections, tests, captures après, avis, commit et push » (6 actions, une seule ligne en cours).
+- Après : « 3. Corriger la Veille », puis « 3.1 Corriger les écarts », « 3.2 Lancer les tests »,
+  « 3.3 Capturer l'après », « 3.4 Commiter et pousser ».
+
 ## Exemptés
 
 Sous-agents, et sessions sans interface (`claude -p`, SDK : entrypoint `sdk-*`) dont la liste d'outils est

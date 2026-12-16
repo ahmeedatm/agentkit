@@ -152,3 +152,11 @@ def test_reste_seulement_une_bloquee_le_compteur_le_dit(tmp_path):
 
 def test_liste_vide_sans_rien_annonce_silencieux(tmp_path):
     assert appel(tmp_path, t3="fil", tool_name="TaskUpdate") == ""
+
+
+def test_le_rappel_demande_de_decouper_la_tache_en_cours(tmp_path):
+    liste(tmp_path, [{"subject": "a", "status": "in_progress"}])
+    for _ in range(11):
+        appel(tmp_path)
+    texte = contexte(appel(tmp_path))["additionalContext"]
+    assert "sous-étapes" in texte and "3.1" in texte

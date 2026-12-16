@@ -141,3 +141,99 @@ def test_lot_d_appels_paralleles_consomme_plusieurs_refus(tmp_path):
                               text=True, env=e) for _ in range(12)]
     sorties = [p.communicate(entree)[0].strip() for p in procs]
     assert sum(1 for s in sorties if s) == 10
+
+
+# --- Granularité : refus d'un titre de 3 actions ou plus ---
+
+TROP = "Corrections, tests, captures après, onglet Orca, avis, commit et push"
+
+
+def refus_titre(sortie):
+    if not sortie:
+        return None
+    sp = json.loads(sortie)["hookSpecificOutput"]
+    assert sp["permissionDecision"] == "deny"
+    return sp["permissionDecisionReason"]
+
+
+def titre(tmp_path, sujet, nom="TaskCreate", **kw):
+    return outil(tmp_path, nom, tool_input={"subject": sujet}, **kw)
+
+
+def test_titre_de_3_actions_refuse_avec_les_morceaux_et_l_exemple(tmp_path):
+    message(tmp_path)
+    raison = refus_titre(titre(tmp_path, "Corriger, tester et commiter"))
+    assert raison and "3 actions" in raison
+    assert "« Corriger »" in raison and "« tester »" in raison and "« commiter »" in raison
+    assert "3.1 Corriger les écarts" in raison and "3.4 Commiter et pousser" in raison
+    assert "à l'identique" in raison
+
+
+def test_titre_de_7_actions_de_la_capture_refuse(tmp_path):
+    message(tmp_path)
+    assert "7 actions" in refus_titre(titre(tmp_path, TROP))
+
+
+def test_titre_de_2_actions_accepte(tmp_path):
+    message(tmp_path)
+    assert titre(tmp_path, "Vérifier puis installer le plugin") == ""
+    assert titre(tmp_path, "Lire le hook et le tester") == ""
+
+
+def test_parentheses_guillemets_code_et_numero_ignores(tmp_path):
+    message(tmp_path)
+    for sujet in ["Corriger (les écarts, les tests, les captures)", "Renommer « a, b, c »", 'Lire "a, b, c"',
+                  "Lancer `a, b, c`", "3.2 Lancer les tests", "3. Corriger la Veille"]:
+        assert titre(tmp_path, sujet) == "", sujet
+
+
+def test_deuxieme_envoi_identique_accepte_mais_pas_un_autre_titre(tmp_path):
+    message(tmp_path)
+    assert refus_titre(titre(tmp_path, "Supprimer les données, caches et réglages"))
+    assert titre(tmp_path, "Supprimer les données, caches et réglages") == ""
+    assert refus_titre(titre(tmp_path, "Supprimer les données, caches, cookies et réglages"))
+
+
+def test_taskupdate_qui_change_le_titre_est_refuse(tmp_path):
+    message(tmp_path)
+    assert refus_titre(titre(tmp_path, TROP, nom="TaskUpdate"))
+    assert titre(tmp_path, TROP, nom="TaskUpdate") == ""
+
+
+def test_taskupdate_sans_titre_jamais_refuse(tmp_path):
+    message(tmp_path)
+    assert outil(tmp_path, "TaskUpdate", tool_input={"taskId": "1", "status": "in_progress"}) == ""
+    assert outil(tmp_path, "TaskUpdate") == ""
+    assert outil(tmp_path, "TaskCreate", tool_input={"description": "sans titre"}) == ""
+
+
+def test_taskcreate_jamais_refuse_pour_absence_de_tache(tmp_path):
+    message(tmp_path)
+    assert titre(tmp_path, "Corriger la Veille") == ""
+
+
+def test_titre_trop_long_dans_un_autre_outil_ignore(tmp_path):
+    message(tmp_path)
+    assert refuse(outil(tmp_path, "Bash", tool_input={"subject": TROP}))
+
+
+def test_titre_exemptions_et_coupe_circuit(tmp_path):
+    message(tmp_path)
+    assert titre(tmp_path, TROP, agent_id="a1") == ""
+    for ep in ["sdk-cli", "sdk-ts", "sdk-py"]:
+        assert titre(tmp_path, TROP, env={"CLAUDE_CODE_ENTRYPOINT": ep}) == "", ep
+    assert titre(tmp_path, TROP, env={"AGENTKIT_TACHES_LIBRE": "1"}) == ""
+    (tmp_path / "etat" / "asif" / "taches").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "etat" / "asif" / "taches" / "libre").touch()
+    assert titre(tmp_path, TROP) == ""
+
+
+def test_titre_echec_ouvert(tmp_path):
+    message(tmp_path)
+    assert titre(tmp_path, TROP, session_id="") == ""
+    assert outil(tmp_path, "TaskCreate", tool_input="pas un dict") == ""
+    assert outil(tmp_path, "TaskCreate", tool_input={"subject": 42}) == ""
+    import shutil
+    shutil.rmtree(tmp_path / "etat")
+    (tmp_path / "etat").write_text("fichier, pas dossier", encoding="utf-8")
+    assert titre(tmp_path, TROP) == ""

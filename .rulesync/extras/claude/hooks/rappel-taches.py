@@ -26,7 +26,8 @@ PAS = 20
 OUTILS_LISTE = {"TaskCreate", "TaskUpdate"}
 RAPPEL = ("[taches] {n} appels d'outil sans mise à jour de la liste. Mets-la à jour maintenant avec TaskUpdate : "
           "completed pour ce qui est fini et vérifié, in_progress pour l'étape en cours, TaskCreate pour ce qui "
-          "s'ajoute (règle file-de-taches).")
+          "s'ajoute (règle file-de-taches). Si la tâche en cours contient plusieurs actions, découpe-la en sous-étapes "
+          "numérotées (« 3. Corriger », puis « 3.1 … », « 3.2 … »).")
 DEBUT = ("[taches] Avant le premier outil : crée au moins une tâche avec TaskCreate (outils différés : ToolSearch "
          "`select:TaskCreate,TaskUpdate`). Toute demande qui utilise un outil a au moins une tâche, même en une "
          "étape ; sans outil, aucune tâche (règle file-de-taches). Un outil lancé sans tâche est refusé.")
