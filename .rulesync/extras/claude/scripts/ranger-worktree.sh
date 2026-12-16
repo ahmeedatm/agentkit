@@ -9,11 +9,6 @@ set -eu
 
 [ $# -eq 1 ] || { echo "usage : $0 <chemin du worktree>" >&2; exit 2; }
 chemin=$(cd "$1" && pwd -P)
-# T3 range lui-même ses worktrees (~/.t3/worktrees) : on ne supprime rien dessous
-case "$chemin" in
-  "$HOME"/.t3/worktrees/*|"$(cd "$HOME" && pwd -P)"/.t3/worktrees/*)
-    echo "T3 gère ses worktrees : $chemin n'est pas rangé ici. Rien n'est supprimé."; exit 0 ;;
-esac
 delai=${RANGER_DELAI:-120}
 journal=/tmp/ranger-worktree.log
 

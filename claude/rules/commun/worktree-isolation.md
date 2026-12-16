@@ -16,7 +16,7 @@ Travailler dans le checkout principal risque d'empiéter sur leur état (branche
    - Différents → worktree lié, dédié : travailler sur place, n'en créer aucun autre.
    - Identiques → checkout principal : ne pas y écrire, passer la tâche à une nouvelle session (étape 2).
    - Pas un dépôt git (cron, dossier brut) → étape 2.
-2. **Créer** (si besoin ; sauf si la règle du canal l'interdit, comme sous T3 : travailler sur place) : `${CLAUDE_PLUGIN_ROOT}/bin/ide session --nom <nom> "<brief>"` (skill `agentkit:go`).
+2. **Créer** (si besoin ; sauf si la règle du canal l'interdit) : `${CLAUDE_PLUGIN_ROOT}/bin/ide session --nom <nom> "<brief>"` (skill `agentkit:go`).
    Il crée le worktree par git sur la base du dépôt (`origin/HEAD`), puis lance l'agent dedans selon le canal.
    Ne pas créer de worktree dans la session courante : elle resterait rattachée au checkout principal.
    Puis s'arrêter et dire le worktree et l'agent créés.

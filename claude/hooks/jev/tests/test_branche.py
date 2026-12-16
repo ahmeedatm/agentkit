@@ -11,7 +11,7 @@ WT = "/Users/test/orca/workspaces/proj/feat-proj-nas"
 @pytest.fixture(autouse=True)
 def canal_orca(monkeypatch):
     """Les tests existants décrivent la conduite sous Orca ; les autres canaux ont leur test plus bas."""
-    for cle in [k for k in os.environ if k.startswith(("ORCA_", "T3CODE_"))]:
+    for cle in [k for k in os.environ if k.startswith("ORCA_")]:
         monkeypatch.delenv(cle)
     monkeypatch.delenv("CLAUDE_CODE_ENTRYPOINT", raising=False)
     monkeypatch.delenv("TERM_PROGRAM", raising=False)
@@ -132,8 +132,6 @@ def test_lien_symbolique_refuse(tmp_path, ctx):
 # --- la conduite suit le canal : pas de `orca worktree set` hors Orca ---
 
 @pytest.mark.parametrize("env", [
-    {"CLAUDE_CODE_ENTRYPOINT": "t3-code", "ORCA_CLI_COMMAND": "orca"},  # T3 lancé depuis un terminal Orca
-    {"T3CODE_THREAD_ID": "th1"},
     {},
 ])
 def test_conduite_sans_orca_hors_canal_orca(ctx, monkeypatch, env):

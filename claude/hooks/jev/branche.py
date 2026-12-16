@@ -39,10 +39,8 @@ RAISON_INCONNU = (
 
 
 def canal(env=None) -> str:
-    """orca, t3 ou terminal : même règle que hooks/contexte.py (t3 passe avant orca, les ORCA_* sont hérités)."""
+    """orca ou terminal : même règle que hooks/contexte.py."""
     env = os.environ if env is None else env
-    if env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code" or env.get("T3CODE_THREAD_ID"):
-        return "t3"
     if any(k.startswith("ORCA_") and v for k, v in env.items()) or env.get("TERM_PROGRAM") == "Orca":
         return "orca"
     return "terminal"

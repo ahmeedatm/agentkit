@@ -1,6 +1,6 @@
 ---
 name: go
-description: Démarre une tâche dans un nouveau worktree + session : une session Claude reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE (Orca, T3 ou terminal). Branche posée à la convention du repo. Invoquer via /agentkit:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une session à part », « donne ça à un autre Claude ». Ne suit pas la session lancée : la main revient tout de suite. Déjà dans un worktree neuf, ou sous T3 → pas de nouvelle session, la tâche se fait sur place.
+description: Démarre une tâche dans un nouveau worktree + session : une session Claude reçoit la demande et la mène jusqu'au résultat testable, visible dans l'IDE (Orca ou terminal). Branche posée à la convention du repo. Invoquer via /agentkit:go <demande>, ou quand l'utilisateur dit « lance ça dans un worktree », « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une session à part », « donne ça à un autre Claude ». Ne suit pas la session lancée : la main revient tout de suite. Déjà dans un worktree neuf → pas de nouvelle session, la tâche se fait sur place.
 argument-hint: "<demande> (référence de ticket, nom de repo : optionnels dans le texte)"
 allowed-tools: Bash
 ---
@@ -8,8 +8,6 @@ allowed-tools: Bash
 # /agentkit:go : un worktree + une session Claude par demande
 
 La demande est `$ARGUMENTS`. Vide → demander la demande et s'arrêter.
-
-**Sous T3** (`${CLAUDE_PLUGIN_ROOT}/bin/ide canal` rend `t3`) : pas de passation, jamais de nouvelle session ni de nouveau worktree. La tâche se fait ici, dans la session courante : appliquer le cadre de l'étape 3 à soi-même (le reste de ce skill ne vaut pas). Exception : l'utilisateur demande explicitement une session à part.
 
 C'est une **passation** : la nouvelle session porte la tâche. Ne pas l'implémenter ici,
 ne pas attendre qu'elle finisse. Seule exception : la session tourne déjà dans un worktree
@@ -60,7 +58,7 @@ mot. Doute → une seule.
   |---|---|
   | autre | pas de `--branche` (la branche prend le nom du worktree) ; la session renomme selon la convention du repo |
 
-- **Modèle / effort** : seulement si l'utilisateur en nomme un → `--modele` / `--effort` (sous Orca ; T3 les ignore).
+- **Modèle / effort** : seulement si l'utilisateur en nomme un → `--modele` / `--effort` (sous Orca).
 
 ## 3. Le brief envoyé à la session
 
@@ -82,9 +80,9 @@ Cadre :
 
 ## 4. Créer le worktree et lancer l'agent (relais IA)
 
-`ide session` crée le worktree avec git (`~/orca/workspaces/<dépôt>/<nom>`, un emplacement neutre : Orca, T3 ou
+`ide session` crée le worktree avec git (`~/orca/workspaces/<dépôt>/<nom>`, un emplacement neutre : Orca ou
 un terminal peuvent reprendre la session), puis lance l'agent dedans selon le canal (Orca : `orca agent launch` ;
-T3 : `t3 project add` + `t3 thread start` ; terminal : chemin imprimé, code 3 = ouvre une session dedans).
+terminal : chemin imprimé, code 3 = ouvre une session dedans).
 Le brief passe par un heredoc quoté : guillemets et `$` de la demande restent intacts.
 Sous Orca seulement, si `~/.orca/equipe/bin/agent-actif.sh` existe, l'utiliser pour choisir `--agent` et `--modele`
 selon le quota courant (Claude → Antigravity → OpenCode gratuit hors données sensibles de l'employeur). Passer `--public`
@@ -114,7 +112,7 @@ fi
 ```
 
 - Pas de `--base` : la base du repo (`origin/HEAD`, repli `origin/main`, `origin/master`) s'applique.
-- La vue de l'utilisateur ne change pas : le worktree apparaît dans la sidebar (Orca) ou la liste des fils (T3).
+- La vue de l'utilisateur ne change pas : le worktree apparaît dans la sidebar (Orca).
 - Code 3 sous `terminal` : le worktree existe, l'agent n'est pas lancé. Donner le chemin à l'utilisateur.
 - Dossier déjà existant → autre nom, ne jamais écraser. Toute autre erreur → l'afficher telle quelle et s'arrêter.
 
@@ -127,7 +125,6 @@ de la CLI de l'IDE. Vérifier :
 - sous Orca, la réponse JSON de `orca agent launch` : `result.launch.prompt.outcome` à `journaled` ou
   `handed-to-terminal` = brief livré. Non livré → l'envoyer une fois :
   `orca terminal send --terminal <handle> --text "$BRIEF" --enter --wait-submit 15 --json` ;
-- sous T3, le fil démarré apparaît dans la liste des fils du projet.
 
 `--commentaire` de l'étape 4 pose déjà la carte de la nouvelle session (Orca). `ide etat` ne vise que le worktree
 courant : ne pas l'appeler ici pour la session lancée.

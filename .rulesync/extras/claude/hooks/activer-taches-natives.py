@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hook SessionStart : active la liste de tâches native (TaskCreate, TaskUpdate) pour les sessions suivantes.
 
-Claude Code ne charge ces outils dans les sessions lancées par un IDE (T3, SDK) qu'avec
+Claude Code ne charge ces outils dans les sessions lancées par un IDE (SDK) qu'avec
 CLAUDE_CODE_ENABLE_TODO_TOOLS=1. Variable absente de settings.json : l'y ajoute (bloc env), sans toucher au reste ; déjà posée (même à "0") : rien.
 Lien symbolique suivi, droits gardés, écriture atomique.
 Effet à la prochaine session. Échec ouvert : toute erreur → sortie 0 silencieuse.

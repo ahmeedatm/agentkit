@@ -1,4 +1,4 @@
-"""Tests de bin/ide : CLI factices (ORCA_CLI_COMMAND / T3CODE_CLI_PATH), dépôt git et HOME temporaires."""
+"""Tests de bin/ide : CLI factices (ORCA_CLI_COMMAND), dépôt git et HOME temporaires."""
 import importlib.machinery
 import importlib.util
 import json
@@ -59,7 +59,7 @@ def depot(tmp_path):
 
 def ide(args, home, env_extra=None, stdin=None, cwd=None):
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("ORCA_", "T3CODE_")) and k not in IDE_VARS}
+           if not k.startswith("ORCA_") and k not in IDE_VARS}
     env["HOME"] = str(home)
     env.update(env_extra or {})
     return subprocess.run([sys.executable, str(IDE)] + args, capture_output=True, text=True,
@@ -72,8 +72,6 @@ def ide(args, home, env_extra=None, stdin=None, cwd=None):
     ({}, "terminal"),
     ({"ORCA_TERMINAL_HANDLE": "x"}, "orca"),
     ({"TERM_PROGRAM": "Orca"}, "orca"),
-    ({"CLAUDE_CODE_ENTRYPOINT": "t3-code"}, "t3"),
-    ({"T3CODE_THREAD_ID": "abc", "ORCA_CLI_COMMAND": "orca"}, "t3"),
     ({"ORCA_CLI_COMMAND": ""}, "terminal"),
 ])
 def test_canal(home, env, attendu):
@@ -82,16 +80,15 @@ def test_canal(home, env, attendu):
 
 
 def test_canal_verbeux_donne_le_motif(home):
-    r = ide(["canal", "-v"], home, {"T3CODE_THREAD_ID": "abc"})
-    assert r.stdout.strip() == "t3 (T3CODE_THREAD_ID)"
+    r = ide(["canal", "-v"], home, {"ORCA_TERMINAL_HANDLE": "x"})
+    assert r.stdout.strip() == "orca (ORCA_TERMINAL_HANDLE)"
 
 
 def test_parite_de_detection_avec_contexte():
     ide_mod = charger(IDE, "ide_mod")
     ctx = charger(HOOKS / "contexte.py", "contexte_mod")
     envs = [{}, {"ORCA_X": "1"}, {"ORCA_X": ""}, {"TERM_PROGRAM": "Orca"}, {"TERM_PROGRAM": "iTerm"},
-            {"CLAUDE_CODE_ENTRYPOINT": "t3-code"}, {"CLAUDE_CODE_ENTRYPOINT": "cli"},
-            {"T3CODE_THREAD_ID": "t"}, {"T3CODE_THREAD_ID": "t", "ORCA_X": "1", "TERM_PROGRAM": "Orca"}]
+            {"CLAUDE_CODE_ENTRYPOINT": "cli"}]
     for env in envs:
         assert ide_mod.detecter_canal(env) == ctx.detecter_canal(env), env
 
@@ -118,11 +115,6 @@ def test_ouvrir_orca(tmp_path, home):
     assert appels(log) == [["tab", "create", "--url", "http://localhost:3000/a b", "--worktree", "active"]]
 
 
-def test_ouvrir_t3_renvoie_vers_mcp(home):
-    r = ide(["ouvrir", "http://x"], home, {"T3CODE_THREAD_ID": "t"})
-    assert r.returncode == 3 and "mcp__t3-code__preview_open" in r.stderr
-
-
 def test_ouvrir_terminal_dry_run(home):
     r = ide(["ouvrir", "http://x", "--dry-run"], home)
     assert r.returncode == 0 and r.stdout.split() in (["open", "http://x"], ["xdg-open", "http://x"])
@@ -138,24 +130,15 @@ def test_etat_orca_avec_statut(tmp_path, home):
                             "--workspace-status", "in-review", "--json"]]
 
 
-@pytest.mark.parametrize("env,canal", [({"T3CODE_THREAD_ID": "t"}, "t3"), ({}, "terminal")])
-def test_etat_sans_carte_est_un_no_op(home, env, canal):
-    r = ide(["etat", "en cours"], home, env)
-    assert r.returncode == 0 and "pas de carte sous %s" % canal in r.stdout and "(en cours)" in r.stdout
+def test_etat_sans_carte_est_un_no_op(home):
+    r = ide(["etat", "en cours"], home)
+    assert r.returncode == 0 and "pas de carte sous terminal" in r.stdout and "(en cours)" in r.stdout
 
 
 # --- ranger ---
 
-def test_ranger_sous_t3_ne_supprime_rien(tmp_path, home):
-    chemin = home / ".t3" / "worktrees" / "p" / "t3-x"
-    chemin.mkdir(parents=True)
-    r = ide(["ranger", str(chemin)], home)
-    assert r.returncode == 0 and "T3 gère ses worktrees" in r.stdout and chemin.exists()
-
-
-def test_ranger_canal_t3_hors_t3_worktrees_delegue_au_script(tmp_path, home):
-    # worktree créé par `ide session` (hors ~/.t3/worktrees) : rangé même sous T3
-    r = ide(["ranger", str(tmp_path / "wt"), "--canal", "t3", "--dry-run"], home)
+def test_ranger_delegue_au_script(tmp_path, home):
+    r = ide(["ranger", str(tmp_path / "wt"), "--dry-run"], home)
     attendu = str(BIN.parent / "scripts" / "ranger-worktree.sh")
     assert r.returncode == 0 and r.stdout.split() == [attendu, str(tmp_path / "wt")]
 
@@ -224,18 +207,6 @@ def test_session_orca_echec_cli_propage_le_code(tmp_path, home, depot):
     assert r.returncode == 7 and len(appels(log)) == 1
 
 
-def test_session_t3(tmp_path, home, depot):
-    cli, log = faux_cli(tmp_path, "t3")
-    r = ide(["session", "--nom", "feat-x", "--branche", "feat/x", "--titre", "Titre", "--agent", "a", "--repo",
-             str(depot), BRIEF], home, {"T3CODE_CLI_PATH": str(cli), "T3CODE_THREAD_ID": "t"})
-    assert r.returncode == 0, r.stderr
-    chemin = worktree_attendu(home, depot, "feat-x")
-    assert branche_de(chemin) == "feat/x"
-    assert "ignorés sous t3" in r.stderr
-    assert appels(log) == [["project", "add", str(chemin), "--title", "Titre"],
-                           ["thread", "start", "--json", "--title", "Titre", str(chemin), BRIEF]]
-
-
 def test_session_terminal_cree_le_worktree_et_sort_3(home, depot):
     r = ide(["session", "--nom", "t", "--repo", str(depot), "b"], home)
     chemin = worktree_attendu(home, depot, "t")
@@ -286,24 +257,9 @@ def test_session_hors_depot_code_2(tmp_path, home):
 
 
 def test_session_dry_run_ne_cree_rien(tmp_path, home, depot):
-    r = ide(["session", "--nom", "sec", "--repo", str(depot), "--dry-run", "--canal", "t3", BRIEF], home)
+    r = ide(["session", "--nom", "sec", "--repo", str(depot), "--dry-run", "--canal", "orca", BRIEF], home)
     chemin = worktree_attendu(home, depot, "sec")
     assert r.returncode == 0 and not chemin.exists()
     lignes = r.stdout.splitlines()
     assert any(l.startswith("git -C") and "worktree add" in l and str(chemin) in l for l in lignes)
-    assert any("project add" in l for l in lignes) and any("thread start" in l for l in lignes)
-
-
-# --- scripts/ranger-worktree.sh sous ~/.t3/worktrees : rien supprimé, code 0 ---
-
-def test_script_de_rangement_ne_touche_pas_aux_worktrees_t3(tmp_path):
-    home = tmp_path / "home"
-    wt = home / ".t3" / "worktrees" / "proj" / "t3-abc"
-    wt.mkdir(parents=True)
-    (wt / "f.txt").write_text("x")
-    env = {**os.environ, "HOME": str(home), "RANGER_DELAI": "0"}
-    r = subprocess.run(["sh", str(BIN.parent / "scripts" / "ranger-worktree.sh"), str(wt)],
-                       capture_output=True, text=True, env=env, timeout=20)
-    assert r.returncode == 0, r.stderr
-    assert "T3 gère ses worktrees" in r.stdout
-    assert (wt / "f.txt").exists()
+    assert any("agent launch" in l for l in lignes)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ide : verbes neutres (session, ouvrir, etat, ranger) au-dessus de l'IDE qui héberge l'agent (orca, t3, terminal).
+"""ide : verbes neutres (session, ouvrir, etat, ranger) au-dessus de l'IDE qui héberge l'agent (orca, terminal).
 
 Le worktree d'une session est créé par git, à un endroit neutre (~/orca/workspaces/<dépôt>/<nom>), pour que
 n'importe quel IDE reprenne la session. Codes : 0 ok ; 2 usage ; 3 pas de CLI pour ce verbe ; autre = code de la CLI.
@@ -20,11 +20,7 @@ RACINE = Path(__file__).resolve().parent.parent
 
 
 def detecter_canal(env):
-    """(canal, motif) : t3, orca ou terminal. t3 passe avant orca (les ORCA_* sont hérités d'un terminal Orca)."""
-    if env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code":
-        return "t3", "CLAUDE_CODE_ENTRYPOINT=t3-code"
-    if env.get("T3CODE_THREAD_ID"):
-        return "t3", "T3CODE_THREAD_ID"
+    """(canal, motif) : orca ou terminal."""
     for cle in sorted(env):
         if cle.startswith("ORCA_") and env[cle]:
             return "orca", cle
@@ -35,13 +31,6 @@ def detecter_canal(env):
 
 def cli_orca(env):
     return shlex.split(env.get("ORCA_CLI_COMMAND") or "") or ["orca"]
-
-
-def cli_t3(env):
-    if env.get("T3CODE_CLI_PATH"):
-        return [env["T3CODE_CLI_PATH"]]
-    local = Path.home() / ".t3" / "bin" / "t3"
-    return [str(local)] if local.exists() else ["t3"]
 
 
 def lancer(cmd, dry, ignorer_echec=False, sortie=None):
@@ -133,15 +122,6 @@ def verbe_session(a, env, canal, motif):
             lancer(cli_orca(env) + ["worktree", "set", "--worktree", "path:" + chemin_s, "--comment", a.commentaire,
                                     "--json"], dry, ignorer_echec=True)
         return code
-    if canal == "t3":
-        if a.agent or a.modele or a.effort:
-            print("ide : --agent/--modele/--effort ignorés sous t3", file=sys.stderr)
-        t3 = cli_t3(env)
-        titre = ["--title", a.titre] if a.titre else []
-        code = lancer(t3 + ["project", "add", chemin_s] + titre, dry)
-        if code != 0:
-            return code
-        return lancer(t3 + ["thread", "start", "--json"] + titre + [chemin_s, brief], dry)
     print("ide : pas de lancement sous terminal. Worktree prêt : %s. Ouvre une session dedans." % chemin_s,
           file=sys.stderr)
     return 3
@@ -150,10 +130,6 @@ def verbe_session(a, env, canal, motif):
 def verbe_ouvrir(a, env, canal, motif):
     if canal == "orca":
         return lancer(cli_orca(env) + ["tab", "create", "--url", a.url, "--worktree", "active"], a.dry_run)
-    if canal == "t3":
-        print("T3 : outil MCP mcp__t3-code__preview_open (url), puis preview_snapshot / preview_act / "
-              "preview_wait_for", file=sys.stderr)
-        return 3
     ouvreur = "open" if sys.platform == "darwin" else "xdg-open"
     if not a.dry_run and not shutil.which(ouvreur):
         print("ide ouvrir : ni open ni xdg-open, ouvre %s à la main" % a.url, file=sys.stderr)
@@ -173,17 +149,13 @@ def verbe_etat(a, env, canal, motif):
 
 def verbe_ranger(a, env, canal, motif):
     chemin = os.path.realpath(os.path.expanduser(a.chemin))
-    t3 = os.path.realpath(str(Path.home() / ".t3" / "worktrees"))
-    if chemin == t3 or chemin.startswith(t3 + os.sep):
-        print("T3 gère ses worktrees : rien n'est supprimé (%s)" % a.chemin)
-        return 0
     return lancer([str(RACINE / "scripts" / "ranger-worktree.sh"), a.chemin], a.dry_run)
 
 
 def parser():
     commun = argparse.ArgumentParser(add_help=False)
     commun.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS)
-    commun.add_argument("--canal", choices=("orca", "t3", "terminal"), default=argparse.SUPPRESS)
+    commun.add_argument("--canal", choices=("orca", "terminal"), default=argparse.SUPPRESS)
     p = argparse.ArgumentParser(prog="ide", parents=[commun])
     sub = p.add_subparsers(dest="verbe", required=True)
     s = sub.add_parser("canal", parents=[commun])
