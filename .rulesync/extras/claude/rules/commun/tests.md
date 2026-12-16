@@ -1,3 +1,6 @@
+---
+a-la-demande: Avant d'écrire ou lancer des tests, ou de corriger un bug : test rouge d'abord, tests touchés
+---
 # Tests
 
 Statut de mesure : non mesuré. Inspiré de pstack : [skill tdd](https://github.com/cursor/plugins/blob/main/pstack/skills/tdd/SKILL.md),

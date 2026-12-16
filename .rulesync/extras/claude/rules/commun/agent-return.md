@@ -1,3 +1,6 @@
+---
+a-la-demande: Tu es sous-agent ou tu écris un brief : contrat du message final (BORNÉ ou LIVRABLE)
+---
 # Contrat de retour d'un sous-agent
 
 > Règle transverse. S'applique au **message final** d'un sous-agent, celui que le main agent reçoit.

@@ -1,3 +1,6 @@
+---
+a-la-demande: Avant d'écrire ou de planifier du code : fetch, voisinage, doublons, conventions
+---
 # Repo-first reconnaissance (anti-code-à-l'aveugle)
 
 > Règle partagée par tous les agents qui **écrivent** ou **auditent** du code.

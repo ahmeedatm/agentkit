@@ -1,3 +1,6 @@
+---
+a-la-demande: Avant d'ouvrir une page, un fichier à remplir ou une capture (jamais open, Firefox, --web)
+---
 # Navigateur : toujours celui de l'IDE
 
 Toute page à ouvrir pour l'utilisateur ou pour Claude s'ouvre dans le navigateur intégré de l'IDE où

@@ -7,6 +7,9 @@ SessionStart : détecte le contexte (remote git de $ASIF_HOTE_BOULOT ou dossier 
 perso), découpe rules/commun/*.md (+ rules/perso/*.md en perso) en morceaux de 9 500 caractères au plus et rend le
 morceau i. Un hook par morceau dans hooks.json : l'injection d'un hook ne passe en ligne que sous ~10 000
 caractères, et les hooks d'un même événement s'additionnent. Morceau vide : aucune sortie.
+Front matter d'une règle : `paths:` (jamais injectée, Claude Code la charge par chemin) ; `a-la-demande: <quand la
+lire>` (une ligne d'index avec son chemin absolu au lieu du texte, regroupée en fin de contexte) ; `si-chemin: <chemin>`
+(injectée seulement si ce chemin existe sur la machine : règle propre à un poste).
 Canal (orca ou terminal) : lu dans l'environnement. Sa règle rules/canal/<canal>.md est injectée après les autres, sauf avec --perso-seul.
 Journal : ~/.local/state/asif/contexte.jsonl. Fail-open : erreur = commun seul, sortie 0, une ligne sur stderr.
 Python 3.9, bibliothèque standard seule.
@@ -72,7 +75,9 @@ def detecter_canal(env):
 
 def regles(racine, contextes):
     """[(commun/x.md, texte)] : fichiers de chaque dossier dans l'ordre donné puis l'ordre du nom.
-    Un fichier à front matter `paths:` n'est pas injecté (Claude Code le charge par chemin), ni un sous-dossier."""
+    Ne sont pas injectés en entier : un fichier à front matter `paths:` (Claude Code le charge par chemin), un fichier
+    `a-la-demande:` (une ligne d'index suffit, voir `regles_a_la_demande`), un fichier dont `si-chemin:` n'existe
+    pas sur cette machine, ni un sous-dossier."""
     sortie = []
     for ctx in contextes:
         for chemin in sorted((Path(racine) / "rules" / ctx).glob("*.md")):
@@ -80,13 +85,48 @@ def regles(racine, contextes):
     return [x for x in sortie if x]
 
 
-def _lire(racine, chemin, nom):
-    """(nom, texte) d'une règle, ou None si elle porte un front matter `paths:`."""
+def _entete(texte):
+    """{clé: valeur} du front matter (`---` en tête, une ligne `clé: valeur` chacune). {} sans front matter."""
+    if not texte.startswith("---"):
+        return {}
+    return {m.group(1): m.group(2).strip().strip("\"'") for m in re.finditer(r"(?m)^([a-z-]+):[ \t]*(.*)$", texte.split("\n---", 1)[0])}
+
+
+def _charger(racine, chemin):
+    """(texte, entête) d'une règle, ou None si elle n'est pas pour cette session (`paths:`, `si-chemin:` absent)."""
     with open(str(chemin), encoding="utf-8", newline="") as f:
         texte = f.read().replace("${CLAUDE_PLUGIN_ROOT}", str(racine))   # variable non développée dans le contexte injecté
-    if texte.startswith("---") and re.search(r"(?m)^paths:", texte.split("\n---", 1)[0]):
+    entete = _entete(texte)
+    if "paths" in entete:
         return None
-    return nom, texte
+    if "si-chemin" in entete and not os.path.exists(os.path.expanduser(entete["si-chemin"])):
+        return None
+    return texte, entete
+
+
+def _lire(racine, chemin, nom):
+    """(nom, texte) d'une règle injectée en entier, ou None (`paths:`, `si-chemin:` absent, `a-la-demande:`)."""
+    r = _charger(racine, chemin)
+    return None if r is None or r[1].get("a-la-demande") else (nom, r[0])
+
+
+def regles_a_la_demande(racine, contextes):
+    """[(nom, quand lire, chemin absolu)] des règles à front matter `a-la-demande: <quand la lire>`."""
+    sortie = []
+    for ctx in contextes:
+        for chemin in sorted((Path(racine) / "rules" / ctx).glob("*.md")):
+            r = _charger(racine, chemin)
+            if r is not None and r[1].get("a-la-demande"):
+                sortie.append(("%s/%s" % (ctx, chemin.name), r[1]["a-la-demande"], str(chemin)))
+    return sortie
+
+
+def index_a_la_demande(entrees, racine=None):
+    """[(nom, texte)] : une seule section, une ligne par règle (chemin absolu, quand la lire). [] sans règle."""
+    if not entrees:
+        return []
+    lignes = "".join("- %s : %s\n" % (chemin, quand) for _, quand, chemin in entrees)
+    return [("à lire à la demande", "Non chargées : le cas se présente, lis le fichier (Read) AVANT d'agir. `${CLAUDE_PLUGIN_ROOT}` y vaut %s.\n" % racine + lignes)]
 
 
 def regle_canal(racine, canal):
@@ -192,7 +232,8 @@ def session_start(i, sid, cwd, home, perso_seul=False, env=None):
         ctx, motif = "commun", "erreur de détection"
         contextes, ligne = ("commun",), "Contexte : commun seul (erreur de détection)" + suffixe
     journaliser(home, i, "SessionStart", sid, ctx, motif, cwd, canal)
-    fichiers = regles(RACINE, contextes) + ([] if perso_seul else regle_canal(RACINE, canal))
+    fichiers = (regles(RACINE, contextes) + ([] if perso_seul else regle_canal(RACINE, canal))
+                + index_a_la_demande(regles_a_la_demande(RACINE, contextes), RACINE))
     morceaux = numeroter(fichiers, ligne)
     if i == -1:
         if morceaux:

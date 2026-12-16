@@ -378,5 +378,113 @@ class TestCapacite(unittest.TestCase):
         self.assertEqual(contexte.NB_SESSION_START, 10)
 
 
+class TestALaDemande(Base):
+    """Règle `a-la-demande:` = une ligne d'index au démarrage, pas son texte ; `si-chemin:` = seulement si le chemin existe."""
+
+    def ecrire(self, nom, entete, corps="# Détail\nCORPS_SECRET_DE_LA_REGLE\n"):
+        (self.plugin / "rules" / "commun" / nom).write_text("---\n%s\n---\n%s" % (entete, corps), encoding="utf-8")
+
+    def demarrer(self, *args):
+        env = {k: v for k, v in os.environ.items()
+               if not (k.startswith(("ORCA_", "T3CODE_")) or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
+        env["HOME"] = str(self.home)
+        charge = json.dumps({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(self.tmp)})
+        p = subprocess.run([sys.executable, str(self.plugin / "hooks" / "contexte.py"), "--tout"] + list(args),
+                           input=charge, capture_output=True, text=True, env=env, cwd=str(self.tmp))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    def test_regle_a_la_demande_n_injecte_que_sa_ligne_d_index(self):
+        self.ecrire("d.md", 'a-la-demande: "Avant de ranger un worktree"')
+        texte = self.demarrer()
+        self.assertNotIn("CORPS_SECRET_DE_LA_REGLE", texte)
+        self.assertNotIn("## Règles : commun/d.md", texte)
+        lignes = [l for l in texte.splitlines() if "Avant de ranger un worktree" in l]
+        self.assertEqual(len(lignes), 1, texte)
+        self.assertIn(str((self.plugin / "rules" / "commun" / "d.md").resolve()), lignes[0])
+
+    def test_le_chemin_de_l_index_existe(self):
+        self.ecrire("d.md", "a-la-demande: Avant de ranger")
+        entrees = contexte.regles_a_la_demande(self.plugin, ("commun",))
+        self.assertEqual([n for n, _, _ in entrees], ["commun/d.md"])
+        for _, _, chemin in entrees:
+            self.assertTrue(os.path.isabs(chemin) and os.path.isfile(chemin), chemin)
+
+    def test_les_autres_regles_restent_en_entier_et_sans_demande_pas_d_index(self):
+        texte = self.demarrer()
+        self.assertIn("# commun/a.md", texte)
+        self.assertNotIn("à lire à la demande", texte)
+
+    def test_regle_a_la_demande_sort_de_regles(self):
+        self.ecrire("d.md", "a-la-demande: Avant de ranger")
+        self.assertNotIn("commun/d.md", [n for n, _ in contexte.regles(self.plugin, ("commun",))])
+
+    def test_si_chemin_absent_la_regle_n_est_injectee_nulle_part(self):
+        absent = self.tmp / "nas-absent"
+        self.ecrire("n.md", "si-chemin: %s" % absent)
+        self.ecrire("m.md", "a-la-demande: Quand\nsi-chemin: %s" % absent)
+        texte = self.demarrer()
+        self.assertNotIn("CORPS_SECRET_DE_LA_REGLE", texte)
+        self.assertNotIn("m.md", texte)
+
+    def test_a_la_demande_sans_declencheur_la_regle_reste_injectee_en_entier(self):
+        self.ecrire("v.md", "a-la-demande:")
+        self.assertIn("CORPS_SECRET_DE_LA_REGLE", self.demarrer())
+
+    def test_l_index_donne_la_racine_du_plugin_pour_les_chemins_des_regles(self):
+        self.ecrire("d.md", "a-la-demande: Avant de ranger")
+        self.assertIn("`${CLAUDE_PLUGIN_ROOT}` y vaut %s." % self.plugin.resolve(), self.demarrer())
+
+    def test_si_chemin_present_la_regle_est_injectee(self):
+        (self.tmp / "nas-present").mkdir()
+        self.ecrire("n.md", "si-chemin: %s" % (self.tmp / "nas-present"))
+        self.assertIn("CORPS_SECRET_DE_LA_REGLE", self.demarrer())
+
+
+class TestDemarrageAllege(unittest.TestCase):
+    """Vraies règles du plugin : l'essentiel en entier, le reste en une ligne d'index vers un fichier qui existe."""
+    A_LA_DEMANDE = {"commun/agent-return.md", "commun/attente.md", "commun/delegation-sf.md", "commun/file-de-taches-details.md",
+                    "commun/navigateur.md", "commun/repo-recon.md", "commun/shell.md", "commun/skills-precisions.md",
+                    "commun/tests.md", "commun/worktree-nettoyage.md"}
+    RACINE_CACHE = 70   # ~/.claude/plugins/cache/<plugin>/<plugin>/<12 hexa>
+    BUDGET = 17500   # caractères injectés par ce plugin (commun + canal orca) ; avec agentkit-perso, 30 000 au plus
+
+    def demarrage(self, canal_env):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(tmp), True)
+        base = {k: v for k, v in os.environ.items()
+                if not (k.startswith(("ORCA_", "T3CODE_")) or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
+        p = subprocess.run([sys.executable, str(SCRIPT), "--tout"], capture_output=True, text=True, cwd=str(tmp),
+                           input=json.dumps({"session_id": "s1", "cwd": str(tmp)}), env=dict(base, HOME=str(tmp), **canal_env))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    def test_les_regles_a_la_demande_sont_celles_attendues(self):
+        noms = {n for n, _, _ in contexte.regles_a_la_demande(PLUGIN, ("commun",))}
+        self.assertEqual(noms, self.A_LA_DEMANDE)
+
+    def test_chaque_regle_a_la_demande_n_est_qu_une_ligne_d_index_vers_un_fichier_qui_existe(self):
+        texte = self.demarrage({"ORCA_TERMINAL_HANDLE": "h"})
+        for nom, quand, chemin in contexte.regles_a_la_demande(PLUGIN, ("commun",)):
+            self.assertTrue(os.path.isabs(chemin) and os.path.isfile(chemin), chemin)
+            self.assertEqual(texte.count(chemin), 1, nom)
+            self.assertIn("- %s : %s\n" % (chemin, quand), texte)
+            derniere = [l for l in Path(chemin).read_text(encoding="utf-8").splitlines() if l.strip()][-1]
+            self.assertNotIn(derniere, texte, "le texte de %s est injecté en entier" % nom)
+            self.assertNotIn("## Règles : %s" % nom, texte)
+
+    def test_l_index_est_court(self):
+        texte = self.demarrage({"ORCA_TERMINAL_HANDLE": "h"})
+        index = texte[texte.index("## Règles : à lire à la demande"):]
+        self.assertLessEqual(len(index), 400 * len(self.A_LA_DEMANDE))
+
+    def test_budget_du_demarrage_sous_orca(self):
+        texte = self.demarrage({"ORCA_TERMINAL_HANDLE": "h"})
+        # le chemin du plugin change avec l'endroit du checkout : on le ramène à celui du cache réel (%d caractères)
+        texte = texte.replace(str(PLUGIN), "x" * self.RACINE_CACHE)
+        self.assertLessEqual(len(texte), self.BUDGET, "%d caractères injectés" % len(texte))
+
+
+
 if __name__ == "__main__":
     unittest.main()

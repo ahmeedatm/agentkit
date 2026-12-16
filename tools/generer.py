@@ -72,6 +72,13 @@ def texte_stable(chemin):
             chemin.write_text(t.replace("${CLAUDE_PLUGIN_ROOT}", STABLE), encoding="utf-8")
 
 
+def entete_plugin(texte):
+    """(entête, corps) : le front matter du plugin (`a-la-demande:`, `si-chemin:`, lu par hooks/contexte.py) est retiré,
+    rulesync pose le sien. Les autres CLI reçoivent la règle en entier : elles n'ont pas de chargement à la demande."""
+    m = re.match(r"---\n(.*?)\n---\n", texte, re.S)
+    return (m.group(1), texte[m.end():]) if m else ("", texte)
+
+
 def arbre_entree(tmp):
     """Entrée de rulesync : skills, sous-agents et règles, sans la variable propre à Claude Code."""
     ent = tmp / ".rulesync"
@@ -83,7 +90,9 @@ def arbre_entree(tmp):
         '---\nroot: true\ntargets: ["*"]\ndescription: "Règles communes d\'agentkit"\nglobs: ["**/*"]\n---\n'
         "# %s\n\nRègles de ce plugin : voir les fichiers de ce dossier.\n" % nom_plugin(), encoding="utf-8")
     for r in sorted(f for d in ("commun", "perso") for f in (EXTRAS / "rules" / d).glob("*.md")):
-        corps = r.read_text(encoding="utf-8")
+        entete, corps = entete_plugin(r.read_text(encoding="utf-8"))
+        if "si-chemin" in entete:   # règle propre à une machine : une règle statique ne peut pas la conditionner
+            continue
         desc = "Règle asif : " + r.stem
         (regles / r.name).write_text(
             '---\nroot: false\ntargets: ["*"]\ndescription: "%s"\nglobs: ["**/*"]\n---\n%s' % (desc, corps), encoding="utf-8")

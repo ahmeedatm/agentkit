@@ -42,7 +42,7 @@ SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
   server and replaces this skill, dropping this block. `doctor` is read-only and
   fine.
 - Register the MCP server only for a long interactive session that needs many
-  chained calls (see `~/.local/share/agentkit/rules/commun/agents.md`), then unregister it.
+  chained calls (see `~/.local/share/agentkit/rules/commun/skills-precisions.md`), then unregister it.
 
 ## Connect only when needed
 

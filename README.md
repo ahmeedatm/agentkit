@@ -36,7 +36,7 @@ It is the daily driver of its author, extracted and published as a single instal
 | **Subagents** | 9 | `planner`, `implementer` (code and its tests), `debugger`, `code-reviewer`, `security-reviewer`, `code-scout`, `researcher` (official docs or multi-source facts, every one with the page it was read on), `session-analyst`, `sf-relay` |
 | **Workflows** | 2 | `deliver` (plan, code and tests, verified review, fixes) and `review` (four review angles, every finding re-checked by a second pass) |
 | **Hooks** | 4 guards + router | guards refuse weakened tests, unbounded wait loops and mechanical shell mistakes, and gate subagent delegation; a router nudges the right skill at the right moment; rules are injected at session start; a Stop hook refuses to end a session while its native task list (`TaskCreate`) has open tasks, a reminder fires when a session chains tools without one, and the `[k/N]` counter is shown on the Orca card; a side panel (`/taches`) shows the task list with sub-steps, active time and tokens per task |
-| **Rules** | 11 | communication style, subagent contract, autonomy, tests, worktree isolation, repo reconnaissance before writing code, task list |
+| **Rules** | 16 | 6 loaded at session start (communication style, autonomy, corrections, subagents, worktree isolation, task list) and 10 read on demand from a one-line index (subagent contract, tests, repo reconnaissance, waiting, browser, delegation, cleanup…) |
 
 Friction journal: skills log repeated or stuck actions with `journal-skill`. `scripts/revue-journal.sh` reviews new
 lines with `claude -p` (proposals only, report in `~/.local/state/asif/revues/`). Nothing is scheduled for you; to run it

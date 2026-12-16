@@ -16,12 +16,12 @@ INCONNU = "?"  # sélecteur Orca qu'on ne sait pas relier à un chemin (name:, i
 CONDUITE_ORCA = (
     "Ne range pas ton worktree : finis par ton compte-rendu (fusionné ou non), puis "
     "`orca worktree set --worktree active --workspace-status completed --json`. L'utilisateur peut encore te parler : "
-    "le worktree se range plus tard, à la passe de nettoyage (worktree-isolation.md), ou quand l'utilisateur dit que "
+    "le worktree se range plus tard, à la passe de nettoyage (~/.local/share/agentkit/rules/commun/worktree-nettoyage.md), ou quand l'utilisateur dit que "
     "c'est bon (alors seulement `" + SCRIPT + " <chemin>`)."
 )
 CONDUITE_NEUTRE = (
     "Ne range pas ton worktree : finis par ton compte-rendu (fusionné ou non). L'utilisateur peut encore te parler : "
-    "le worktree se range plus tard, à la passe de nettoyage (worktree-isolation.md), ou quand l'utilisateur dit que "
+    "le worktree se range plus tard, à la passe de nettoyage (~/.local/share/agentkit/rules/commun/worktree-nettoyage.md), ou quand l'utilisateur dit que "
     "c'est bon (alors seulement `bin/ide ranger <chemin>`)."
 )
 RAISON_ORCA = (
