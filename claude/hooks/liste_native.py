@@ -1,7 +1,7 @@
 """Lecture de la liste de tâches native de Claude Code (outils TaskCreate et TaskUpdate).
 
 Une tâche = un fichier <id>.json dans <CLAUDE_CONFIG_DIR ou ~/.claude>/tasks/<liste>/.
-<liste> = $CLAUDE_CODE_TASK_LIST_ID (posé par T3), sinon l'id de session ; caractères hors [A-Za-z0-9_-] → « - ».
+<liste> = $CLAUDE_CODE_TASK_LIST_ID (posé par l'IDE), sinon l'id de session ; caractères hors [A-Za-z0-9_-] → « - ».
 Tâche bloquée : metadata.bloque = "raison" (pas de statut natif pour ça).
 """
 import json
@@ -96,8 +96,3 @@ def compteur(taches: list[dict]) -> str:
             return f"[{b}/{n}] bloquée : {taches[b - 1].get('subject', '')}"
         return f"[{n}/{n}] terminé"
     return f"[{k}/{n}] {taches[k - 1].get('subject', '')}"
-
-
-def prefixe(taches: list[dict]) -> str:
-    c = compteur(taches)
-    return c.split("]", 1)[0] + "]" if c else ""

@@ -1,4 +1,4 @@
-"""Tests du hook qui rappelle la liste de tâches native et l'affiche (carte Orca, titre T3)."""
+"""Tests du hook qui rappelle la liste de tâches native et l'affiche (carte Orca)."""
 import json
 import subprocess
 import sys
@@ -7,11 +7,9 @@ from pathlib import Path
 HOOK = Path(__file__).with_name("rappel-taches.py")
 
 
-def appel(tmp_path, t3=None, env=None, **entree):
+def appel(tmp_path, env=None, **entree):
     entree.setdefault("session_id", "s1")
     e = {"XDG_STATE_HOME": str(tmp_path / "etat"), "CLAUDE_CONFIG_DIR": str(tmp_path), "PATH": "", **(env or {})}
-    if t3:
-        e["T3CODE_THREAD_ID"] = t3
     r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(entree), capture_output=True, text=True, env=e)
     assert r.returncode == 0
     return r.stdout.strip()
@@ -102,27 +100,38 @@ def test_session_sans_interface_ignoree(tmp_path):
     assert rappels(tmp_path, 14, env={"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"}) == []
 
 
-def test_t3_renomme_avec_le_prefixe_seulement_quand_il_change(tmp_path):
+def carte(tmp_path, **entree):
+    """Lance le hook sous Orca avec un faux `orca` ; rend ce que la carte a reçu (vide : rien posé)."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    trace = tmp_path / "orca.log"
+    faux = bin_dir / "orca"
+    faux.write_text(f'#!/bin/sh\necho "$@" >> "{trace}"\necho "{{}}"\n', encoding="utf-8")
+    faux.chmod(0o755)
+    env = {"ORCA_WORKTREE_ID": "w1", "PATH": f"{bin_dir}:/usr/bin:/bin", **entree.pop("env", {})}
+    assert appel(tmp_path, env=env, **entree) == ""
+    return trace.read_text(encoding="utf-8") if trace.exists() else ""
+
+
+def test_orca_pose_le_compteur_seulement_quand_il_change(tmp_path):
     liste(tmp_path, [{"subject": "a", "status": "completed"}, {"subject": "b", "status": "pending"},
                      {"subject": "c", "status": "pending"}])
-    ctx = contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))
-    assert "t3_thread_update" in ctx["additionalContext"] and "[2/3]" in ctx["additionalContext"]
+    assert "--comment [2/3] b" in carte(tmp_path, tool_name="TaskUpdate")
+    avant = carte(tmp_path, tool_name="TaskUpdate")
     liste(tmp_path, [{"subject": "a", "status": "completed"}, {"subject": "b", "status": "in_progress"},
                      {"subject": "c", "status": "pending"}])
-    assert appel(tmp_path, t3="fil", tool_name="TaskUpdate") == ""  # in_progress : même compteur
+    assert carte(tmp_path, tool_name="TaskUpdate") == avant  # in_progress : même compteur, pas de nouvel appel
 
 
-def test_t3_liste_finie_puis_supprimee(tmp_path):
+def test_orca_liste_finie(tmp_path):
     liste(tmp_path, [{"subject": "a", "status": "completed"}])
-    assert "[1/1]" in contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))["additionalContext"]
-    liste(tmp_path, [])
-    assert "sans préfixe" in contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))["additionalContext"]
+    assert "[1/1] terminé" in carte(tmp_path, tool_name="TaskUpdate")
 
 
-def test_t3_lit_la_liste_par_son_id(tmp_path):
+def test_orca_lit_la_liste_par_son_id(tmp_path):
     liste(tmp_path, [{"subject": "a", "status": "pending"}], ident="mcp-x")
-    ctx = contexte(appel(tmp_path, t3="fil", tool_name="TaskCreate", env={"CLAUDE_CODE_TASK_LIST_ID": "mcp:x"}))
-    assert "[1/1]" in ctx["additionalContext"]
+    trace = carte(tmp_path, tool_name="TaskCreate", env={"CLAUDE_CODE_TASK_LIST_ID": "mcp:x"})
+    assert "[1/1]" in trace
 
 
 def test_orca_pose_le_compteur_sur_la_carte(tmp_path):
@@ -141,7 +150,7 @@ def test_orca_pose_le_compteur_sur_la_carte(tmp_path):
 def test_reste_seulement_une_bloquee_le_compteur_le_dit(tmp_path):
     liste(tmp_path, [{"subject": "a", "status": "completed"}, {"subject": "b", "status": "pending",
                                                                "metadata": {"bloque": "2FA"}}])
-    assert "[2/2]" in contexte(appel(tmp_path, t3="fil", tool_name="TaskUpdate"))["additionalContext"]
+    assert "[2/2]" in carte(tmp_path, tool_name="TaskUpdate")
     import importlib.util
     spec = importlib.util.spec_from_file_location("liste_native", HOOK.with_name("liste_native.py"))
     mod = importlib.util.module_from_spec(spec)
@@ -151,7 +160,7 @@ def test_reste_seulement_une_bloquee_le_compteur_le_dit(tmp_path):
 
 
 def test_liste_vide_sans_rien_annonce_silencieux(tmp_path):
-    assert appel(tmp_path, t3="fil", tool_name="TaskUpdate") == ""
+    assert carte(tmp_path, tool_name="TaskUpdate") == ""
 
 
 def test_le_rappel_demande_de_decouper_la_tache_en_cours(tmp_path):

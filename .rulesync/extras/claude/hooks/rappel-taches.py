@@ -4,8 +4,7 @@
 - Message de l'utilisateur : pose le repère daté de la demande (lu par exiger-taches.py) ; sans tâche ouverte,
   rappel DEBUT avant le premier outil.
 - Après TaskCreate ou TaskUpdate qui change le compteur [k/N] : l'affiche. Orca : commentaire de la carte du worktree
-  (`bin/ide etat`). T3 : la liste s'affiche seule ; demande en plus de renommer le fil avec le préfixe
-  [k/N] (seul l'outil MCP de la session renomme un fil).
+  (`bin/ide etat`).
 - Tenue à jour : liste ouverte sans TaskCreate/TaskUpdate depuis SEUIL appels d'outil, puis tous les PAS : rappel
   non bloquant (le refus d'un appel sans tâche est dans exiger-taches.py).
 Sous-agents, sessions sans interface et coupe-circuit ignorés (liste_native.exempte). Échec ouvert : toute erreur
@@ -19,7 +18,7 @@ from pathlib import Path
 
 import time
 
-from liste_native import charger, compteur, etat, exempte, identifiant, ouverte, prefixe
+from liste_native import charger, compteur, etat, exempte, identifiant, ouverte
 
 SEUIL = 12
 PAS = 20
@@ -31,8 +30,6 @@ RAPPEL = ("[taches] {n} appels d'outil sans mise à jour de la liste. Mets-la à
 DEBUT = ("[taches] Avant le premier outil : crée au moins une tâche avec TaskCreate (outils différés : ToolSearch "
          "`select:TaskCreate,TaskUpdate`). Toute demande qui utilise un outil a au moins une tâche, même en une "
          "étape ; sans outil, aucune tâche (règle file-de-taches). Un outil lancé sans tâche est refusé.")
-RENOMMER = ("[taches] Renomme ce fil T3 maintenant : outil `mcp__t3-code__t3_thread_update` (action rename), "
-            "titre = {titre}. Garde le sujet du fil, remplace seulement l'ancien préfixe [k/N].")
 
 
 def doit_rappeler(appels: int) -> bool:
@@ -84,11 +81,7 @@ def main() -> int:
                 return 0
             dernier.parent.mkdir(parents=True, exist_ok=True)
             dernier.write_text(ligne, encoding="utf-8")
-            if os.environ.get("T3CODE_THREAD_ID"):
-                p = prefixe(taches)
-                sortir(RENOMMER.format(titre=f"« {p} <sujet du fil> »" if p else "le sujet du fil, sans préfixe"))
-            else:
-                carte_orca(ligne)
+            carte_orca(ligne)
             return 0
         if not ident:
             return 0

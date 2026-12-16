@@ -7,8 +7,7 @@ SessionStart : détecte le contexte (remote git de $ASIF_HOTE_BOULOT ou dossier 
 perso), découpe rules/commun/*.md (+ rules/perso/*.md en perso) en morceaux de 9 500 caractères au plus et rend le
 morceau i. Un hook par morceau dans hooks.json : l'injection d'un hook ne passe en ligne que sous ~10 000
 caractères, et les hooks d'un même événement s'additionnent. Morceau vide : aucune sortie.
-Canal (orca, t3 ou terminal) : lu dans l'environnement ; t3 avant orca (une session T3 lancée depuis un terminal
-Orca hérite des ORCA_*). Sa règle rules/canal/<canal>.md est injectée après les autres, sauf avec --perso-seul.
+Canal (orca ou terminal) : lu dans l'environnement. Sa règle rules/canal/<canal>.md est injectée après les autres, sauf avec --perso-seul.
 Journal : ~/.local/state/asif/contexte.jsonl. Fail-open : erreur = commun seul, sortie 0, une ligne sur stderr.
 Python 3.9, bibliothèque standard seule.
 """
@@ -62,11 +61,7 @@ def detecter(cwd, racine, home=None):
 
 
 def detecter_canal(env):
-    """(canal, motif) : t3, orca ou terminal. t3 passe avant orca (les ORCA_* sont hérités d'un terminal Orca)."""
-    if env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code":
-        return "t3", "CLAUDE_CODE_ENTRYPOINT=t3-code"
-    if env.get("T3CODE_THREAD_ID"):
-        return "t3", "T3CODE_THREAD_ID"
+    """(canal, motif) : orca ou terminal."""
     for cle in sorted(env):
         if cle.startswith("ORCA_") and env[cle]:
             return "orca", cle
