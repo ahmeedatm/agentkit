@@ -248,6 +248,7 @@ Toute demande qui utilise un outil a au moins une tâche, même en une seule ét
 ## Granularité
 
 Une tâche = un résultat vérifiable, un verbe, quelques minutes. La livraison se découpe : tests, relecture, commit et push, une sous-étape chacun. Le hook refuse un titre de 3 actions ou plus (renvoyé à l'identique, il passe au 2e essai).
+Titre : un verbe et son objet, 30 caractères au plus (largeur du panneau) ; le contexte va dans la description.
 Avant : « Corrections, tests, avis, commit et push ». Après : « 3. Corriger », puis « 3.1 Corriger les écarts », « 3.2 Lancer les tests », « 3.3 Commiter et pousser ».
 
 # Navigateur : toujours celui de l'IDE

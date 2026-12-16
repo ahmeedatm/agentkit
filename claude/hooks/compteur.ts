@@ -265,18 +265,19 @@ export const ranger = (taches: readonly Tache[]): Rang[] => {
   return (enfants.get(null) ?? []).flatMap(t => visiter(t, 0))
 }
 
+/** Titre affiché : sans le numéro d'étape, que le retrait montre déjà (« 2.1 Tester » → « Tester »). */
+export const titre = (sujet: string): string => sujet.replace(/^(?:\d+(?:\.\d+)*[.)]|\d+(?:\.\d+)+)\s+/, '')
+
+/** Une seule unité, sauf les heures : « 42 s », « 3 min », « 1 h 04 ». */
 export const duree = (ms: number): string => {
   const s = Math.round(ms / 1000)
+  const min = Math.floor(s / 60)
 
   if (s < 60) {
     return `${s} s`
   }
 
-  const deux = (n: number): string => String(n).padStart(2, '0')
-
-  return s < 3600
-    ? `${Math.floor(s / 60)} min ${deux(s % 60)}`
-    : `${Math.floor(s / 3600)} h ${deux(Math.floor((s % 3600) / 60))}`
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`
 }
 
 export const compter = (n: number): string => {

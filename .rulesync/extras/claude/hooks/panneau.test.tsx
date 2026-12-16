@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { appliquer, compter, duree, ranger, rejouer, vide } from './compteur'
+import { appliquer, compter, duree, ranger, rejouer, titre, vide } from './compteur'
 
 const usage = { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 1000, cache_creation_input_tokens: 70 }
 const creer = (id: string, sujet: string) => ({ type: 'creer', id, sujet }) as const
@@ -65,7 +65,7 @@ test('la reprise compte une réponse une seule fois, sous-agents compris', () =>
 
 test('durées et nombres se lisent en français', () => {
   expect(duree(42_000)).toBe('42 s')
-  expect(duree(192_000)).toBe('3 min 12')
+  expect(duree(192_000)).toBe('3 min')
   expect(duree(3_840_000)).toBe('1 h 04')
   expect(compter(950)).toBe('950')
   expect(compter(1234)).toBe('1,2k')
@@ -73,10 +73,16 @@ test('durées et nombres se lisent en français', () => {
   expect(compter(1_250_000)).toBe('1,3M')
 })
 
+test('le titre perd son numéro d’étape, pas un nombre qui fait partie du texte', () => {
+  expect(titre('2. Coder')).toBe('Coder')
+  expect(titre('2.1 Tester')).toBe('Tester')
+  expect(titre('3 tests à écrire')).toBe('3 tests à écrire')
+})
+
 test('le panneau montre une tâche créée par un vrai appel', async ($, on) => {
-  on('tool.call', { tool: 'TaskCreate' }, () => ({ result: { task: { id: '1', subject: 'Lire le code' } } }))
+  on('tool.call', { tool: 'TaskCreate' }, () => ({ result: { task: { id: '1', subject: '1. Lire le code' } } }))
   on('clock.now', () => ({ value: 1000 }))
-  await $.tool.call({ tool: 'TaskCreate', subject: 'Lire le code', description: 'x' })
+  await $.tool.call({ tool: 'TaskCreate', subject: '1. Lire le code', description: 'x' })
   const ui = await $.ui.mount({
     plugin: 'agentkit',
     component: 'Pane',
@@ -84,7 +90,21 @@ test('le panneau montre une tâche créée par un vrai appel', async ($, on) => 
     surface: 'terminal',
     props: { title: 'Tâches', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
   })
-  expect((await ui.find({ type: 'Text', text: /Lire le code/ }))?.text).toBe('○ Lire le code')
+  expect((await ui.find({ type: 'Text', text: /Lire le code/ }))?.text).toBe('Lire le code')
+  expect(await ui.find({ type: 'Text', text: /^Tâches 0\/1$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('sans tâche ni mesure, le panneau tient en une ligne', async $ => {
+  const ui = await $.ui.mount({
+    plugin: 'agentkit',
+    component: 'Pane',
+    requestId: 'taches',
+    surface: 'terminal',
+    props: { title: 'Tâches', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  })
+  expect((await ui.find({ type: 'Text', text: /Aucune/ }))?.text).toBe('Aucune tâche')
+  expect(await ui.find({ type: 'Text', text: /Total/ })).toBeUndefined()
   await ui.unmount()
 })
 

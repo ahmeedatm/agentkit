@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Mesure } from '../types'
-import { appliquer, compter, depuisAppel, duree, plus, ranger, rejouer, vide } from './compteur'
+import { appliquer, compter, depuisAppel, duree, plus, ranger, rejouer, titre, vide } from './compteur'
 
 const PANNEAU = 'taches'
 const TITRE = 'Tâches'
@@ -11,8 +11,12 @@ const MORCEAU = 4 * 1024 * 1024
 const etat = atom({ plugin: 'agentkit', key: 'etat' } as const, vide(''), { shape: 'etat-1' })
 const heure = atom({ plugin: 'agentkit', key: 'heure' } as const, 0)
 
-const chiffres = (m: Mesure): string =>
-  `${duree(m.ms)} · ${compter(m.neufs)} tokens · ${compter(m.relus)} relus`
+const COLONNE = 8
+
+/** Les deux colonnes de droite, vides tant que rien n'est mesuré. */
+const colonnes = (temps: string, tokens: string): string => temps.padStart(COLONNE) + tokens.padStart(COLONNE)
+const chiffres = (m: Mesure): string => colonnes(duree(m.ms), compter(m.neufs))
+const estVide = (m: Mesure): boolean => m.ms + m.neufs + m.relus === 0
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -125,16 +129,26 @@ export const register: Register = on => {
     const rangs = ranger(x.taches)
     const total = rangs.filter(r => r.niveau === 0).reduce((m, r) => plus(m, r.total), x.hors)
     const faites = x.taches.filter(tache => tache.statut === 'completed').length
-    // 2 lignes par tâche ; en-tête, hors tâche, total et « plus haut » en prennent 6.
-    const place = Math.max(1, Math.floor((e.props.scroll.bodyRows - 6) / 2))
+    // Une ligne par tâche ; en-tête, « plus haut », pied (4) et titre actif replié (2) en prennent 8.
+    const place = Math.max(1, e.props.scroll.bodyRows - 8)
     const caches = Math.max(0, rangs.length - place)
+
+    if (rangs.length === 0 && estVide(total)) {
+      return <Text dimColor>Aucune tâche</Text>
+    }
 
     return (
       <Box flexDirection="column">
-        <Text bold>
-          {faites}/{x.taches.length} terminées
-        </Text>
-        {rangs.length === 0 && <Text dimColor>Aucune tâche pour l’instant.</Text>}
+        <Box>
+          <Box flexGrow={1} flexShrink={1}>
+            <Text bold wrap="truncate-end">
+              {rangs.length === 0 ? 'Aucune tâche' : `Tâches ${faites}/${x.taches.length}`}
+            </Text>
+          </Box>
+          <Box flexShrink={0}>
+            <Text dimColor>{colonnes('temps', 'tokens')}</Text>
+          </Box>
+        </Box>
         {caches > 0 && <Text dimColor>↑ {caches} plus haut</Text>}
         {rangs.slice(caches).map(({ tache, niveau, total: m }) => {
           const estActive = tache.id === x.active
@@ -143,23 +157,39 @@ export const register: Register = on => {
           const couleur = tache.estBloquee && !estFaite ? 'warning' : estFaite ? 'success' : estActive ? 'claude' : 'inactive'
 
           return (
-            <Box flexDirection="column" paddingLeft={niveau * 2}>
-              <Text wrap="truncate-end" bold={estActive} dimColor={estFaite}>
-                <Text color={couleur}>{signe}</Text> {tache.sujet}
-              </Text>
-              <Text wrap="truncate-end" dimColor>
-                {'  '}
-                {m.ms + m.neufs + m.relus > 0 ? chiffres(m) : estFaite ? 'non mesurée (jamais passée en cours)' : 'à faire'}
-              </Text>
+            <Box paddingLeft={niveau * 2}>
+              <Box flexShrink={0} width={2}>
+                <Text color={couleur}>{signe}</Text>
+              </Box>
+              <Box flexGrow={1} flexShrink={1}>
+                <Text wrap={estActive ? 'wrap' : 'truncate-end'} bold={estActive} dimColor={estFaite}>
+                  {titre(tache.sujet)}
+                </Text>
+              </Box>
+              <Box flexShrink={0}>
+                <Text dimColor={!estActive}>{estVide(m) ? colonnes(estFaite ? '–' : '', '') : chiffres(m)}</Text>
+              </Box>
             </Box>
           )
         })}
-        <Text wrap="truncate-end" dimColor>
-          Hors tâche : {chiffres(x.hors)}
-        </Text>
-        <Text wrap="truncate-end" bold>
-          Total : {chiffres(total)}
-        </Text>
+        <Box flexDirection="column" marginTop={1}>
+          {rangs.length > 0 && !estVide(x.hors) && (
+            <Box justifyContent="space-between">
+              <Text dimColor>Hors tâche</Text>
+              <Text dimColor>{chiffres(x.hors)}</Text>
+            </Box>
+          )}
+          <Box justifyContent="space-between">
+            <Text bold>Total</Text>
+            <Text bold>{chiffres(total)}</Text>
+          </Box>
+          {total.relus > 0 && (
+            <Box justifyContent="space-between">
+              <Text dimColor>Relus du cache</Text>
+              <Text dimColor>{compter(total.relus)}</Text>
+            </Box>
+          )}
+        </Box>
       </Box>
     )
   })
