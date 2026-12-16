@@ -16,6 +16,11 @@
 - API payante : pas d'appel réel en test, petit sous-ensemble d'abord, coût annoncé avant un run, accord de l'utilisateur au-delà de ~0,50 $, modèle le moins cher.
 - Jeton affiché par une interface (BotFather, console, page de clés) : ne jamais le recopier, dire où il est. Page de clés : jamais un snapshot entier ; copier puis `pbpaste` vers `.env` ; filtrer `AIza|AQ\.|sk-|ghp_|glpat`.
 
+## Écran de l'utilisateur (CRITICAL)
+
+- Jamais lancer, activer ni cliquer une app graphique sur le Mac où il travaille, même « en arrière-plan » (`QA_BACKGROUND=1`, `open -g`) : elle peut prendre le focus.
+- Voir une app : captures existantes, rendu hors écran, tests, ou autre machine ; sinon demander avant, ou `⚠️` non vérifié à l'œil.
+
 ## Sessions et outillage
 
 - Après la passation d'une tâche à une autre session : plus de SendMessage vers elle sauf demande de l'utilisateur ; une info utile se dit à l'utilisateur.
