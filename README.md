@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src=".github/icon.svg" alt="agentkit logo" width="96">
+
 # agentkit
 
 **A working method for coding agents.**
