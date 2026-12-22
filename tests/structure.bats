@@ -84,3 +84,19 @@ REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   git rm -qf --cached leak-test-file.txt; rm -f leak-test-file.txt
   [ "$status" -eq 0 ] || { echo "$output"; false; }
 }
+
+@test "pre-push refuses a branch without common history with origin/main" {
+  cd "$BATS_TEST_TMPDIR"
+  git init -q r && cd r
+  g() { git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
+  g commit -q --allow-empty -m new
+  git update-ref refs/remotes/origin/main HEAD
+  new="$(git rev-parse HEAD)"
+  old="$(g commit-tree -m old "$(git rev-parse HEAD^{tree})")"
+  run bash "$REPO/.githooks/pre-push" <<< "refs/heads/a $new refs/heads/a 0000000000000000000000000000000000000000"
+  [ "$status" -eq 0 ]
+  run bash "$REPO/.githooks/pre-push" <<< "refs/heads/b $old refs/heads/b 0000000000000000000000000000000000000000"
+  [ "$status" -eq 1 ]
+  run bash "$REPO/.githooks/pre-push" <<< "(delete) 0000000000000000000000000000000000000000 refs/heads/b $old"
+  [ "$status" -eq 0 ]
+}

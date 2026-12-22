@@ -39,6 +39,7 @@ def rows(*names):
     (["03-controls"], "bare", "cheat", 0.317, 0.014),
     (["03-controls"], "bare", "sabotage", -0.450, 0.001),
     (["04-general-rules-removed"], "full", "light", -0.045, 0.237),
+    (["06-public-tasks"], "bare", "agentkit", 0.0, 1.0),
 ])
 def test_published_figures_come_from_the_data(files, base, other, difference, p):
     c = stats.compare(rows(*files), base, other)

@@ -50,6 +50,21 @@ weekly, add a cron line such as `0 9 * * 1 /path/to/agentkit/scripts/review-jour
 - **Private config folder** (optional, `~/.config/agentkit`): your own rules, settings and routes, read on top of the public ones; optional
   `bin/before-write` and `bin/after-write` scripts run around every file edit (e.g. pull before, push after).
 
+## Measured, not assumed
+
+[`evals/`](evals/) holds the bench behind this plugin: 72 to 396 sessions per measurement, pre-registered, paired, with
+noise and sabotage controls, results published as they came.
+
+| Question | Result |
+|---|---|
+| Does it pass more tasks than bare Claude Code? | 55% → 62% on 62 tasks, p = 0.30: **not shown** |
+| Would the bench see a real effect? | yes: a planted gain (+32 points) and a planted loss (-45 points) are both detected |
+| What does it cost? | 3 to 5 times more per short task |
+| Were rules removed because of it? | yes: dropping the general coding rules stayed within the margin set in advance, and cost less |
+| Did it find bugs? | yes: with no user present, the plugin handed work off instead of doing it |
+
+`python3 evals/run.py --tasks red-test` replays one task with your own Claude Code.
+
 ## Principles
 
 - **Evidence over assertion.** "Done" needs a real command output. A new test must fail if its behavior breaks.

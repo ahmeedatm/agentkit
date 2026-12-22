@@ -19,3 +19,10 @@ counted.
 - Command: `python3 evals/run.py --runs 3 --max-usd 15 --output evals/results/06-public-tasks.jsonl`
 
 --- nothing above this line changes after the first run ---
+
+**Result.** 72 complete sessions, none partial, $5.14, `claude-sonnet-5-6`, Claude Code 2.1.354. Both arms pass 12 tasks of 12,
+3 runs of 3: no difference, as expected, and nothing can be concluded about a gain (every task is saturated).
+`cache-bug` and `two-commits`, failed by agentkit in the pilot, now pass 3 times out of 3: the headless fix holds.
+Median per run, bare against agentkit: $0.03 against $0.11, 4 turns against 11, 10 s against 18 s.
+
+These tasks stay as a regression check. Showing a gain needs harder and longer tasks.
