@@ -251,6 +251,9 @@ export default function outputStylesExtension(pi: ExtensionAPI) {
     activeName = forced?.name ?? readActiveStyleName(settingsFiles(ctx.cwd, home, trusted))
     const active = styleForName(styles, activeName)
     if (active) ctx.ui.notify(`Output style: ${active.name}`, 'info')
+    else if (activeName && activeName.toLowerCase() !== 'default') {
+      ctx.ui.notify(`Output style "${activeName}" not found: answers use no style. Check outputStyle in settings.json and that its plugin is enabled.`, 'warning')
+    }
   })
 
   pi.on('before_agent_start', (event) => {

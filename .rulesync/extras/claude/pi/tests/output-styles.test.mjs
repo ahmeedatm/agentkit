@@ -5,7 +5,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { test } from 'node:test'
 
-const { loadPluginStyles, styleForName } = await import('../extensions/output-styles.ts')
+const { default: outputStyles, loadPluginStyles, styleForName } = await import('../extensions/output-styles.ts')
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'output-styles-'))
 const dir = path.join(root, 'output-styles')
@@ -33,4 +33,29 @@ test('a name typed by hand matches in any case, qualified or bare', () => {
   assert.equal(styleForName(styles, 'KIT:Plain')?.name, 'kit:plain')
   assert.equal(styleForName(pluginStyles, 'PLAIN')?.name, 'kit:plain')
   assert.equal(styleForName(styles, 'Plain')?.name, 'plain')
+})
+
+test('a configured style that cannot be found is said out loud', async () => {
+  const config = fs.mkdtempSync(path.join(os.tmpdir(), 'output-styles-config-'))
+  const previous = process.env.CLAUDE_CONFIG_DIR
+  process.env.CLAUDE_CONFIG_DIR = config
+  try {
+    const start = async (outputStyle) => {
+      fs.writeFileSync(path.join(config, 'settings.json'), JSON.stringify({ outputStyle }))
+      const handlers = {}
+      outputStyles({ on: (name, handler) => { handlers[name] = handler }, registerCommand: () => {} })
+      const said = []
+      await handlers.session_start({}, { cwd: config, hasUI: false, isProjectTrusted: () => false, ui: { notify: (text, level) => said.push([level, text]) } })
+      return said
+    }
+    const missing = await start('kit:gone')
+    assert.equal(missing.length, 1)
+    assert.equal(missing[0][0], 'warning')
+    assert.match(missing[0][1], /kit:gone/)
+    assert.deepEqual(await start('default'), [])
+    assert.deepEqual(await start(undefined), [])
+  } finally {
+    if (previous === undefined) delete process.env.CLAUDE_CONFIG_DIR
+    else process.env.CLAUDE_CONFIG_DIR = previous
+  }
 })

@@ -379,6 +379,47 @@ def test_stable_link_installed_without_rulesync_or_waiting(tmp_path):
     assert link.resolve() == (ROOT / "claude").resolve()
 
 
+def _cached_versions(tmp_path, records):
+    """Claude Code's plugin cache with versions `old` and `new`, and its install record. Returns the plugin's folder."""
+    import shutil
+    plugin = tmp_path / ".claude" / "plugins" / "cache" / "agentkit" / "agentkit"
+    for version in ("old", "new"):
+        (plugin / version / "bin").mkdir(parents=True)
+        shutil.copy2(ROOT / "claude/bin/run-installer.sh", plugin / version / "bin")
+        (plugin / version / "bin" / "installer.py").write_text(
+            "import pathlib, sys\npathlib.Path.home().joinpath('launched').write_text('%s')\n" % version, encoding="utf-8")
+    (tmp_path / ".claude" / "plugins" / "installed_plugins.json").write_text(json.dumps({"plugins": {"agentkit@agentkit": [
+        {"scope": scope, "installPath": "/another/config/path/%s" % version} for scope, version in records]}}), encoding="utf-8")
+    return plugin
+
+
+def _start_session(tmp_path, plugin, version):
+    import subprocess
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "XDG_STATE_HOME": str(tmp_path / "state")}
+    subprocess.run(["bash", str(plugin / version / "bin/run-installer.sh")], env=env, check=True)
+    return (tmp_path / ".local" / "share" / "agentkit").resolve()
+
+
+def test_an_old_session_does_not_move_the_stable_link_back(tmp_path):
+    """A session keeps the version it was opened with: when it resumes, the link must stay on the installed one."""
+    import time
+    (tmp_path / ".pi" / "agent").mkdir(parents=True)
+    plugin = _cached_versions(tmp_path, [("project", "old"), ("user", "new")])
+    assert _start_session(tmp_path, plugin, "old") == (plugin / "new").resolve()
+    launched = tmp_path / "launched"
+    deadline = time.time() + 10
+    while not (launched.is_file() and launched.read_text()) and time.time() < deadline:
+        time.sleep(0.05)
+    assert launched.read_text() == "new"   # the installer that runs is the installed version's too
+
+
+def test_stable_link_follows_the_session_without_a_usable_record(tmp_path):
+    plugin = _cached_versions(tmp_path, [("user", "deleted-version")])
+    assert _start_session(tmp_path, plugin, "old") == (plugin / "old").resolve()
+    (tmp_path / ".claude" / "plugins" / "installed_plugins.json").write_text("{broken", encoding="utf-8")
+    assert _start_session(tmp_path, plugin, "new") == (plugin / "new").resolve()
+
+
 def test_stable_link_leaves_a_real_dir_alone(tmp_path):
     import subprocess
     real_dir = tmp_path / ".local" / "share" / "agentkit"
