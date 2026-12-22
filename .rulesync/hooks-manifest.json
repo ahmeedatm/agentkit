@@ -282,6 +282,25 @@
     {
       "event": "before_tool",
       "family": [
+        "edition"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/guard-delete.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
         "shell"
       ],
       "hooks": [

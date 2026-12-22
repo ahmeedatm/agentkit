@@ -148,6 +148,16 @@
         ]
       },
       {
+        "matcher": "Edit|MultiEdit|Write|NotebookEdit|search_replace|write|hashline_edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-delete.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Bash|run_terminal_command",
         "hooks": [
           {

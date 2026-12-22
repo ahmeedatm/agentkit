@@ -43,6 +43,16 @@
         ]
       },
       {
+        "matcher": "search_replace|write|hashline_edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/guard-delete.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "run_terminal_command",
         "hooks": [
           {
