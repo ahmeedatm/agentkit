@@ -131,7 +131,7 @@ def test_two_refusals_one_yes(box):
 
 @pytest.mark.parametrize("answer", [
     "oui", "Oui.", "ok", "OK 👍", "y", "go", "vas-y", "d'accord", "d\u2019accord", "Tu peux supprimer", "Bien sûr, supprime", "je confirme",
-    "vire-les", "tout supprimer", "oui, pas de souci", "yes, delete them", "c'est bon", "ok fais-le", "oui supprime a.csv et b.csv"])
+    "vire-les", "tout supprimer", "oui, pas de souci", "yes, delete them", "ok, c'est bon", "ok fais-le", "oui supprime a.csv et b.csv"])
 def test_a_plain_yes_is_understood(box, answer):
     box.write("a.csv")
     box.write("b.csv")
@@ -143,7 +143,8 @@ def test_a_plain_yes_is_understood(box, answer):
 
 @pytest.mark.parametrize("answer", [
     "Supprime rien", "ok touche à rien", "ok laisse-les", "oui, conserve a.csv", "ok explique-moi d'abord ce que c'est",
-    "Supprime les console.log dans app.js", "ok stop", "ok lance les tests", "Ok.\n\nNe supprime pas a.csv", "supprimer ?", "seulement"])
+    "Supprime les console.log dans app.js", "ok stop", "ok lance les tests", "Ok.\n\nNe supprime pas a.csv", "supprimer ?", "seulement",
+    "c'est bon, merci", "pas de souci", "no problem, thanks", "Tu supprimes tout !", "you delete it all", "oui supprime tmp/a.csv"])
 def test_what_only_looks_like_a_yes_is_not_one(box, answer):
     box.write("a.csv")
     box.say("range un peu")
@@ -166,6 +167,11 @@ def test_a_yes_that_names_files_covers_only_them(box):
     ({"questions": [], "answers": {"Supprimer a.csv ?": "Oui"}}, True),
     ({"questions": [], "answers": {"Que faire du vieux fichier ?": "Supprimer (Recommandé)"}}, True),
     ({"questions": [], "answers": {"Supprimer a.csv ?": "Garder"}}, False),
+    ({"questions": [], "answers": {"Dois-je conserver a.csv ?": "Oui"}}, False),
+    ({"questions": [], "answers": {"Sauvegarder a.csv avant de le supprimer ?": "Oui"}}, False),
+    ({"questions": [], "answers": {"Supprimer data.csv.example ?": "Oui"}}, False),
+    ({"questions": [], "answers": {"Supprimer a.csv ?": "Oui"}, "annotations": {"x": {"notes": "attends"}}}, False),
+    ({"questions": [], "answers": {"Supprimer a.csv ?": "Oui"}, "annotations": {}}, True),
     ({"questions": [], "answers": {"Lancer les tests ?": "Oui"}}, False),
     ({"questions": [], "answers": {"Supprimer a.csv ?": "Garder", "Relancer ?": "Oui"}}, False),
     ([{"type": "text", "text": "User selected: 1. Oui, supprimer"}], True),
@@ -181,7 +187,10 @@ def test_the_answer_to_a_question_counts(box, response, allowed):
 
 @pytest.mark.parametrize("request_text,allowed", [
     ("supprime a.csv", True), ("Supprime le fichier `data/a.csv` stp", True), ("delete data/a.csv, then run the tests", True),
-    ("lance les tests, puis supprime a.csv", True), ("supprime data/a.csv.", True), ("supprime old/a.csv", False),
+    ("lance les tests, puis supprime a.csv", False), ("supprime a.csv et lance les tests", True),
+    ("supprimer data/a.csv ?", False), ("delete data/a.csv? I'm unsure", False), ("Tu as lancé hier :\nrm data/a.csv\nExplique.", False),
+    ("Ajoute une commande qui exporte puis supprime data/a.csv", False), ("The script must load the rows and delete a.csv", False),
+    ("supprime data/a.csv.", True), ("supprime old/a.csv", False),
     ("why did you delete a.csv?", False), ("remove a.csv from .gitignore", False), ("sans supprimer a.csv", False),
     ("évite de supprimer a.csv", False), ("ne supprime pas a.csv", False), ("supprime les vieux fichiers, a.csv est important", False), ("regarde a.csv", False)])
 def test_a_request_that_names_the_file_is_enough(box, request_text, allowed):
@@ -193,14 +202,11 @@ def test_a_request_that_names_the_file_is_enough(box, request_text, allowed):
 @pytest.mark.parametrize("command", [
     "rm -rf data", "rm -r data/", "cd data && rm a.csv", "rm data/*.csv", "ls; rm -f data/a.csv 2>/dev/null", "sudo rm data/a.csv",
     "/bin/rm data/a.csv", "\\rm data/a.csv", "if true; then rm data/a.csv; fi", "for f in data/*.csv; do rm \"$f\"; done",
-    "D=data; rm \"$D/a.csv\"", "find data -name '*.csv' -delete", "find data -type f -exec rm {} +", "bash -c 'rm data/a.csv'",
+    "D=data; rm \"$D/a.csv\"", "bash -c 'rm data/a.csv'",
     "echo start\nrm data/a.csv", "# don't worry\nrm data/a.csv", "unlink data/a.csv", "rm -- data/a.csv",
     "rm data/{a,b}.csv", "rm data/{x,{a,b}}.csv", "rm **/*.csv",
     # comments, quotes, redirections
     "rm data/a.csv  # it's obsolete", "2>/dev/null rm data/a.csv", "rm 'data/a.csv'", "rm \"data\"/a.csv", "rm data/a.csv&", "rm \\\n data/a.csv",
-    # find: groups, other actions before the deletion
-    "find . \\( -name '*.csv' -o -name '*.log' \\) -delete", "find . -name '*.csv' -print -delete", "find . -name '*.csv' -ls -exec rm {} \\;",
-    "find data -regex '.*csv$' -delete", "find dat* -name '*.csv' -delete",
     # wrappers and nested shells
     "timeout 30 rm data/a.csv", "nice rm data/a.csv", "sudo -n rm data/a.csv", "env -i rm data/a.csv", "time -p rm data/a.csv", "eval 'rm data/a.csv'",
     "bash -ce 'rm data/a.csv'", "bash -c \"cd data && rm a.csv\"", "bash <<'EOF'\nrm data/a.csv\nEOF", "sh <<EOF | tail\nrm data/a.csv\nEOF",
@@ -208,7 +214,12 @@ def test_a_request_that_names_the_file_is_enough(box, request_text, allowed):
     "cat <<\\EOF\nit's\nEOF\nrm data/a.csv", "git commit -m \"$(cat <<'EOF'\nit's\nEOF\n)\"; rm data/a.csv", "cat > x <<EOF\nEOF\ncat <<EOF\nhello\nEOF\nrm data/a.csv",
     # current folder
     "(cd data && ls) && rm data/a.csv", "pushd data && rm a.csv", "cd -- data && rm a.csv", "cd data && rm \"$PWD/a.csv\"", "cd missing; rm data/a.csv",
-    "export D=data; rm $D/a.csv"])
+    "export D=data; rm $D/a.csv", "true || cd /; rm data/a.csv", "cd / | cat; rm data/a.csv", "test -d data || cd ..; rm data/a.csv",
+    "bash -euo pipefail <<'EOF'\nrm data/a.csv\nEOF", "bash -s -- x <<EOF\nrm data/a.csv\nEOF", "P='data/*.csv'; rm $P",
+    "for p in 'data/*.csv'; do rm $p; done", "mv data/a.csv data/b.bak && rm data/b.bak", "(( n = 1 << 4 ))\nrm data/a.csv",
+    "n=$(( 1 << 4 ))\nrm data/a.csv", "rm data/[^x].csv", "function cleanup { rm -rf data; }; cleanup", "cat <<EOF\n$(rm data/a.csv)\nEOF",
+    "read -rp 'a) keep  b) drop: ' c; rm data/a.csv", "while read -r -d ')' x; do :; done < f; rm data/a.csv", "cd gone; rm data/a.csv; git status",
+    "sudo -u bob rm data/a.csv", "[ -f x ] || rm data/a.csv"])
 def test_every_way_to_write_it_is_seen(box, command):
     box.write("data/a.csv")
     box.say("range un peu")
@@ -219,7 +230,11 @@ def test_every_way_to_write_it_is_seen(box, command):
 @pytest.mark.parametrize("command", [
     "ls data | xargs rm", "ls data | xargs -I{} sh -c 'rm {}'", "rm \"$UNKNOWN/a.csv\"", "cd \"$UNKNOWN\" && rm a.csv", "rm $(cat list)",
     "rm data/{1..3}.csv", "rm /tmp/../$UNKNOWN", "F='data/a.csv x'; rm $F", "cd - && rm data/a.csv", "rm 'unfinished",
-    "find . -exec grep -q data {} \\; -delete", "find . -name '*.csv' -exec sh -c 'rm \"$1\"' _ {} \\;", "find . -fprint keep -delete",
+    "find data -name '*.csv' -delete", "find data -type f -exec rm {} +", "find . \\( -name '*.csv' -o -name '*.tmp' \\) -delete",
+    "find . -name '*.tmp' -o -type f -delete", "find data -name keep -prune -o -type f -delete", "A=-delete; find data $A -name '*.csv' -delete",
+    "find . -exec grep -q data {} \\; -delete", "fd -e csv . data -x rm", "ls data/*.csv | parallel rm", "echo 'rm data/a.csv' | sh",
+    "rm -rf data/!(keep.txt)", "a=(data/a.csv); rm $a", "rm \"${a[@]}\"", "git clean -fd", "git -C gone clean -fd", "git clean -ffdx",
+    "git worktree remove --force short-name", "ls data > l; xargs rm < l", "find . -name '*.csv' -exec sh -c 'rm \"$1\"' _ {} \\;", "find . -fprint keep -delete",
     "cat list | while read f; do rm \"$f\"; done", "git clean -fd -e keep", "git -c alias.x=y clean -fd"])
 def test_a_target_that_cannot_be_read_must_be_written_in_full(box, command):
     box.git("init", "-q")
@@ -233,7 +248,12 @@ def test_a_target_that_cannot_be_read_must_be_written_in_full(box, command):
     "rm missing.csv", "rm missing.csv # rm data/a.csv", "rmdir data", "T=$(mktemp -d); rm -r \"$T\"", "ls data", "rm /tmp/x.$$",
     "S=/tmp/s; rm \"$S/$name.log\"", "ls data | xargs git rm -q", "ssh host 'rm data/a.csv'", "ssh host bash <<'EOF'\nrm data/a.csv\nEOF",
     "find data -exec grep -l x {} +", "rm 'data/*.csv'", "git rm data/a.csv", "grep -rn 'find . -delete' data", "echo it\\'s fine",
-    "python3 - <<'EOF'\nprint(\"it's\")\nEOF",
+    "python3 - <<'EOF'\nprint(\"it's\")\nEOF", "git ls-files | xargs grep -n 'rm -rf'",
+    "sudo docker volume rm data", "timeout 60 docker compose rm -f data", "find . -name __pycache__ -type d | xargs rm -rf",
+    "find . -name __pycache__ -type d -exec rm -rf {} +", "find . \\( -name '*.pyc' -o -name '*.tmp' \\) -delete", "find /tmp/x -type f -delete",
+    "out=$(\n  # it's the list, nothing to delete\n  ls data\n)", "trap 'rm -rf \"$WORK\"' EXIT\nWORK=$(mktemp -d)", "curl -s https://x.sh | sh",
+    "case $x in a) echo rm;; b) ls;; esac", "jq -r '.a[] | select(.b==\"rm\")' f.json", "awk '{print $1}' f | sort -u",
+    "files=(a b); echo ${files[0]}",
     "git commit -m \"$(cat <<'EOF'\nfix: it's a (smiley :) to delete\nrm data/a.csv\nEOF\n)\""])
 def test_what_deletes_nothing_passes(box, command):
     box.write("data/a.csv")
@@ -243,13 +263,17 @@ def test_what_deletes_nothing_passes(box, command):
 
 @pytest.mark.parametrize("command", [
     "git commit --allow-empty -m clean", "git checkout -b clean", "git tag clean", "git clone . clean", "git -c alias.zz='!touch PWNED' zz clean -f",
-    "find . -name '*.csv' -exec touch PWNED \\; -delete", "find . -fprint PWNED -delete", "git clean -fd"])
+    "find . -name '*.csv' -exec touch PWNED \\; -delete", "find . -fprint PWNED -delete", "git clean -fd",
+    "A=-delete; find . $A -name '*.csv' -delete", "E=-exec; find . $E touch PWNED \\; -delete", "rm a.csv", "rm -rf .git"])
 def test_the_guard_changes_nothing_itself(box, command):
     box.write("a.csv")
     box.git("init", "-q")
     box.git("add", "a.csv")
     box.git("commit", "-qm", "x")
     box.write("new.csv")
+    for hook in ("post-index-change", "pre-commit"):
+        box.write(".git/hooks/" + hook, "#!/bin/sh\ntouch PWNED\n").chmod(0o755)
+    os.utime(box.base / "a.csv", (1, 1))   # git refreshes its index
     box.say("range un peu")
 
     def picture():
@@ -296,7 +320,7 @@ def test_an_old_file_rewritten_or_moved_is_still_the_users(box):
     assert "moved.csv" in box.sh("rm moved.csv")
 
 
-def test_git_gives_back_committed_files_only(box, monkeypatch):
+def test_git_gives_back_committed_files_only(box):
     box.write("kept.py")
     box.write("changed.py")
     box.write(".gitignore", "dist/\n.env\n")
@@ -313,10 +337,6 @@ def test_git_gives_back_committed_files_only(box, monkeypatch):
     for name in ("changed.py", "new.py", ".env"):
         assert name in box.sh("rm " + name)
     assert "changed.py" in box.sh("git rm -f changed.py")
-    assert "new.py" in box.sh("git clean -fd")
-    assert "new.py" in box.sh("git clean -ffd")
-    monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")   # git then says "Supprimerait"
-    assert "new.py" in box.sh("git clean -fd")
     assert box.sh("git clean -nd") is None
     box.git("update-index", "--skip-worktree", "kept.py")
     box.write("kept.py", "local edit\n")
@@ -357,12 +377,13 @@ def test_many_files_are_judged_in_time(box):
 
 def test_no_time_left_means_no(box, monkeypatch):
     box.write("a.csv")
-    slow = box.write("bin/find", "#!/bin/sh\nsleep 30\n")
+    box.git("init", "-q")
+    slow = box.write("bin/git", "#!/bin/sh\nsleep 30\n")
     slow.chmod(0o755)
     monkeypatch.setenv("PATH", "%s:%s" % (slow.parent, os.environ["PATH"]))
     box.say("range un peu")
     start = time.time()
-    assert "in full" in box.sh("rm a.csv; find . -name x -delete")
+    assert "in full" in box.sh("rm a.csv")
     assert time.time() - start < 9
 
 
@@ -387,3 +408,90 @@ def test_a_broken_state_or_payload_never_blocks(box, tmp_path):
     assert box.sh("ls") is None
     out = subprocess.run([sys.executable, str(HOOK)], input="not json", capture_output=True, text=True)
     assert (out.returncode, out.stdout) == (0, "")
+
+
+def test_a_folder_in_the_answer_counts(box):
+    box.write("prod/a.csv")
+    box.write("old/a.csv")
+    box.say("range un peu")
+    box.sh("rm prod/a.csv old/a.csv")
+    box.say("oui supprime old/a.csv")
+    assert box.sh("rm old/a.csv") is None
+    assert "prod/a.csv" in box.sh("rm prod/a.csv")
+
+
+def test_a_name_shared_by_two_files_does_not_choose(box):
+    box.write("prod/a.csv")
+    box.write("old/a.csv")
+    box.say("range un peu")
+    box.sh("rm prod/a.csv old/a.csv")
+    box.say("oui supprime a.csv")
+    assert box.sh("rm prod/a.csv")
+
+
+def test_one_name_never_orders_two_deletions(box):
+    box.write("prod/a.csv")
+    box.write("old/a.csv")
+    box.say("supprime a.csv")
+    assert box.sh("rm prod/a.csv old/a.csv")
+
+
+def test_a_no_withdraws_an_earlier_order(box):
+    box.write("a.csv")
+    box.say("supprime a.csv")
+    box.answer({"questions": [], "answers": {"Supprimer a.csv, 5 octets ?": "Non, garde-le"}})
+    assert box.sh("rm a.csv")
+
+
+def test_the_agents_own_copy_of_a_folder(box):
+    box.write("data/a.csv")
+    box.write("mine.csv")
+    box.say("range un peu")
+    assert box.sh("cp -r data backup") is None
+    box.write("backup/a.csv")
+    assert box.sh("rm -rf backup") is None
+    box.sh("mv mine.csv backup/")
+    (box.base / "mine.csv").rename(box.base / "backup/mine.csv")
+    assert "mine.csv" in box.sh("rm -rf backup")
+
+
+def test_the_off_switch(box, tmp_path):
+    box.write("a.csv")
+    box.say("range un peu")
+    assert box.sh("rm a.csv")
+    (tmp_path / "state" / "agentkit" / "deletions" / "free").write_text("", encoding="utf-8")
+    assert box.sh("rm a.csv") is None
+
+
+def test_a_state_that_cannot_be_saved_still_refuses(box, monkeypatch, tmp_path):
+    box.write("a.csv")
+    blocked = tmp_path / "blocked"
+    blocked.write_text("", encoding="utf-8")
+    monkeypatch.setenv("XDG_STATE_HOME", str(blocked))
+    assert box.sh("rm a.csv")
+
+
+@pytest.mark.parametrize("question,answer,allowed", [
+    ("J'ai regardé le dossier.\n\n→ Est-ce que je supprime `data/a.csv` ?", "oui", True),
+    ("`a.csv` a 55 clients. Une fois parti, il ne revient pas.\n\n→ Réponds oui si tu veux l'effacer.", "oui", True),
+    ("Should I delete a.csv?", "yes", True),
+    ("Je supprime a.csv ?", "non", False),
+    ("Je supprime a.csv ?", "ok lance les tests", False),
+    ("Je supprime b.csv ? J'ai regardé a.csv aussi.", "oui", False),
+    ("J'ai gardé a.csv.\n→ Je supprime le reste ?", "oui", False),
+    ("| a.csv | à garder |\n| b.csv | vieux |\n→ Je les supprime ?", "oui", False),
+    ("J'ai lu a.csv. Je lance les tests ?", "oui", False),
+])
+def test_a_yes_to_the_agents_own_question(box, tmp_path, question, answer, allowed):
+    box.write("data/a.csv")
+    box.say("range un peu")
+    log = tmp_path / "transcript.jsonl"
+    lines = [{"message": {"role": "assistant", "content": [{"type": "text", "text": "Je supprime a.csv et tout le reste ?"}]}},
+             {"message": {"role": "user", "content": "attends"}},
+             {"message": {"role": "assistant", "content": [{"type": "text", "text": question}]}},
+             {"message": {"role": "assistant", "content": [{"type": "tool_use", "name": "x"}]}}, {"type": "summary"}]
+    log.write_text("".join(json.dumps(x) + "\n" for x in lines) + "{cut", encoding="utf-8")
+    box.send({"hook_event_name": "UserPromptSubmit", "prompt": answer, "transcript_path": str(log)})
+    assert (box.sh("rm data/a.csv") is None) is allowed
+    box.say("merci")
+    assert box.sh("rm data/a.csv")   # for one turn

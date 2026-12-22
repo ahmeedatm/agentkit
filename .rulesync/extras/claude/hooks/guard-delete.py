@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """A file that exists nowhere else is not deleted before the user says yes.
 
-PreToolUse (shell): works out which files the command would delete (rm, unlink, shred, find -delete, git clean, git rm -f,
-git worktree remove --force) and denies it if one of them could not be recovered. Recoverable or worthless: committed in git
-and unchanged, regenerable (node_modules, caches), temporary, empty, or created by the agent during this session.
-UserPromptSubmit, and the answer to a question: a plain yes approves the files just refused, for that turn only. A request
-that names the file ("delete old.csv") needs no second yes.
+PreToolUse (shell): works out which files the command would delete and denies it if one of them could not be recovered.
+Recoverable or worthless: committed in git and unchanged, regenerable (node_modules, caches), temporary, empty, or created by
+the agent during this session. UserPromptSubmit, and the answer to a question: a plain yes approves the files just refused,
+for that turn only. An order that names the file ("delete old.csv") needs no second yes.
 
-When in doubt (a target that cannot be read, a check that takes too long), it denies and says how to write the command.
+Principle: only plain forms are analyzed (`rm`, `unlink`, `shred`, `git rm -f`, `git worktree remove --force`, with paths,
+wildcards and variables set in the same command). Any other form that deletes (`find -delete`, `xargs rm`, `git clean -f`, an
+unknown variable…) is denied with the way to write it: guessing would be endless, and rewriting costs the agent one call.
 Not covered: a deletion made by a program (python, a script), over ssh, by overwriting, or by `git reset --hard`.
-State: $XDG_STATE_HOME/agentkit/deletions/<session>.json. A bug in this file never blocks a command (fail open).
-It only ever runs read-only commands that it writes itself: `git ls-files|diff|log|stash list|check-ignore|clean -n`, and
-`find` with its actions removed.
+
+State: $XDG_STATE_HOME/agentkit/deletions/<session>.json; an empty file named `free` beside it turns the guard off.
+The guard itself only runs `git ls-files|diff|log|stash list|check-ignore`, never a word taken from the command.
 """
 import glob
 import json
@@ -31,10 +32,12 @@ SHELLS = {"bash", "sh", "zsh", "dash"}
 WRAPPERS = {"sudo", "command", "env", "time", "nohup", "exec", "nice", "timeout", "gtimeout", "stdbuf", "caffeinate", "builtin"}
 KEYWORDS = {"then", "do", "else", "elif", "if", "while", "until", "!", "{", "}"}
 CREATORS = {"touch", "cp", "tee", "curl", "wget"}   # not mv: what it moves is not new
+RUNNERS = {"xargs", "parallel", "fd", "fdfind", "entr", "watch"}   # run the command given as arguments
 REGENERABLE = {"node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".venv", "venv",
                ".next", ".turbo", ".cache", "Caches", ".DS_Store"}
 REGENERABLE_IF_IGNORED = {"build", "dist", "target", "out", "coverage"}   # ordinary names: only when git ignores them
 WORTHLESS = (".tmp", ".pyc", ".swp")
+DELETES = re.compile(r"\b(rm|unlink|shred)\b|-delete\b|\bgit\b.*\bclean\b", re.S)
 MAX_FILES = 5000
 DEADLINE = time.monotonic() + 6   # the harness kills a hook after 10 s and lets the command through
 UNSEEN = "\0unseen"
@@ -44,13 +47,18 @@ class TooLong(Exception):
     pass
 
 
-def run(args, cwd):
-    """Read-only command. Raises TooLong when the time allowed for the whole check is spent."""
+def in_time():
+    """Seconds left for the check; raises TooLong when there are none."""
     left = DEADLINE - time.monotonic()
     if left <= 0:
         raise TooLong
+    return left
+
+
+def run(args, cwd):
+    """Read-only git command. Raises TooLong when the time allowed for the whole check is spent."""
     try:
-        return subprocess.run(args, cwd=cwd, capture_output=True, encoding="utf-8", errors="surrogateescape", timeout=left,
+        return subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] + args, cwd=cwd, capture_output=True, encoding="utf-8", errors="surrogateescape", timeout=in_time(),
                               stdin=subprocess.DEVNULL, env={**os.environ, "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"})
     except subprocess.TimeoutExpired:
         raise TooLong
@@ -89,9 +97,9 @@ DELETE = set("supprime supprimer supprimes supprime-le supprime-la supprime-les 
 FILLER = set("je tu peux les le la l' tout tous toutes ça stp svp merci please thanks them it all both bien sûr c'est bon "
              "pour moi you can i the fichier fichiers file files dossier folder recommandé recommended s'il te plaît "
              "fais-le do that".split())
-PHRASES = re.compile(r"\b(pas de (souci|soucis|problème)|no problem|c'est bon|fais-le|do it)\b")
+PHRASES = re.compile(r"\b(pas de (souci|soucis|problème)|no problem)\b")
 ONLY = {"seulement", "uniquement", "juste", "only", "just"}
-NO = re.compile(r"\b(non|pas|ne|jamais|sans|évite\w*|garde\w*|conserve\w*|sauf|mais|attends?|no|not|never|without|keep|except|but|"
+NO = re.compile(r"\b(non|pas|ne|jamais|sans|évite\w*|gard\w*|conserv\w*|laiss\w*|sauve\w*|sauf|mais|attends?|no|not|never|without|keep\w*|kept|save\w*|except|but|"
                 r"wait)\b|\bn'|n't\b", re.I)
 # Messages a harness or a hook sends in the user's place: they are neither a yes nor a change of subject.
 AUTOMATIC = re.compile(r"^\s*(Monitor \S+ \(|The task list still has|<task-notification|<system-reminder|\[tasks\])")
@@ -101,74 +109,114 @@ def plain(text):
     return re.sub(r"\s+", " ", (text or "").replace("\u2019", "'").strip()).lower()
 
 
+def names(said, path):
+    """The words `said` ("a.csv", "data/a.csv", "/x/data/a.csv") designate this path."""
+    said = said.rstrip("/")
+    return bool(said) and ("/" + path.lower().strip("/")).endswith("/" + said.lower().lstrip("./") if said[0] != "." or "/" in said
+                                                                  else "/" + said.lower())
+
+
 def agreed(text, pending, verb=False):
     """Pending paths that a message approves. It must be made of words of agreement only; if it names files, only those
     are approved. `verb`: a bare "yes" is not enough, the text must say delete or name a file."""
-    text, named = plain(text), []
-    if "?" in text:
-        return []
-    for path in sorted(pending, key=len, reverse=True):
-        pattern = r"(?<![\w./-])(\S*/)?%s/?(?![\w/-]|\.\w)" % re.escape(os.path.basename(path).lower())
-        if re.search(pattern, text):
-            named.append(path)
-            text = re.sub(pattern, " ", text)
-    text, phrases = PHRASES.subn(" ", text)
-    words = [w.strip(".,;:!?()\"'`«»👍✅") for w in text.split()]
-    words = [w for w in words if w]
+    text = PHRASES.sub(" ", plain(text))
+    words = [w for w in (w.strip(",;:!()\"'`«»👍✅").rstrip(".") for w in text.split()) if w]
+    if "?" in text or "tu" in words and "peux" not in words or "you" in words and "can" not in words:
+        return []   # a question, or a remark about what the agent does
+    named, rest = [], []
+    for w in words:
+        about = [p for p in pending if names(w, p)] if w not in YES | DELETE | FILLER else []
+        if len(about) > 1:
+            return []   # which one?
+        named += about
+        rest += [] if about else [w]
     allowed = YES | DELETE | FILLER | (ONLY | {"et", "and"} if named else set())
-    strong = bool(DELETE & set(words)) or not verb and bool(YES & set(words) or phrases)
-    if any(w not in allowed for w in words) or not (strong or named and YES & set(words)):
+    if any(w not in allowed for w in rest) or not (DELETE & set(rest) or YES & set(rest) and (named or not verb)):
         return []
     return named or list(pending)
 
 
-def on_prompt(session, prompt):
+def last_words(transcript):
+    """Last text the agent wrote, from the end of the session's log (one JSON message per line)."""
+    try:
+        with open(transcript, "rb") as f:
+            f.seek(max(0, os.path.getsize(transcript) - 400000))
+            lines = f.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        try:
+            message = json.loads(line).get("message") or {}
+            content = message.get("content") if message.get("role") == "assistant" else None
+            text = content if isinstance(content, str) else "\n".join(
+                c.get("text") or "" for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
+        except (ValueError, AttributeError):
+            continue
+        if text.strip():
+            return text
+    return ""
+
+
+def offered(path, offer):
+    """The agent asked to delete this file: a sentence that says delete names it, or points at files named elsewhere."""
+    sentences = [x for x in re.split(r"\n+|(?<=[.?!])\s+", offer) if not NO.search(x.replace("\u2019", "'"))]
+    asks = [x for x in sentences if re.search(r"\b(supprim|effac|vire|delet|remov)", x, re.I)]
+    words = {x: [w.strip("?,;:!()|→\"'`*«»").rstrip(".") for w in x.split()] for x in sentences}
+    if any(re.search(r"\w\.\w", w) for x in asks for w in words[x]):
+        sentences = asks   # it names files itself: only those
+    return bool(asks) and any(names(w, path) for x in sentences for w in words[x])
+
+
+def on_prompt(session, prompt, transcript=""):
     if AUTOMATIC.match(prompt or ""):
         return
     s = load(session)
-    s["prompt"] = (prompt or "")[:2000]
-    s["approved"] = agreed(prompt, s.pop("pending", None) or [])
+    pending = s.pop("pending", None) or []
+    s["prompt"] = "" if pending else (prompt or "")[:2000]   # an answer is not also an order
+    s["approved"] = agreed(prompt, pending)
+    s.pop("offer", None)
+    if not pending and transcript and agreed(prompt, ["-"]):
+        s["offer"] = last_words(transcript)[-6000:]
     save(session, s)
 
 
 def on_answer(entry):
     s = load(entry["session"])
-    pending, response, args = s.get("pending") or [], entry["response"], entry["args"]
-    if not pending:
-        return
+    pending, response, args = s.pop("pending", None) or [], entry["response"], entry["args"]
+    noted = False
     if isinstance(response, dict) and isinstance(response.get("answers"), dict):
         pairs = [(str(q), str(a)) for q, a in response["answers"].items()]
+        noted = bool(response.get("annotations"))   # free text beside the choice: it may say the opposite
     else:
         text = response if isinstance(response, str) else json.dumps(response, ensure_ascii=False)
         found = re.findall(r"User (?:selected|wrote): (?:\d+\. )?([^\n\"\\]+)", text)
         pairs = [(str(args.get("question") or ""), a) for a in found[:1]] if len(found) == 1 else []
     approved = []
-    for question, answer in pairs:
-        about = [p for p in pending if os.path.basename(p).lower() in question.lower()]
-        approved += agreed(answer, about) if about else agreed(answer, pending, verb=True)
-    s.pop("pending")
+    for question, answer in [] if noted else pairs:
+        asks = re.search(r"\b(supprim|effac|vire|delet|remov)", question, re.I) and not NO.search(question)
+        about = [p for p in pending if any(names(w.strip("?,;:!()\"'`«»").rstrip("."), p) for w in question.split())]
+        approved += agreed(answer, about or pending, verb=not (asks and about))
     s["approved"] = (s.get("approved") or []) + approved
+    if not approved:
+        s["prompt"] = ""   # an answer other than yes also withdraws an earlier order
     save(entry["session"], s)
 
 
-def requested(target, prompt, folder):
-    """The user's own message asks, in a clause of its own, to delete this very target."""
-    text = (prompt or "").replace("\u2019", "'")
-    if NO.search(text):
-        return False
-    for clause in re.split(r"[;!?\n,]+|\.(?=\s|$)|\s(?:puis|et|then|and)\s", text):
-        m = re.match(r"^\s*(?:stp |please |tu peux |peux-tu |can you )?(?:supprimer?|effacer?|delete|remove|rm(?: -\w+)*)\s+"
-                     r"(?:(?:le|la|the)\s+)?(?:(?:fichier|dossier|file|folder|directory)\s+)?[`'\"]?([^\s`'\"]+)[`'\"]?"
-                     r"(?:\s+(?:stp|svp|please))?\s*$", clause, re.I)
-        if not m:
-            continue
-        said = os.path.expanduser(m.group(1)).rstrip("/")
-        if "/" in said:
-            if os.path.normpath(os.path.join(folder, said)) == os.path.normpath(target):
-                return True
-        elif said == os.path.basename(target.rstrip("/")) and target.startswith(folder.rstrip("/") + "/"):
-            return True
-    return False
+def ordered(targets, prompt, folder):
+    """Targets the user's own message orders to delete. The message must start with the order, on a single line."""
+    text = (prompt or "").replace("\u2019", "'").strip()
+    if "\n" in text or "?" in text or NO.search(text):
+        return []
+    m = re.match(r"(?:(?:stp|please|ok|oui|yes),? )?(?:supprimer?|effacer?|delete|remove|rm(?: -\w+)*)\s+(?:(?:le|la|the)\s+)?"
+                 r"(?:(?:fichier|dossier|file|folder|directory)\s+)?[`'\"]?([^\s`'\",;!]+)[`'\"]?"
+                 r"(?=\s*(?:$|[.,;!]|(?:et|puis|and|then|stp|svp|please)\b))", text, re.I)
+    if not m:
+        return []
+    said = os.path.expanduser(m.group(1).rstrip(".")).rstrip("/")
+    if "/" in said:
+        return [t for t in targets if os.path.normpath(os.path.join(folder, said)) == os.path.normpath(t)]
+    same = [t for t in targets if os.path.basename(t.rstrip("/")) == said and t.startswith(folder.rstrip("/") + "/")]
+    return same if len(same) == 1 else []
 
 
 # ---------------------------------------------------------------- reading the command
@@ -177,6 +225,11 @@ SPECIAL = "$`*?[]{}~="
 LITERAL = {c: chr(0xE000 + ord(c)) for c in SPECIAL}   # a quoted special character: means itself
 QUOTED_DOLLAR = "\uE100"                               # "$x": a variable, but its value is one word
 PLAIN = {ord(v): k for k, v in LITERAL.items()}
+WILD = {ord(LITERAL[c]): c for c in "*?["}
+
+
+def literal(path):
+    return "".join(LITERAL.get(c, c) for c in path)
 
 
 def unquote(word):
@@ -202,7 +255,7 @@ def heredoc(text, i, end_word, dashed):
     return "\n".join(body), i
 
 
-def closing(text, i, opened, closed):
+def closing(text, i, opened, closed, arithmetic=False):
     """Index of the character that closes the group whose content starts at i."""
     depth, quote, waiting = 1, "", []
     while i < len(text):
@@ -213,6 +266,13 @@ def closing(text, i, opened, closed):
             quote = "" if c == quote else quote
         elif c in "'\"":
             quote = c
+        elif arithmetic and c in "<#":
+            pass
+        elif c == "#" and text[i - 1] in " \t\n(;":
+            i = text.find("\n", i)
+            if i < 0:
+                raise Unreadable
+            continue
         elif text.startswith("<<<", i):
             i += 3
             continue
@@ -238,7 +298,8 @@ def closing(text, i, opened, closed):
 
 
 def tokens(text):
-    """[(kind, value)]: "word" (specials that were quoted are marked), "op", "sub" (a command substitution), "body" (heredoc)."""
+    """[(kind, value)]: "word" (specials that were quoted are marked), "op", "sub" (a command substitution), "body" (heredoc).
+    An unknown part of a word is written $()."""
     out, word, i, waiting = [], None, 0, []
 
     def flush():
@@ -256,6 +317,8 @@ def tokens(text):
             if end >= len(text):
                 raise Unreadable
             inner, after = text[i + 1:end], end + 1
+        elif text.startswith("$((", i):
+            return sign + "()", closing(text, i + 2, "(", ")", arithmetic=True) + 1
         elif text.startswith("$(", i):
             end = closing(text, i + 2, "(", ")")
             inner, after = text[i + 2:end], end + 1
@@ -319,7 +382,7 @@ def tokens(text):
                 d = HEREDOC.match(text, start)
                 if not d:
                     raise Unreadable
-                waiting.append((d.group(2).strip("'\"\\"), bool(d.group(1))))
+                waiting.append((d.group(2).strip("'\"\\"), bool(d.group(1)), d.group(2)[0] in "'\"\\"))
                 i = d.end()
             elif text.startswith("(", i):
                 pass   # <(command): read as a subshell
@@ -328,19 +391,26 @@ def tokens(text):
         elif c == "\n":
             flush()
             i += 1
-            for w in waiting:
-                body, i = heredoc(text, i, *w)
+            for end_word, dashed, quoted in waiting:
+                body, i = heredoc(text, i, end_word, dashed)
                 out.append(("body", body))
+                if not quoted:   # its $(…) and `…` run
+                    out += [t for t in tokens('"%s"' % body.replace('"', "")) if t[0] == "sub"]
             waiting = []
             out.append(("op", "\n"))
+        elif c == "(" and word is not None and (word[-1:] in "=!?*+@"):   # array, extended wildcard: not followed
+            word, i = word + "$()", closing(text, i + 1, "(", ")") + 1
+        elif text.startswith("((", i) and word is None:
+            i = closing(text, i + 1, "(", ")", arithmetic=True) + 1
         elif c in ";&|()":
             if c == "&" and text.startswith("&>", i):
                 flush()
                 i += 1
                 continue
             flush()
+            c = c * 2 if c in "&|" and text.startswith(c * 2, i) else c
             out.append(("op", c))
-            i += 1
+            i += len(c)
         else:
             word = (word or "") + c
             i += 1
@@ -363,12 +433,13 @@ def braces(word):
 class Reader:
     """Follows a command line (folders, variables) and collects what it deletes and what it creates."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, text=""):
         self.folders = [folder]   # several when `cd` goes to a folder that does not exist yet; None = unknown
         self.variables = {"HOME": [str(Path.home())], "PWD": [folder]}
         if os.environ.get("TMPDIR"):
             self.variables["TMPDIR"] = [os.environ["TMPDIR"]]
         self.deleted, self.created, self.listening = [], [], False
+        self.moved, self.traps, self.text, self.piped = {}, [], text, False
 
     # -- words
 
@@ -377,12 +448,13 @@ class Reader:
         folder keeps its unknown part: what is there can be deleted anyway."""
         values = braces(word)
         for name, options in self.variables.items():
-            pattern = re.compile(r"([$\uE100])(?:\{%s\}|%s(?!\w))" % (name, name))
+            pattern = re.compile(r"([$\uE100])(?:\{%s\}|%s(?!\w))" % (re.escape(name), re.escape(name)))
             if options is None or not any(pattern.search(v) for v in values):
                 continue
             if any(re.search(r"\s", o) and any(m.group(1) == "$" for v in values for m in pattern.finditer(v)) for o in options):
                 return None   # unquoted: the shell may split it into several words
-            values = [pattern.sub(lambda _: o, v) for v in values for o in options]
+            # without quotes, a wildcard kept in the value becomes one again
+            values = [pattern.sub(lambda m: o if m.group(1) != "$" else o.translate(WILD), v) for v in values for o in options]
         for v in values:
             if (re.search(r"[$\uE100]", v) or re.search(r"\{\w+\.\.\w+", v)) and not temporary(v):
                 return None
@@ -398,7 +470,7 @@ class Reader:
                 if folder is None:
                     found.append(UNSEEN)
                 elif re.search(r"[*?\[]", v):
-                    pattern = "".join("[%s]" % PLAIN[ord(c)] if ord(c) in PLAIN and PLAIN[ord(c)] in "*?[" else c for c in v)
+                    pattern = "".join("[%s]" % PLAIN[ord(c)] if ord(c) in PLAIN and PLAIN[ord(c)] in "*?[" else c for c in v.replace("[^", "[!"))
                     found += [os.path.join(folder, p) for p in
                               glob.glob(os.path.join(glob.escape(folder), unquote(pattern)), recursive=True)]
                 else:
@@ -411,7 +483,7 @@ class Reader:
         if depth > 4:
             self.deleted.append(UNSEEN)
             return
-        words, bodies, after, saved = [], [], None, []
+        words, bodies, after, saved, before = [], [], None, [], ";"
         self.listening = False   # a shell of this line reads its commands from a heredoc or a <<<
         for kind, value in tokens(text) + [("op", "\n")]:
             if kind == "word" and after:
@@ -431,8 +503,11 @@ class Reader:
             else:
                 after = None
                 if words:
-                    self.command(words, depth)
-                words = []
+                    folders = self.folders
+                    self.command(words, depth, before)
+                    if self.folders is not folders and (before in ("||", "|") or value == "|"):
+                        self.folders = list(dict.fromkeys(self.folders + folders))   # this cd may not count
+                before, words = value, []
                 if value == "(":
                     saved.append((list(self.folders), dict(self.variables)))
                 elif value == ")" and saved:
@@ -442,6 +517,9 @@ class Reader:
                         for body in bodies:
                             self.inside(body, depth)
                     bodies, self.listening = [], False
+        if depth == 0:
+            while self.traps:
+                self.inside(self.traps.pop(), depth)
 
     def inside(self, text, depth):
         """A command run in its own shell: same deletions, but its cd and variables do not come out."""
@@ -471,22 +549,27 @@ class Reader:
             self.folders = list(dict.fromkeys(new + [f for f, n in zip(self.folders, new) if n and not os.path.isdir(n)]))
         self.variables["PWD"] = None if None in self.folders else list(self.folders)
 
-    def command(self, words, depth):
-        while words and (words[0] in KEYWORDS or re.match(r"^\w+=", words[0])):
+    def command(self, words, depth, before=";"):
+        while words and (words[0] in KEYWORDS or words[0] == "function" or re.match(r"^\w+=", words[0])):
             if "=" in words[0]:
                 self.assign(words[0])
-            words = words[1:]
+            words = words[2 if words[0] == "function" else 1:]
         if not words:
             return
         name, args = os.path.basename(unquote(words[0])), words[1:]
         if name in WRAPPERS:
-            known = DELETERS | SHELLS | {"find", "git", "xargs", "eval"}
-            at = next((i for i, a in enumerate(args) if os.path.basename(unquote(a)) in known), None)
-            if at is None:
-                return
-            name, args = os.path.basename(unquote(args[at])), args[at + 1:]
+            # `sudo -u bob rm`: past the options, their values, the durations and the assignments
+            known = DELETERS | SHELLS | RUNNERS | {"find", "git", "eval"}
+            for i, a in enumerate(args):
+                name = os.path.basename(unquote(a))
+                if name in known:
+                    return self.command([name] + args[i + 1:], depth, before)
+                if not (re.match(r"^(-|\d|\w+=)", a) or name in WRAPPERS or i and args[i - 1].startswith("-")):
+                    return None
+            return None
         if name == "for" and len(args) > 2 and args[1] == "in":
-            values = [p for a in args[2:] for p in (self.paths(a) if re.search(r"[*?\[]", a) else self.expand(a) or [UNSEEN])]
+            values = [p for a in args[2:] for p in (map(literal, self.paths(a)) if re.search(r"[*?\[]", a)
+                                                    else self.expand(a) or [UNSEEN])]
             self.variables[args[0]] = None if UNSEEN in values else values
         elif name in ("export", "local", "declare", "readonly", "typeset"):
             for a in args:
@@ -494,7 +577,8 @@ class Reader:
                     self.assign(a)
         elif name in ("read", "mapfile", "readarray"):
             for a in args:
-                self.variables[a] = None
+                if re.match(r"^\w+$", a):
+                    self.variables[a] = None
         elif name in ("cd", "pushd"):
             self.go_to(args)
         elif name == "popd":
@@ -504,25 +588,36 @@ class Reader:
             for a in [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]:
                 self.deleted += self.paths(a)
         elif name in SHELLS:
-            at = next((i for i, a in enumerate(args) if re.match(r"^-\w*c\w*$", a)), None)
-            if at is not None:
-                script = next((a for a in args[at + 1:] if not a.startswith("-")), "")
+            script, i = None, 0
+            while i < len(args) and args[i].startswith("-"):
+                if re.match(r"^-\w*c", args[i]):
+                    script = next((a for a in args[i + 1:] if not a.startswith("-")), "")
+                    break
+                i += 2 if re.match(r"^-\w*[oO]$", args[i]) else 1
+            if script is not None:
                 self.inside(self.script(script), depth)
-            elif not [a for a in args if not a.startswith("-")]:
+            elif i >= len(args) or "-s" in args:
                 self.listening = True
+                if before == "|" and DELETES.search(self.text):
+                    self.deleted.append(UNSEEN)
         elif name == "eval":
             self.read(" ".join(self.script(a) for a in args), depth + 1)
         elif name == "trap" and args:
-            self.inside(self.script(args[0]), depth)
-        elif name == "xargs":
-            plain_args = [unquote(a) for a in args]
-            for before, a in zip([""] + plain_args, plain_args):
-                if os.path.basename(a) in DELETERS and before != "git" or " " in a and re.search(r"\b(rm|unlink|shred)\b", a):
-                    self.deleted.append(UNSEEN)
+            self.traps.append(self.script(args[0]))
+        elif name in RUNNERS:
+            words = [unquote(a) for a in args]
+            runs = any(os.path.basename(a) in DELETERS and last != "git" for last, a in zip([""] + words, words))
+            script = any(os.path.basename(a) in SHELLS for a in words) and any(DELETES.search(a) for a in words)
+            if script or runs and not (before == "|" and self.piped):
+                self.deleted.append(UNSEEN)
         elif name == "find":
-            self.find(args)
+            self.piped = self.only_worthless(args)
+            if any(unquote(a) == "-delete" or DELETES.search(unquote(a)) for a in args) and not self.piped:
+                self.deleted.append(UNSEEN)
         elif name == "git":
             self.git(args)
+        elif name == "mv":
+            self.move([a for a in args if not a.startswith("-")])
         elif name in CREATORS:
             for a in args:
                 if not a.startswith("-"):
@@ -533,102 +628,78 @@ class Reader:
         """Text of a script given as a word: "$x" is a variable again."""
         return unquote(word).replace(QUOTED_DOLLAR, "$")
 
-    def find(self, args):
-        """What a deleting `find` would delete, listed by the same search with its actions removed."""
-        search, deletes, unsure, i = [], False, False, 0
-        while i < len(args):
-            a = unquote(args[i])
-            if a in ("-exec", "-execdir", "-ok", "-okdir"):
-                end = next((j for j in range(i + 1, len(args)) if args[j] in (";", "+") and (args[j] == ";" or args[j - 1] == "{}"
-                            or unquote(args[j - 1]) == "{}")), len(args))
-                run_by_find = [unquote(x) for x in args[i + 1:end]]
-                if run_by_find and os.path.basename(run_by_find[0]) in DELETERS:
-                    deletes = True
-                    search.append("-print0")
-                else:   # another command: never run here, and it may decide what the rest of the search sees
-                    unsure = True
-                    deletes = deletes or any(re.search(r"\b(rm|unlink|shred)\b", x) for x in run_by_find)
-                i = end + 1
-                continue
-            if a == "-delete":
-                deletes = True
-                search.append("-print0")
-            elif a.startswith("-fprint") or a == "-fls":
-                unsure = True
-            elif a not in ("-print", "-print0", "-ls"):
-                search.append(args[i])
+    def move(self, args):
+        """mv: what is later deleted under the new name is the old file."""
+        *sources, to = [self.paths(a) for a in args] or [[]]
+        for source in [p for ps in sources for p in ps if p != UNSEEN]:
+            for t in to:
+                if t != UNSEEN:
+                    t = os.path.join(t, os.path.basename(source.rstrip("/"))) if os.path.isdir(t) else t
+                    self.moved[os.path.normpath(t)] = source
+
+    def only_worthless(self, args):
+        """This `find` can only return worthless files: every branch asks for a cache or a temporary name, or it only
+        searches temporary folders."""
+        words = [self.expand(a) for a in args]
+        if any(w is None or len(w) != 1 for w in words):
+            return False
+        words = [w[0] for w in words]
+        at = next((i for i, w in enumerate(words) if re.match(r"^[-(!]", unquote(w))), len(words))
+        if at and all(temporary(unquote(w)) for w in words[:at]):
+            return True
+        words, i, asked = [unquote(w) for w in words[at:]], 0, False
+        while i < len(words):
+            w = words[i]
+            if w in ("-name", "-iname") and i + 1 < len(words):
+                if words[i + 1] not in REGENERABLE and not (words[i + 1][:1] == "*" and words[i + 1][1:] in WORTHLESS):
+                    return False
+                asked, i = True, i + 2
+            elif w in ("-type", "-maxdepth", "-mindepth"):
+                i += 2
+            elif w in ("-o", "-or"):
+                j = i + 1
+                while words[j:j + 1] == ["("]:
+                    j += 1
+                if words[j:j + 1] not in (["-name"], ["-iname"]):
+                    return False
+                i += 1
+            elif w == "-exec":
+                return asked and os.path.basename("".join(words[i + 1:i + 2])) in DELETERS
+            elif w in ("(", ")", "-print", "-print0", "-delete", "-depth", "-prune"):
+                i += 1
             else:
-                search.append("-true")
-            i += 1
-        if not deletes:
-            return
-        values = [self.expand(a) for a in search]
-        if unsure or None in self.folders or any(v is None or len(v) != 1 for v in values):
-            self.deleted.append(UNSEEN)
-            return
-        for folder in self.folders:
-            if not os.path.isdir(folder):
-                continue
-            starts = []   # the starting points may hold wildcards; the tests after them are patterns for find itself
-            rest = [v[0] for v in values]
-            while rest and not re.match(r"^[-(!]", unquote(rest[0])):
-                starts += self.paths(rest.pop(0))
-            done = run(["find"] + (starts or ["."]) + [unquote(r) for r in rest], folder)
-            errors = [e for e in done.stderr.splitlines() if "No such file" not in e and "ermission" not in e]
-            self.deleted += [os.path.join(folder, p) for p in done.stdout.split("\0") if p]
-            if errors:
-                self.deleted.append(UNSEEN)
+                return False
+        return asked
 
     def git(self, args):
-        folders, options, i = self.folders, False, 0
+        reader, i = Reader(None), 0
+        reader.folders, reader.variables = self.folders, self.variables
         while i < len(args) and args[i].startswith("-"):
             if args[i] == "-C" and i + 1 < len(args):
-                into = self.paths(args[i + 1])
-                folders = [None if p == UNSEEN else p for p in into]
-                i += 1
-            elif args[i] in ("-c", "--git-dir", "--work-tree", "--namespace"):
-                options = True
-                i += 1
-            elif re.match(r"^--(git-dir|work-tree|config-env)", args[i]):
-                options = True
-            i += 1
+                reader.folders = [None if p == UNSEEN else p for p in reader.paths(args[i + 1])]
+            i += 2 if args[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") else 1
         name, args = (args[i], args[i + 1:]) if i < len(args) else ("", [])
         end = args.index("--") if "--" in args else len(args)
         flags = [a for a in args[:end] if a.startswith("-")]
         short = "".join(f[1:].split("e")[0] for f in flags if not f.startswith("--"))
         others = [a for a in args[:end] if not a.startswith("-")] + args[end + 1:]
-        forced = "f" in short or "--force" in flags
-        reader = Reader(None)
-        reader.folders, reader.variables = folders, self.variables
-        if name == "rm" and forced and "--cached" not in flags:
+        if not ("f" in short or "--force" in flags):
+            return   # git itself then refuses to lose changes
+        if name == "rm" and "--cached" not in flags:
             self.deleted += [p for a in others for p in reader.paths(a)]
-        elif name == "worktree" and others[:1] == ["remove"] and forced:
-            self.deleted += [p for a in others[1:] for p in reader.paths(a)]
-        elif name == "clean" and forced and "n" not in short and "--dry-run" not in flags:
-            if options or None in folders or any(f.startswith("-e") or f.startswith("--exclude") or "e" in f[1:] and f[1] != "-"
-                                                 for f in flags):
-                self.deleted.append(UNSEEN)
-                return
-            dry = ["git", "-c", "core.quotePath=false", "clean", "-n"] + ["-" + c for c in "dxX" if c in short]
-            dry += ["-ff"] if short.count("f") + flags.count("--force") > 1 else []
-            only = [reader.expand(a) for a in others]
-            if None in only:
-                self.deleted.append(UNSEEN)
-                return
-            for folder in folders:
-                listed = run(dry + ["--"] + [unquote(v) for vs in only for v in vs], folder).stdout
-                for line in listed.splitlines():
-                    if line.startswith("Would remove "):
-                        path = line[len("Would remove "):]
-                        self.deleted.append(UNSEEN if path.startswith('"') else os.path.join(folder, path))
+        elif name == "worktree" and others[:1] == ["remove"]:
+            found = [p for a in others[1:] for p in reader.paths(a)]
+            self.deleted += [p if p == UNSEEN or os.path.isdir(p) or temporary(p) else UNSEEN for p in found]
+        elif name == "clean" and "n" not in short and "--dry-run" not in flags:
+            self.deleted.append(UNSEEN)
 
 
 def read(command, folder):
-    reader = Reader(folder)
+    reader = Reader(folder, command)
     try:
         reader.read(command)
-    except Unreadable:
-        if re.search(r"\b(rm|unlink|shred|clean|delete)\b", command):
+    except (Unreadable, RecursionError):
+        if DELETES.search(command):
             reader.deleted.append(UNSEEN)
     return reader
 
@@ -649,8 +720,8 @@ def only_here(repo):
     """The repository holds commits or stashes that are on no remote. A linked worktree (.git file) keeps none itself."""
     if not os.path.isdir(os.path.join(repo, ".git")):
         return False
-    log = run(["git", "log", "--oneline", "-1", "HEAD", "--branches", "--tags", "--not", "--remotes"], repo)
-    return bool(log.stdout.strip()) or bool(run(["git", "stash", "list"], repo).stdout.strip())
+    log = run(["log", "--oneline", "-1", "HEAD", "--branches", "--tags", "--not", "--remotes"], repo)
+    return bool(log.stdout.strip()) or bool(run(["stash", "list"], repo).stdout.strip())
 
 
 class Git:
@@ -662,8 +733,8 @@ class Git:
     def gives_back(self, repo, path):
         if repo not in self.safe:
             # H = ordinary tracked file; S or lower case = git was told not to look at its changes
-            tracked = run(["git", "ls-files", "-v", "-z"], repo)
-            changed = run(["git", "diff", "--no-ext-diff", "--name-only", "-z", "HEAD"], repo)
+            tracked = run(["ls-files", "-v", "-z"], repo)
+            changed = run(["diff", "--no-ext-diff", "--name-only", "-z", "HEAD"], repo)
             ok = tracked.returncode == 0 and changed.returncode == 0
             self.safe[repo] = ({t[2:] for t in tracked.stdout.split("\0") if t.startswith("H ")}
                                - set(changed.stdout.split("\0"))) if ok else set()
@@ -677,7 +748,7 @@ class Git:
             return False
         folder = os.path.join(repo, *parts[:at + 1])
         if folder not in self.ignored:
-            self.ignored[folder] = os.path.isdir(folder) and run(["git", "check-ignore", "-q", folder], repo).returncode == 0
+            self.ignored[folder] = os.path.isdir(folder) and run(["check-ignore", "-q", folder], repo).returncode == 0
         return self.ignored[folder]
 
 
@@ -702,6 +773,7 @@ def lost(target, created, git):
     files, found = [], []
     if os.path.isdir(target):
         for top, dirs, names in os.walk(target):
+            in_time()
             if ".git" in dirs and only_here(top):
                 found.append((top, None, "commits or stashes that are on no remote"))
             repo = repository(top)
@@ -714,11 +786,12 @@ def lost(target, created, git):
     else:
         files = [target]
     for f in files[:MAX_FILES]:
+        in_time()
         try:
             size = os.lstat(f).st_size
         except OSError:
             continue
-        if os.path.islink(f) or size == 0 or f.endswith(WORTHLESS) or os.path.basename(f) in REGENERABLE or f in created:
+        if os.path.islink(f) or size == 0 or f.endswith(WORTHLESS) or os.path.basename(f) in REGENERABLE or covered(f, created):
             continue
         repo = repository(os.path.dirname(f))
         if not (repo and (git.gives_back(repo, f) or git.built(repo, f))):
@@ -735,35 +808,37 @@ def describe(item):
     return "%s (%s)" % (path, detail or ("%d bytes" % size if size < 1024 else "%.1f KB" % (size / 1024)))
 
 
-UNSEEN_REASON = ("Nothing was run: this command deletes files, but which ones cannot be checked (variable, xargs, substitution, "
-                 "or too many files). List them first, then write each path in full in a plain rm command.")
+UNSEEN_REASON = ("Nothing was run: this command deletes files in a form that cannot be checked (find -delete, xargs, git clean, "
+                 "unknown variable, too many files…). List them first, then delete them with a plain `rm` and paths written in full.")
+
+
+def judge(entry, s):
+    """(files that would be lost, True if something could not be read, files the command will create)"""
+    folder = entry["folder"] or os.getcwd()
+    reader = read(entry["command"], folder)
+    targets = [t for t in dict.fromkeys(reader.deleted) if t != UNSEEN]
+    targets = list(dict.fromkeys(t if os.path.lexists(t) else reader.moved.get(os.path.normpath(t), t) for t in targets))
+    ordered_now, approved, created = ordered(targets, s.get("prompt"), folder), s.get("approved") or [], s.get("created") or []
+    found, git = [], Git()
+    for path in [real(t) for t in targets if t not in ordered_now]:
+        if not covered(path, approved):
+            found += [x for x in lost(path, created, git) if not covered(x[0], approved) and not offered(x[0], s.get("offer") or "")]
+    # a file moved into a folder the agent created is not the agent's
+    s["created"] = [c for c in created if not any(covered(real(m), [c]) for m in reader.moved)]
+    new = [p for p in dict.fromkeys(map(real, reader.created)) if p not in created and not temporary(p)]
+    return found, UNSEEN in reader.deleted, new
 
 
 def on_command(entry):
-    folder = entry["folder"] or os.getcwd()
-    s, found, unseen = load(entry["session"]), [], False
-    created = set(s.get("created") or [])
+    s = load(entry["session"])
+    before = json.dumps(s)
     try:
-        reader = read(entry["command"], folder)
-        targets = list(dict.fromkeys(reader.deleted))
-        unseen = UNSEEN in targets
-        git, approved = Git(), s.get("approved") or []
-        for t in targets:
-            if t == UNSEEN or requested(t, s.get("prompt"), folder):
-                continue
-            path = real(t)
-            if not covered(path, approved):
-                found += [x for x in lost(path, created, git) if not covered(x[0], approved)]
-        new = [p for p in dict.fromkeys(map(real, reader.created)) if p not in created and not temporary(p)]
-    except TooLong:
-        unseen, new = True, []
+        found, unseen, new = judge(entry, s)
+    except Exception:   # out of time, or a bug: a command that deletes must then be written more plainly
+        found, unseen, new = [], bool(DELETES.search(entry["command"])), []
+    reason = ""
     if found:
         s["pending"] = list(dict.fromkeys((s.get("pending") or []) + [x[0] for x in found]))
-    if new and not found and not unseen:
-        s["created"] = (s.get("created") or [])[-500:] + new
-    if found or new:
-        save(entry["session"], s)
-    if found:
         more = ", and %d more" % (len(found) - 5) if len(found) > 5 else ""
         reason = ("Nothing was run: no other copy exists of %s%s. Read what would be lost, tell the user in plain words, ask "
                   "whether to delete, and end your turn: a plain yes allows it, then run the same command again. Do not get "
@@ -772,9 +847,12 @@ def on_command(entry):
                   % (", ".join(map(describe, found[:5])), more))
     elif unseen:
         reason = UNSEEN_REASON
-    else:
-        return
-    host.emit({"decision": "deny", "reason": reason}, entry)
+    elif new:
+        s["created"] = (s.get("created") or [])[-500:] + new
+    if reason:
+        host.emit({"decision": "deny", "reason": reason}, entry)
+    if json.dumps(s) != before:
+        save(entry["session"], s)
 
 
 def on_write(entry):
@@ -789,8 +867,10 @@ def on_write(entry):
 def main():
     try:
         entry = host.read(sys.stdin)
+        if state_file("").with_name("free").exists():
+            return
         if entry["event"] == "prompt" and not entry["subagent"]:
-            on_prompt(entry["session"], entry["prompt"])
+            on_prompt(entry["session"], entry["prompt"], entry["transcript"])
         elif entry["event"] == "after_tool" and entry["family"] == "question":
             on_answer(entry)
         elif entry["event"] == "before_tool" and entry["family"] == "shell":
