@@ -8,7 +8,7 @@
 ^\.rulesync/extras/claude/\.claude-plugin/plugin\.json$	plugin manifest: path and description imposed by the format
 ^\.rulesync/extras/claude/README\.md$	readme of the Claude Code plugin
 ^\.rulesync/extras/claude/hooks/(compaction-snapshot\.sh|enable-native-tasks\.py|skills-auto\.sh|register\.tsx|panel\.test\.tsx|native_list\.py)$	hooks specific to Claude (compaction, native list, panel): no equivalent elsewhere
-^\.rulesync/extras/claude/hooks/test_(enable_native_tasks|require_tasks|task_reminder|stop_tasks|guard_bash|context_rules)\.py$	hook tests, native Claude payload (behaviour under Claude is still tested as is)
+^\.rulesync/extras/claude/hooks/test_(enable_native_tasks|require_tasks|task_reminder|stop_tasks|guard_bash|guard_delete|context_rules)\.py$	hook tests, native Claude payload (behaviour under Claude is still tested as is)
 ^\.rulesync/extras/claude/hooks/guard-test-weaken\.py$	`.claude/test-weaken-ok` file already placed in repositories
 ^\.rulesync/extras/claude/hooks/test_guard_test_weaken\.py$	test of the `.claude/test-weaken-ok` file
 ^\.rulesync/extras/claude/hooks/jev/	Jev: router and ledger specific to Claude (model, transcript, ~/.claude folder)

@@ -56,7 +56,7 @@ def copy_tree(src, dst):
 
 # Guards and context hooks: too short a timeout makes them silently skip (fail open), hence at least 10 s.
 MIN_TIMEOUT = 10
-SAFEGUARDS = {("guard-bash.py", ""), ("guard-test-weaken.py", ""), ("require-tasks.py", ""),
+SAFEGUARDS = {("guard-bash.py", ""), ("guard-delete.py", ""), ("guard-test-weaken.py", ""), ("require-tasks.py", ""),
               ("stop-tasks.py", ""), ("guard-unbounded-wait.py", ""), ("jev", "branch"),
               ("context.py", None), ("compaction-snapshot.sh", "")}   # args None = whatever the arguments
 

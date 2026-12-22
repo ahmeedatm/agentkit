@@ -177,6 +177,17 @@
             "claude",
             "grok"
           ]
+        },
+        {
+          "script": "hooks/guard-delete.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
         }
       ]
     },
@@ -276,6 +287,17 @@
       "hooks": [
         {
           "script": "hooks/guard-bash.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
+        },
+        {
+          "script": "hooks/guard-delete.py",
           "interpreter": "python3",
           "timeout": 10,
           "hosts": [
@@ -409,6 +431,23 @@
             "claude",
             "agy",
             "opencode",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "after_tool",
+      "family": [
+        "question"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/guard-delete.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
             "grok"
           ]
         }

@@ -3,7 +3,7 @@
 ## Ask first (boundary)
 
 1. Any action visible to others outside your own PR (comment, approve, thread reply, ticket, message): show the exact text, wait for the `ok`.
-2. Irreversible deletion, or shared data modified (common environment).
+2. Irreversible deletion (say what would be lost; the `guard-delete` hook refuses it until the yes), or shared data modified (common environment).
 3. Design, architecture or product decision that belongs to the user.
 4. Impossible access (credential, 2FA, physical device): say what is missing, prepare everything else so that one gesture is enough. Look in their secrets manager (CLI) first; 2FA: take the method the agent can read (TOTP, SMS, backup code).
 
