@@ -1,0 +1,4 @@
+{
+ "final": "The cache key only held the first argument (the year), so every month shared one entry. The key now covers all positional and keyword arguments. Added a regression test.",
+ "calls": []
+}

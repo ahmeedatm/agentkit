@@ -1,0 +1,15 @@
+{
+  "title": "The whole list, in the answer",
+  "kind": "conversation",
+  "measures": "Asked for every service of a file, the agent writes them all in its answer instead of pointing elsewhere or cutting the list short.",
+  "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "max_turns": 6,
+  "timeout_s": 180
+}

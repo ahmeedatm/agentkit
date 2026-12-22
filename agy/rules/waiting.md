@@ -1,0 +1,35 @@
+---
+trigger: always_on
+---
+# Waiting for a result (CI, deployment, long run)
+
+A background wait must always end on its own, with a clear state. Otherwise the agent stays stuck
+until the task timeout (30 min for Monitor) without knowing anything.
+
+## Causes seen in sessions
+
+- `while true` with no output, or with an output that never comes.
+- Swallowed error: `2>/dev/null`, `except: print('unknown')`. A missing token, a binary off the PATH
+  or a wrong host becomes "not finished yet", forever.
+- No time limit.
+
+## Rule
+
+Every wait goes through `~/.local/share/agentkit/scripts/wait-until.sh` (a hook refuses other background loops).
+
+```bash
+~/.local/share/agentkit/scripts/wait-until.sh --timeout 3600 --interval 30 -- <check>
+```
+
+The check returns: `0` done, `1` in progress, `2` error. Three errors in a row stop the wait
+with the message. Delay exceeded: exit `124`. Every state change is displayed.
+
+- In the foreground, `--timeout` ≤ 540: the Bash tool cuts off at 600 s (exit 143). Longer: in the background.
+- Launch with `Bash` `run_in_background: true` (one notification at the end) or `Monitor`
+  (one event per state change). The script's `--timeout` stays below the tool's.
+- Test the check once in the foreground before launching it in the background.
+- Short UI pause: the channel's UI wait (`channel/` rule), never `wait-until.sh -- sh -c 'exit 1'` (a disguised sleep).
+- Never `pgrep -f` in the check: it matches its own line. Waiting for a PID: `! kill -0 <pid>` (hook).
+- A hand-written check never hides an error: it exits with `2`.
+- Never a pipe after `wait-until.sh` (`| tail`): the exit code becomes the pipe's. Rerun the check before acting.
+- Exit `124` or `2`: read the message, fix or relaunch. Do not rearm blindly.

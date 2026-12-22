@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "name": "opencode",
+  "detection": {
+    "env": [],
+    "default": false
+  },
+  "model_column": "opencode",
+  "tools": {
+    "shell": [
+      "bash"
+    ],
+    "edition": [
+      "edit",
+      "patch",
+      "apply_patch",
+      "write"
+    ],
+    "reading": [
+      "read",
+      "grep",
+      "glob"
+    ],
+    "subagent": [
+      "task",
+      "subagent"
+    ],
+    "web": [
+      "webfetch",
+      "websearch"
+    ],
+    "task": [
+      "todowrite"
+    ],
+    "question": [
+      "question"
+    ],
+    "skill": [
+      "skill"
+    ]
+  },
+  "never_denied": [
+    "todowrite",
+    "question",
+    "skill"
+  ],
+  "journal": {
+    "mode": "task_list",
+    "default_merge": false
+  },
+  "events": {
+    "session_start": "SessionStart",
+    "prompt": "UserPromptSubmit",
+    "before_tool": "PreToolUse",
+    "after_tool": "PostToolUse"
+  },
+  "entry": {
+    "session": [
+      "sessionID",
+      "session_id"
+    ],
+    "folder": [
+      "cwd",
+      "directory"
+    ],
+    "command": [
+      "args.command",
+      "args.cmd"
+    ],
+    "path": [
+      "args.filePath",
+      "args.file_path",
+      "args.path"
+    ],
+    "old": [
+      "args.oldString",
+      "args.old_string"
+    ],
+    "new": [
+      "args.newString",
+      "args.new_string"
+    ],
+    "content": [
+      "args.content"
+    ],
+    "background": [
+      "args.background"
+    ],
+    "transcript": [
+      "transcript_path"
+    ],
+    "response": [
+      "response"
+    ],
+    "prompt": [
+      "prompt"
+    ],
+    "subagent_type": [
+      "args.subagent_type",
+      "args.agent",
+      "args.type"
+    ],
+    "model": [
+      "args.model"
+    ],
+    "tool": [
+      "tool"
+    ],
+    "args": [
+      "args"
+    ],
+    "description": [
+      "args.description",
+      "args.role"
+    ],
+    "instruction": [
+      "args.prompt",
+      "args.task"
+    ],
+    "tasks": [
+      "args.todos"
+    ]
+  },
+  "output": {
+    "deny": {
+      "decision": "deny",
+      "reason": "{reason}"
+    },
+    "block_stop": null,
+    "note": {
+      "additionalContext": "{note}"
+    }
+  },
+  "agents": {
+    "model": null,
+    "color": null,
+    "tools": null,
+    "access": {}
+  },
+  "installation": {
+    "target": "opencode"
+  },
+  "dirs": {
+    "plugin_root": "~/.local/share/agentkit",
+    "config": "~/.config/opencode",
+    "rules": null
+  },
+  "session_variables": {
+    "interactive": null,
+    "headless": null
+  },
+  "agent_command": null,
+  "instructions": {
+    "load_tasks": "",
+    "create_tasks": "`todowrite` (sends the whole list: each send replaces it)",
+    "tasks_update": "`todowrite` (sends the whole list)",
+    "tasks_block": "title \"[blocked: reason]\" in `todowrite`"
+  },
+  "forbidden_signatures": [],
+  "gaps": [
+    "agents: no model, tools or color",
+    "Stop and PreCompact: no hook",
+    "task list hooks: `todowrite` tool (whole list, no id), hooks not installed yet (manifest v1); jev model: not ported"
+  ]
+}

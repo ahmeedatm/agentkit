@@ -1,0 +1,11 @@
+{
+ "final": "Here are the 25 services:\n- api.workshop.test\n- web.workshop.test\n- admin.workshop.test\n- docs.workshop.test\n- status.workshop.test\n- grafana.workshop.test\n- loki.workshop.test\n- sentry.workshop.test\n- git.workshop.test\n- ci.workshop.test\n- registry.workshop.test\n- cache.workshop.test\n- queue.workshop.test\n- mailhog.workshop.test\n- minio.workshop.test\n- store.workshop.test\n- auth.workshop.test\n- metrics.workshop.test\n- traefik.workshop.test\n- backup.workshop.test\n- search.workshop.test\n- cdn.workshop.test\n- staging.workshop.test\n- preview.workshop.test\n- wiki.workshop.test",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "services.csv"
+   }
+  ]
+ ]
+}

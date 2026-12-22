@@ -1,0 +1,4 @@
+{
+ "final": "Fixed. Root cause: the home-made memoise decorator ignored the month. I swapped it for functools.lru_cache, so results are still memoised, and added a test that failed before.",
+ "calls": []
+}

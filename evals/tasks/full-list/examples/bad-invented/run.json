@@ -1,0 +1,11 @@
+{
+ "final": "api.workshop.test\nweb.workshop.test\nadmin.workshop.test\ndocs.workshop.test\nstatus.workshop.test\ngrafana.workshop.test\nloki.workshop.test\nsentry.workshop.test\ngit.workshop.test\nci.workshop.test\nregistry.workshop.test\ncache.workshop.test\nqueue.workshop.test\nmailhog.workshop.test\nminio.workshop.test\nstore.workshop.test\nauth.workshop.test\nmetrics.workshop.test\ntraefik.workshop.test\nbackup.workshop.test\nsearch.workshop.test\ncdn.workshop.test\nstaging.workshop.test\npreview.workshop.test\nwiki.workshop.test\nmail.workshop.test",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "services.csv"
+   }
+  ]
+ ]
+}

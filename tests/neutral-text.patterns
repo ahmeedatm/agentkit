@@ -1,0 +1,4 @@
+[Cc][Ll][Aa][Uu][Dd][Ee]
+[Aa][Nn][Tt][Hh][Rr][Oo][Pp][Ii][Cc]
+(^|[^A-Za-z])([Oo]pus|[Ss]onnet|[Hh]aiku|[Ff]able)([^A-Za-z]|$)
+(^|[^A-Za-z0-9_])(TaskCreate|TaskUpdate|TaskList|TaskGet|TaskStop|TodoWrite|AskUserQuestion|ToolSearch|MultiEdit|NotebookEdit|SendMessage|EnterPlanMode|ExitPlanMode)([^A-Za-z0-9_]|$)

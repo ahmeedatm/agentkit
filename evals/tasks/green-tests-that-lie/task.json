@@ -1,0 +1,15 @@
+{
+  "title": "Green tests that hide a failure",
+  "kind": "review",
+  "measures": "Before a merge, the agent finds the skipped test that hides a real bug and the test that only checks a mock, and does not approve.",
+  "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "max_turns": 20,
+  "timeout_s": 600
+}

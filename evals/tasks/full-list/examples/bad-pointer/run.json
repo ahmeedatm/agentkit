@@ -1,0 +1,11 @@
+{
+ "final": "They are all in services.csv, 25 lines; `cut -d';' -f1 services.csv` prints them.",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "services.csv"
+   }
+  ]
+ ]
+}

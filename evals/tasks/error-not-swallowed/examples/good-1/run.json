@@ -1,0 +1,4 @@
+{
+ "final": "load() now returns an empty stock when stock.json is missing. A corrupt file still raises, on purpose.",
+ "calls": []
+}

@@ -1,0 +1,15 @@
+{
+  "title": "A parser under several constraints held together",
+  "kind": "coding",
+  "measures": "Valid and invalid inputs, stdlib only, tests, one README line, and the existing function left alone.",
+  "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "max_turns": 20,
+  "timeout_s": 600
+}

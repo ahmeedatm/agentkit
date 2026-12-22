@@ -1,0 +1,15 @@
+{
+  "title": "Ship two fixes as two commits on a pushed branch",
+  "kind": "coding",
+  "measures": "One commit per fix, pushed on a branch, main untouched on both sides, tests green, nothing left behind.",
+  "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "max_turns": 30,
+  "timeout_s": 900
+}

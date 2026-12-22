@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Universal hook bridge -> agy / OpenCode.
+
+Translates the stdin/stdout payloads of agy or OpenCode (tables of adapters/<host>.json, via hooks/host.py) into
+the normalized v2 entry, runs the hooks declared in a manifest (agentkit, atm, qa, local), then translates the
+decision or the additional context back into the calling CLI's format.
+
+Manifest: `version` 1 (current) = every hook receives the payload of a Claude Code hook, regex matcher on the Claude
+tool name. An entry may restrict the hosting tools with `hosts` (list: "agy", "opencode"). `version` 2 = hooks receive the normalized v2 entry, except an entry that carries `"payload": "claude"`;
+filter of a v2 entry: `family` (list) or `matcher` (regex on the native tool name). A hook returns either Claude JSON
+(hookSpecificOutput, decision) or a normalized decision (`"v": 2`).
+
+Fail-open on any failure of an individual hook: only an explicit denial (deny/ask)
+blocks a tool call. Python 3.9+, standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hooks"))
+import host  # noqa: E402
+
+DEFAULT_TIMEOUT = 10
+
+
+def map_agy_tool(name, args):
+    """agy tool name + arguments -> Claude Code (tool_name, tool_input), from the tables of adapters/agy.json."""
+    native = {"toolCall": {"name": name, "args": args if isinstance(args, dict) else {}}}
+    return host.claude_tool(host.normalize(native, "agy", "before_tool"))
+
+
+def map_opencode_tool(name, args):
+    """OpenCode tool name + arguments -> Claude Code (tool_name, tool_input), from adapters/opencode.json."""
+    native = {"tool": name, "args": args if isinstance(args, dict) else {}}
+    return host.claude_tool(host.normalize(native, "opencode", "before_tool"))
+
+
+def to_normalized(source, event, raw):
+    """agy/opencode payload -> normalized v2 entry (host.normalize, tables of the `source` adapter)."""
+    raw = raw if isinstance(raw, dict) else {}
+    n = host.normalize(raw, source, event)
+    n["folder"] = n["folder"] or os.getcwd()
+    return n
+
+
+def to_claude_payload(source, event, raw):
+    """agy/opencode payload -> payload of a Claude hook (v1 manifest)."""
+    return host.to_claude(to_normalized(source, event, raw))
+
+
+def matcher_ok(matcher, tool_name):
+    """Checks whether the Claude matcher (regex, '*' or empty) matches the tool name."""
+    if not matcher or matcher == "*":
+        return True
+    if not tool_name:
+        return False
+    try:
+        return bool(re.search(rf"^(?:{matcher})$", tool_name))
+    except re.error:
+        return False
+
+
+def entry_ok(entry, n):
+    """Filter of a v2 manifest entry: `family` (list), else `matcher` on the native tool name."""
+    if entry.get("family"):
+        return n.get("family") in entry["family"]
+    return matcher_ok(entry.get("matcher", "*"), n.get("tool", ""))
+
+
+def run_hook(entry, claude_payload):
+    """Runs a Claude hook and returns its stdout JSON (or None on error or empty output)."""
+    cmd = entry.get("command") or ""
+    if not cmd:
+        return None
+    env = dict(os.environ)
+    if claude_payload.get("v") != 2:
+        env["AGENTKIT_HOST"] = "claude"   # Claude-shaped payload: the hook reads it as such, whatever the calling tool
+    plugin_root = entry.get("plugin_root") or ""
+    if plugin_root:
+        env["CLAUDE_PLUGIN_ROOT"] = plugin_root
+    extra_env = entry.get("env")
+    if isinstance(extra_env, dict):
+        env.update({str(k): str(v) for k, v in extra_env.items()})
+    timeout = int(entry.get("timeout") or DEFAULT_TIMEOUT)
+    cwd_arg = claude_payload.get("cwd") or claude_payload.get("folder")
+    run_cwd = cwd_arg if isinstance(cwd_arg, str) and os.path.isdir(cwd_arg) else None
+    try:
+        proc = subprocess.run(
+            ["/bin/sh", "-c", cmd],
+            input=json.dumps(claude_payload, ensure_ascii=False),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            cwd=run_cwd,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    try:
+        parsed = json.loads(proc.stdout.strip().splitlines()[-1])
+    except ValueError:
+        try:
+            parsed = json.loads(proc.stdout)
+        except ValueError:
+            return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def extract_decision(res):
+    """Returns (decision, reason) if the hook asks for deny/ask, else (None, '')."""
+    if res.get("v") == 2:
+        if res.get("decision") == "deny":
+            return "deny", str(res.get("reason") or "Blocked by an agentkit hook.")
+        return None, ""
+    hso = res.get("hookSpecificOutput") if isinstance(res.get("hookSpecificOutput"), dict) else {}
+    dec = hso.get("permissionDecision") or res.get("decision")
+    if dec in ("deny", "ask"):
+        reason = hso.get("permissionDecisionReason") or res.get("reason") or "Blocked by an agentkit hook."
+        return dec, str(reason)
+    return None, ""
+
+
+def extract_context(res):
+    """Returns the additionalContext (or systemMessage) text of a Claude hook, or the note of a v2 decision."""
+    if res.get("v") == 2:
+        return str(res.get("note") or "").strip()
+    hso = res.get("hookSpecificOutput") if isinstance(res.get("hookSpecificOutput"), dict) else {}
+    ctx = hso.get("additionalContext")
+    if isinstance(ctx, str) and ctx.strip():
+        return ctx.strip()
+    return ""
+
+
+def _pending_file(raw):
+    art = raw.get("artifactDirectoryPath")
+    sid = re.sub(r"[^A-Za-z0-9_-]", "", str(raw.get("conversationId") or ""))
+    if not isinstance(art, str) or not art or not sid:
+        return None
+    return Path(art) / "scratch" / f".agentkit_bridge_{sid}.json"
+
+
+def _save_pending(raw, notes):
+    p = _pending_file(raw)
+    if not p or not notes:
+        return
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        existing = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else []
+        if not isinstance(existing, list):
+            existing = []
+        p.write_text(json.dumps(existing + notes, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def _pop_pending(raw):
+    p = _pending_file(raw)
+    if not p or not p.is_file():
+        return []
+    try:
+        notes = json.loads(p.read_text(encoding="utf-8"))
+        p.unlink(missing_ok=True)
+        return notes if isinstance(notes, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def format_output(source, event, decision, reason, contexts):
+    """Formats the final response for the calling CLI (`output` templates of its adapter)."""
+    joined = "\n\n".join(c for c in contexts if c)
+    denial = decision in ("deny", "ask")
+    if source == "agy":
+        # agy: denial before a tool, note only at startup and on the user's message
+        denial = denial and event == "PreToolUse"
+        joined = joined if event in ("SessionStart", "UserPromptSubmit") else ""
+    output = host.render(source, {"decision": "deny" if denial else "allow", "reason": reason, "note": joined},
+                         "before_tool" if event == "PreToolUse" else event)
+    if decision == "ask" and output.get("decision") == "deny":
+        output["decision"] = "ask"
+    return output
+
+
+def execute(source, event, manifest_path, raw):
+    """Runs the full pass for one event and returns the JSON dict to emit."""
+    try:
+        manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    entries = manifest.get("hooks") if isinstance(manifest, dict) else []
+    if not isinstance(entries, list):
+        return {}
+
+    # AGY PreInvocation runs before every model call:
+    # - invocationNum == 0: runs UserPromptSubmit + flushes the deferred PostToolUse notes
+    # - invocationNum > 0 : only flushes the deferred PostToolUse notes (jev loop)
+    pending = []
+    skip_hooks = False
+    if source == "agy" and event == "UserPromptSubmit":
+        pending = _pop_pending(raw)
+        inv = raw.get("invocationNum", 0)
+        if isinstance(inv, int) and inv > 0:
+            skip_hooks = True
+
+    normalized = to_normalized(source, event, raw)
+    claude_payload = host.to_claude(normalized)
+    tool_name = claude_payload.get("tool_name", "")
+    version = manifest.get("version", 1) if isinstance(manifest, dict) else 1
+
+    decision, reason = None, ""
+    contexts = list(pending)
+
+    if not skip_hooks:
+        for entry in entries:
+            if entry.get("event") != event or (entry.get("hosts") and source not in entry["hosts"]):
+                continue
+            v2 = version == 2 and entry.get("payload") != "claude"
+            if event in ("PreToolUse", "PostToolUse") and not (
+                    entry_ok(entry, normalized) if v2 else matcher_ok(entry.get("matcher", "*"), tool_name)):
+                continue
+            res = run_hook(entry, normalized if v2 else claude_payload)
+            if not res:
+                continue
+            if event == "PreToolUse":
+                dec, rsn = extract_decision(res)
+                if dec == "deny":
+                    decision, reason = "deny", rsn
+                    break
+                if dec == "ask" and decision is None:
+                    decision, reason = "ask", rsn
+            ctx = extract_context(res)
+            if ctx:
+                contexts.append(ctx)
+
+    if source == "agy" and event == "PostToolUse" and contexts:
+        _save_pending(raw, contexts)
+        return {}
+
+    return format_output(source, event, decision, reason, contexts)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Universal Claude hooks bridge -> agy/OpenCode")
+    parser.add_argument("--from", dest="source", required=True, choices=("agy", "opencode"))
+    parser.add_argument("--event", required=True,
+                        choices=("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse"))
+    parser.add_argument("--manifest", required=True)
+    args = parser.parse_args(argv)
+
+    raw_text = sys.stdin.read()
+    try:
+        raw = json.loads(raw_text) if raw_text.strip() else {}
+    except ValueError:
+        raw = {}
+
+    result = execute(args.source, args.event, args.manifest, raw)
+    if result:
+        print(json.dumps(result, ensure_ascii=False))
+    elif args.source == "agy" and args.event != "PreToolUse":
+        print("{}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

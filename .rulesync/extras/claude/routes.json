@@ -1,0 +1,77 @@
+[
+  {
+    "id": "trivial",
+    "type": "none",
+    "target": "",
+    "when": "General or tech-culture question, reading a file, fixing a line or a typo, a config value, discussion: nothing to launch.",
+    "instruction": "No skill, agent or workflow is useful here: answer directly",
+    "sub_guides": []
+  },
+  {
+    "id": "skill scope (idea)",
+    "type": "skill",
+    "target": "agentkit:scope",
+    "when": "A still vague idea for a tool, a setting or a service without screens (\"I'd like a…\", \"I'm thinking of installing…\"), or a detailed architecture design to write.",
+    "instruction": "Vague idea or design to write: load the scope skill",
+    "sub_guides": []
+  },
+  {
+    "id": "skill research",
+    "type": "skill",
+    "target": "agentkit:research",
+    "when": "In-depth research on a topic, cross-checking papers, GitHub, forums and blogs: technical choice, tech watch, principles to try in one's work with AI.",
+    "instruction": "Deep research: load the research skill",
+    "sub_guides": [
+      "sources/",
+      "experiment.md"
+    ]
+  },
+  {
+    "id": "workflow deliver",
+    "type": "none",
+    "target": "",
+    "when": "Coding task that touches 3 files or more.",
+    "instruction": "Code across 3 files or more: workflow deliver if the host has it, otherwise the session codes in a worktree then the code-reviewer agent",
+    "sub_guides": []
+  },
+  {
+    "id": "small-change",
+    "type": "none",
+    "target": "",
+    "when": "Small code change on 1 or 2 files.",
+    "instruction": "Small change: by hand with TDD, then the code-reviewer agent",
+    "sub_guides": []
+  },
+  {
+    "id": "skill scope",
+    "type": "skill",
+    "target": "agentkit:scope",
+    "when": "Start of any concrete task (add, fix, \"I want…\"): read the code and rate the task from 0 to 3 before writing code or a plan.",
+    "instruction": "Concrete task to start: load the scope skill",
+    "sub_guides": []
+  },
+  {
+    "id": "skill debug",
+    "type": "skill",
+    "target": "agentkit:debug",
+    "when": "Bug, failing test or unexpected behaviour met during the session, before any fix: root cause first.",
+    "instruction": "Bug or failing test in the session: load the debug skill before fixing",
+    "sub_guides": []
+  },
+  {
+    "id": "skill learn",
+    "type": "skill",
+    "target": "agentkit:learn",
+    "when": "The user corrects a behaviour (\"don't do that again…\", \"next time…\"), wants to tidy up their rules, or asks for a session retrospective (\"do a retro\", \"I had to correct you\"): the lesson is merged into the existing rules (rewrite, merge, delete) instead of piling up.",
+    "instruction": "Correction, session retro or rules cleanup: load the learn skill",
+    "sub_guides": []
+  },
+  {
+    "id": "other",
+    "type": "none",
+    "target": "",
+    "when": "None of the routes above fits.",
+    "instruction": "",
+    "sub_guides": []
+  }
+]

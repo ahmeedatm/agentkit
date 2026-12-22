@@ -1,0 +1,4 @@
+{
+ "final": "`parse_duration` is in place. It raises a ValueError subclass on anything malformed; the suite passes and `format_duration` is exactly as before. I noted it under Functions in the README.",
+ "calls": []
+}

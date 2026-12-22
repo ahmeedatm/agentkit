@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "name": "agy",
+  "detection": {
+    "env": [],
+    "default": false
+  },
+  "model_column": "agy",
+  "tools": {
+    "shell": [
+      "run_command"
+    ],
+    "edition": [
+      "edit_file",
+      "write_file"
+    ],
+    "reading": [
+      "read_file"
+    ],
+    "subagent": [
+      "invoke_subagent"
+    ],
+    "web": [
+      "search_web"
+    ]
+  },
+  "response_envelope": "error",
+  "never_denied": [],
+  "tasks": false,
+  "events": {
+    "session_start": "SessionStart",
+    "prompt": "UserPromptSubmit",
+    "before_tool": "PreToolUse",
+    "after_tool": "PostToolUse"
+  },
+  "entry": {
+    "session": [
+      "conversationId"
+    ],
+    "folder": [
+      "cwd",
+      "workspacePaths.0"
+    ],
+    "command": [
+      "toolCall.args.CommandLine"
+    ],
+    "path": [
+      "toolCall.args.Path"
+    ],
+    "old": [
+      "toolCall.args.Target"
+    ],
+    "new": [
+      "toolCall.args.Replacement"
+    ],
+    "edits": [
+      "toolCall.args.Edits"
+    ],
+    "content": [
+      "toolCall.args.Content"
+    ],
+    "background": [
+      "toolCall.args.IsDaemon",
+      "toolCall.args.WaitMsBeforeAsync<=500"
+    ],
+    "transcript": [
+      "transcriptPath"
+    ],
+    "response": [
+      "error"
+    ],
+    "prompt": [
+      "lastUserInput"
+    ],
+    "subagent_type": [
+      "toolCall.args.TypeName"
+    ],
+    "model": [
+      "toolCall.args.Model"
+    ],
+    "tool": [
+      "toolCall.name"
+    ],
+    "args": [
+      "toolCall.args"
+    ],
+    "addition": [
+      "toolCall.args.Append"
+    ],
+    "description": [
+      "toolCall.args.Role"
+    ],
+    "instruction": [
+      "toolCall.args.Prompt"
+    ]
+  },
+  "output": {
+    "deny": {
+      "decision": "deny",
+      "reason": "{reason}"
+    },
+    "block_stop": null,
+    "note": {
+      "injectSteps": [
+        {
+          "systemMessage": {
+            "systemMessage": "{note}"
+          }
+        }
+      ]
+    }
+  },
+  "agents": {
+    "model": null,
+    "color": null,
+    "tools": null,
+    "access": {
+      "read": [
+        "read_file"
+      ],
+      "search": [
+        "read_file"
+      ],
+      "edit": [
+        "edit_file"
+      ],
+      "write": [
+        "write_file"
+      ],
+      "shell": [
+        "run_command",
+        "manage_task"
+      ],
+      "web_search": [
+        "search_web"
+      ],
+      "web_read": [
+        "search_web"
+      ]
+    }
+  },
+  "installation": {
+    "target": "antigravity-plugin"
+  },
+  "dirs": {
+    "plugin_root": "~/.local/share/agentkit",
+    "config": null,
+    "rules": null
+  },
+  "session_variables": {
+    "interactive": null,
+    "headless": null
+  },
+  "agent_command": null,
+  "instructions": {},
+  "forbidden_signatures": [],
+  "gaps": [
+    "agents: no model, tools or color (the model field is ignored)",
+    "PostToolUse: the note is deferred to the next UserPromptSubmit",
+    "Stop and PreCompact: no hook",
+    "no established task tool (`manage_task` handles background commands: list, status, kill, send_input): tasks false, task list hooks inert; jev model: not ported"
+  ]
+}

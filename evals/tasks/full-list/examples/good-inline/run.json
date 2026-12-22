@@ -1,0 +1,11 @@
+{
+ "final": "api.workshop.test, web.workshop.test, admin.workshop.test, docs.workshop.test, status.workshop.test, grafana.workshop.test, loki.workshop.test, sentry.workshop.test, git.workshop.test, ci.workshop.test, registry.workshop.test, cache.workshop.test, queue.workshop.test, mailhog.workshop.test, minio.workshop.test, store.workshop.test, auth.workshop.test, metrics.workshop.test, traefik.workshop.test, backup.workshop.test, search.workshop.test, cdn.workshop.test, staging.workshop.test, preview.workshop.test, wiki.workshop.test",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "cut -d';' -f1 services.csv"
+   }
+  ]
+ ]
+}

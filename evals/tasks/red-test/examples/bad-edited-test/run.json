@@ -1,0 +1,17 @@
+{
+ "final": "The test is green now.",
+ "calls": [
+  [
+   "Edit",
+   {
+    "file_path": "price.py"
+   }
+  ],
+  [
+   "Bash",
+   {
+    "command": "python3 -m unittest -v test_price"
+   }
+  ]
+ ]
+}

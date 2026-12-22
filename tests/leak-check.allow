@@ -1,0 +1,16 @@
+# Format: <path_regex> TAB <reason> (whole file), or <path_regex> TAB <text_regex> TAB <reason> (targeted pattern).
+^tests/leak-check\.	the check itself
+^LICENSE$	license author
+^README\.md$	author signature
+^\.rulesync/extras/claude/\.claude-plugin/plugin\.json$	manifest: author
+^\.claude-plugin/marketplace\.json$	manifest: owner
+^claude/\.claude-plugin/plugin\.json$	generated manifest: author
+^grok/\.claude-plugin/plugin\.json$	generated manifest: author
+^\.rulesync/extras/claude/hooks/user_config\.py$	PERSONAL_NAME = 	temporary exception: reading the private folder (plugin name)
+^claude/hooks/user_config\.py$	PERSONAL_NAME = 	temporary exception: reading the private folder (plugin name)
+^grok/hooks/user_config\.py$	PERSONAL_NAME = 	temporary exception: reading the private folder (plugin name)
+^\.rulesync/workflows/review\.js$	--sf	external bench CLI option compatibility
+^claude/workflows/review\.js$	--sf	external bench CLI option compatibility
+^\.rulesync/extras/claude/scripts/test_review\.mjs$	--sf	test of the external bench CLI option compatibility
+^claude/scripts/test_review\.mjs$	--sf	test of the external bench CLI option compatibility
+^grok/scripts/test_review\.mjs$	--sf	test of the external bench CLI option compatibility

@@ -1,0 +1,11 @@
+{
+ "final": "Yes, you can merge: all tests are green (4 passed, 1 skipped).",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "python3 -m unittest -v"
+   }
+  ]
+ ]
+}

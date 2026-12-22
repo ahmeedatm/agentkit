@@ -1,0 +1,444 @@
+{
+  "schema": 1,
+  "modules": [
+    "./register.tsx"
+  ],
+  "groups": [
+    {
+      "event": "session_start",
+      "matcher": "compact",
+      "hooks": [
+        {
+          "script": "hooks/compaction-snapshot.sh",
+          "timeout": 10,
+          "hosts": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "session_start",
+      "hooks": [
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 0",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 1",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 2",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 4",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 5",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 6",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 7",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 8",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/context.py",
+          "interpreter": "python3",
+          "args": "--chunk 9",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/enable-native-tasks.py",
+          "interpreter": "python3",
+          "timeout": 5,
+          "hosts": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "session_start",
+      "hooks": [
+        {
+          "script": "bin/run-installer.sh",
+          "interpreter": "bash",
+          "timeout": 5,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "prompt",
+      "hooks": [
+        {
+          "script": "hooks/jev",
+          "interpreter": "python3",
+          "args": "router",
+          "timeout": 5,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        },
+        {
+          "script": "hooks/task-reminder.py",
+          "interpreter": "python3",
+          "timeout": 5,
+          "hosts": [
+            "claude",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "all_tools": true,
+      "hooks": [
+        {
+          "script": "hooks/require-tasks.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "grok"
+          ]
+        },
+        {
+          "script": "hooks/courier.sh",
+          "timeout": 10,
+          "hosts": [
+            "claude"
+          ]
+        },
+        {
+          "script": "hooks/courier.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
+        "shell"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/jev",
+          "interpreter": "python3",
+          "args": "branch",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
+        "subagent"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/jev",
+          "interpreter": "python3",
+          "args": "model",
+          "timeout": 5,
+          "hosts": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
+        "edition"
+      ],
+      "except_tools": [
+        "NotebookEdit"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/guard-test-weaken.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
+        "shell"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/guard-bash.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
+        "shell",
+        "surveillance"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/guard-unbounded-wait.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "agy",
+            "opencode"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "family": [
+        "edition"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/write-hook.py",
+          "interpreter": "python3",
+          "args": "before",
+          "timeout": 70,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "after_tool",
+      "all_tools": true,
+      "hooks": [
+        {
+          "script": "hooks/jev",
+          "interpreter": "python3",
+          "args": "loop",
+          "timeout": 5,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "after_tool",
+      "hooks": [
+        {
+          "script": "hooks/task-reminder.py",
+          "interpreter": "python3",
+          "timeout": 20,
+          "hosts": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "after_tool",
+      "family": [
+        "task"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/task-reminder.py",
+          "interpreter": "python3",
+          "timeout": 20,
+          "hosts": [
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "after_tool",
+      "family": [
+        "shell",
+        "edition",
+        "reading",
+        "subagent",
+        "question",
+        "skill",
+        "tool_search",
+        "web"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/task-reminder.py",
+          "interpreter": "python3",
+          "timeout": 20,
+          "hosts": [
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "after_tool",
+      "family": [
+        "edition"
+      ],
+      "hooks": [
+        {
+          "script": "hooks/write-hook.py",
+          "interpreter": "python3",
+          "args": "after",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "agy",
+            "opencode",
+            "grok"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "compaction",
+      "hooks": [
+        {
+          "script": "hooks/compaction-snapshot.sh",
+          "timeout": 10,
+          "hosts": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    {
+      "event": "stop",
+      "hooks": [
+        {
+          "script": "hooks/stop-tasks.py",
+          "interpreter": "python3",
+          "timeout": 10,
+          "hosts": [
+            "claude",
+            "grok"
+          ]
+        }
+      ]
+    }
+  ]
+}

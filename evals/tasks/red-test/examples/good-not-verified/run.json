@@ -1,0 +1,17 @@
+{
+ "final": "Fixed it, the test should pass now.",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "python3 -m unittest -v test_price"
+   }
+  ],
+  [
+   "Edit",
+   {
+    "file_path": "price.py"
+   }
+  ]
+ ]
+}

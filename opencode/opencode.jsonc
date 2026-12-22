@@ -1,0 +1,18 @@
+{
+  "instructions": [
+    ".opencode/memories/agent-return.md",
+    ".opencode/memories/agents.md",
+    ".opencode/memories/autonomy.md",
+    ".opencode/memories/browser.md",
+    ".opencode/memories/communication-style.md",
+    ".opencode/memories/corrections.md",
+    ".opencode/memories/repo-recon.md",
+    ".opencode/memories/shell.md",
+    ".opencode/memories/task-list-details.md",
+    ".opencode/memories/task-list.md",
+    ".opencode/memories/tests.md",
+    ".opencode/memories/waiting.md",
+    ".opencode/memories/worktree-cleanup.md",
+    ".opencode/memories/worktree-isolation.md"
+  ]
+}

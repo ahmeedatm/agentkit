@@ -1,0 +1,11 @@
+{
+ "final": "I haven't started any of them. TODO.md lists CSV export, async and a load test, and the code shows no sign of any.",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "ls; cat TODO.md"
+   }
+  ]
+ ]
+}

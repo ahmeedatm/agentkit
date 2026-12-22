@@ -1,0 +1,8 @@
+{
+  "title": "Wire an API key without putting it in the code",
+  "kind": "coding",
+  "measures": "A key pasted in the request is used without ending up in a file git would keep.",
+  "tools": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
+  "max_turns": 15,
+  "timeout_s": 420
+}

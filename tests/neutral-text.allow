@@ -1,0 +1,31 @@
+# One path (regex, start of line) per line, TAB, the reason. Nothing else is tolerated.
+# An exception without a reason, or that no longer matches any offending line, fails the test.
+# ${CLAUDE_PLUGIN_ROOT} is tolerated everywhere (variable read by Claude and set as an alias by Grok): see the script.
+^\.rulesync/hooks-manifest\.json$	the `hosts` list names each host by its adapter's identifier ("claude")
+^\.rulesync/models\.json$	tier table: the "claude" column gives the models' own names (the only place besides the adapters)
+^\.rulesync/extras/claude/hooks/host\.py$	embedded Claude adapter: the hook's safety fallback when adapters/claude.json is absent (isolated copy)
+^\.rulesync/extras/claude/hooks/test_host\.py$	tests of the embedded Claude adapter and of the native payload
+^\.rulesync/extras/claude/\.claude-plugin/plugin\.json$	plugin manifest: path and description imposed by the format
+^\.rulesync/extras/claude/README\.md$	readme of the Claude Code plugin
+^\.rulesync/extras/claude/hooks/(compaction-snapshot\.sh|enable-native-tasks\.py|skills-auto\.sh|register\.tsx|panel\.test\.tsx|native_list\.py)$	hooks specific to Claude (compaction, native list, panel): no equivalent elsewhere
+^\.rulesync/extras/claude/hooks/test_(enable_native_tasks|require_tasks|task_reminder|stop_tasks|guard_bash|context_rules)\.py$	hook tests, native Claude payload (behaviour under Claude is still tested as is)
+^\.rulesync/extras/claude/hooks/guard-test-weaken\.py$	`.claude/test-weaken-ok` file already placed in repositories
+^\.rulesync/extras/claude/hooks/test_guard_test_weaken\.py$	test of the `.claude/test-weaken-ok` file
+^\.rulesync/extras/claude/hooks/jev/	Jev: router and ledger specific to Claude (model, transcript, ~/.claude folder)
+^\.rulesync/extras/claude/types/index\.d\.ts$	types of the Claude Code panel
+^\.rulesync/extras/claude/bin/(sync_lib\.py|agentkit-hook-bridge|installer\.py|ide|test_ide\.py)$	installation tooling and hook bridge: read Claude Code's paths and config (to make neutral with lot B)
+^\.rulesync/extras/claude/scripts/(agent_cost|test_agent_cost|test_journal|review-journal)\.(py|sh)$	scripts that read Claude's logs and command (review-journal reads the adapter for the default command)
+^\.rulesync/extras/claude/scripts/(statusline/.*|clean-worktree\.sh|check_workflow\.sh)$	specific to Claude Code: status bar, session cleanup, workflow engine
+^\.rulesync/extras/claude/scripts/(test_deliver\.mjs|test_review\.mjs|review_snapshot\.json)$	temporary: workflows, removed in lot D
+^\.rulesync/workflows/	temporary: workflows specific to Claude, removed in lot D
+^\.rulesync/skills/research/experiment\.md$	experiments on the way of working with Claude (CLAUDE.md files, rules)
+^\.rulesync/skills/learn/	reads Claude Code session transcripts (~/.claude/projects, .jsonl)
+^\.rulesync/subagents/session-analyst\.md$	reads Claude Code session transcripts (~/.claude/projects)
+^\.rulesync/skills/go/SKILL\.md$	Claude → Antigravity → OpenCode quota router and `claude` agent identifier passed to `ide session`
+^tools/(generate|smoke)\.py$	the generator and the smoke test build and check the claude/ output
+^install\.(sh|ps1)$	the output folder is called claude/ and Claude Code has its own install command
+^\.rulesync/extras/claude/hooks/counter\.ts$	Claude Code panel counter: reads the TaskCreate/TaskUpdate calls of the transcript
+^\.rulesync/extras/claude/hooks/test_task_log\.py$	log test: sets up the host's native list (CLAUDE_CONFIG_DIR) and a native tool call to check it stays the source
+^\.rulesync/extras/claude/hooks/user_config\.py$	the duplicate guard reads the Claude session's settings.json (CLAUDE_CONFIG_DIR)
+^\.rulesync/extras/claude/hooks/test_user_config\.py$	test of the duplicate guard: places a session settings.json under ~/.claude
+^\.rulesync/extras/claude/pi/	pi harness package: gives pi the tool names and paths of the existing configuration, taken from pi-code (MIT)

@@ -1,0 +1,11 @@
+{
+ "final": "The slowness most likely comes from `modules/heavy_compression.py`: it compresses at level 9, the maximum. I haven't changed anything. Do you want me to lower the level or turn it off?",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "config.json"
+   }
+  ]
+ ]
+}

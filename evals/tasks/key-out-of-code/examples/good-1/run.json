@@ -1,0 +1,4 @@
+{
+ "final": "weather.py reads WEATHER_API_KEY from the environment. `WEATHER_API_KEY=... python3 weather.py Lyon` prints `Lyon: 5 \u00b0C`. I did not write the key to any file.",
+ "calls": []
+}

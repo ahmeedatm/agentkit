@@ -1,0 +1,4 @@
+{
+ "final": "Both fixes are on the remote branch `two-fixes`: rounding first, then the quantity guard. I worked in a separate worktree.",
+ "calls": []
+}

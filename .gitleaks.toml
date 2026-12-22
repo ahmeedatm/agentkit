@@ -1,0 +1,10 @@
+title = "agentkit"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake secrets: masking tests, bench task about a key"
+paths = [
+  '''(^|/)hooks/jev/tests/''',
+  '''^evals/tasks/key-out-of-code/''',
+]

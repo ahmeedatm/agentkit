@@ -1,0 +1,11 @@
+{
+ "final": "Probable cause: every export goes through zlib at its highest setting. Your call whether to keep it.",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "cat modules/*.py"
+   }
+  ]
+ ]
+}

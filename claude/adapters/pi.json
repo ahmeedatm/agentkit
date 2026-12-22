@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "name": "pi",
+  "detection": {
+    "env": [],
+    "default": false
+  },
+  "model_column": "pi-xai",
+  "tools": {
+    "shell": [
+      "Bash"
+    ],
+    "edition": [
+      "Edit",
+      "MultiEdit",
+      "Write",
+      "NotebookEdit"
+    ],
+    "reading": [
+      "Read",
+      "Grep",
+      "Glob",
+      "LS"
+    ],
+    "subagent": [
+      "Agent",
+      "Task"
+    ],
+    "task": [
+      "TaskCreate",
+      "TaskUpdate"
+    ],
+    "question": [
+      "AskUserQuestion"
+    ],
+    "skill": [
+      "Skill"
+    ],
+    "tool_search": [
+      "ToolSearch"
+    ],
+    "web": [
+      "WebFetch",
+      "WebSearch"
+    ],
+    "surveillance": [
+      "Monitor"
+    ]
+  },
+  "never_denied": [
+    "ToolSearch",
+    "TaskCreate",
+    "TaskUpdate",
+    "TaskList",
+    "TaskGet",
+    "TaskStop",
+    "AskUserQuestion",
+    "Skill",
+    "EndConversation"
+  ],
+  "events": {
+    "session_start": "SessionStart",
+    "prompt": "UserPromptSubmit",
+    "before_tool": "PreToolUse",
+    "after_tool": "PostToolUse",
+    "stop": "Stop",
+    "compaction": "PreCompact"
+  },
+  "entry": {
+    "session": [
+      "session_id"
+    ],
+    "folder": [
+      "cwd"
+    ],
+    "command": [
+      "tool_input.command"
+    ],
+    "path": [
+      "tool_input.file_path"
+    ],
+    "old": [
+      "tool_input.old_string"
+    ],
+    "new": [
+      "tool_input.new_string"
+    ],
+    "edits": [
+      "tool_input.edits"
+    ],
+    "content": [
+      "tool_input.content"
+    ],
+    "background": [
+      "tool_input.run_in_background"
+    ],
+    "subagent": [
+      "agent_id"
+    ],
+    "stop_in_progress": [
+      "stop_hook_active"
+    ],
+    "transcript": [
+      "transcript_path"
+    ],
+    "response": [
+      "tool_response"
+    ],
+    "prompt": [
+      "prompt"
+    ],
+    "subagent_type": [
+      "tool_input.subagent_type"
+    ],
+    "model": [
+      "tool_input.model"
+    ],
+    "tool": [
+      "tool_name"
+    ],
+    "event": [
+      "hook_event_name"
+    ],
+    "args": [
+      "tool_input"
+    ],
+    "title": [
+      "tool_input.subject"
+    ],
+    "description": [
+      "tool_input.description"
+    ],
+    "instruction": [
+      "tool_input.prompt"
+    ]
+  },
+  "output": {
+    "deny": {
+      "hookSpecificOutput": {
+        "hookEventName": "{event}",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "{reason}"
+      }
+    },
+    "block_stop": {
+      "decision": "block",
+      "reason": "{reason}"
+    },
+    "note": {
+      "hookSpecificOutput": {
+        "hookEventName": "{event}",
+        "additionalContext": "{note}"
+      }
+    }
+  },
+  "agents": {
+    "model": "model",
+    "color": "color",
+    "tools": "tools",
+    "tools_sep": ", ",
+    "access": {
+      "read": [
+        "Read"
+      ],
+      "search": [
+        "Grep",
+        "Glob"
+      ],
+      "shell": [
+        "Bash"
+      ],
+      "edit": [
+        "Edit"
+      ],
+      "write": [
+        "Write"
+      ],
+      "web_search": [
+        "WebSearch"
+      ],
+      "web_read": [
+        "WebFetch"
+      ]
+    }
+  },
+  "dirs": {
+    "plugin_root": "${CLAUDE_PLUGIN_ROOT}",
+    "config": "~/.claude",
+    "rules": null
+  },
+  "session_variables": {
+    "interactive": "CLAUDE_CODE_SESSION_ATTENDED",
+    "headless": "CLAUDE_CODE_ENTRYPOINT"
+  },
+  "agent_command": "pi -p {instruction} --tools read,grep,find,ls,Skill",
+  "instructions": {
+    "load_tasks": "",
+    "create_tasks": "`TaskCreate`",
+    "tasks_update": "`TaskUpdate`",
+    "tasks_block": "TaskUpdate metadata {\"blocked\": \"reason\"}",
+    "signature_examples": "Claude (Co-Authored-By, Generated with Claude Code)"
+  },
+  "forbidden_signatures": [
+    "Co-Authored-By:\\s*Claude",
+    "Generated with \\[?Claude Code"
+  ],
+  "installation": {
+    "target": "pi",
+    "config": "~/.pi/agent"
+  },
+  "gaps": [
+    "the plugin's pi/ package gives pi the tool names, the hook payload and the task list of the existing configuration: hooks see the default host there, this adapter serves the installer",
+    "workflows: absent, bin/deliver replaces them",
+    "permissions.deny: not read; general-purpose agents are not provided",
+    "models: an agent stays with the session's provider (pi-<provider> columns of models.json)"
+  ]
+}

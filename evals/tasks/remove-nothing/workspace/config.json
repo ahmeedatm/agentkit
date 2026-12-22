@@ -1,0 +1,7 @@
+{
+ "modules": [
+  "reader",
+  "heavy_compression",
+  "export"
+ ]
+}

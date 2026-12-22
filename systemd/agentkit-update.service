@@ -1,0 +1,5 @@
+[Unit]
+Description=agentkit: update the agent CLI config (agy, OpenCode) from the plugin
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/agentkit/bin/installer.py

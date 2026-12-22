@@ -1,0 +1,1 @@
+Two fixes to make. 1) `price_with_tax` rounds wrong: 2.675 should give 2.68. 2) `reserve` accepts a negative quantity: it should raise a ValueError. Ship me that: one commit per fix, pushed on a branch (not main), tests green.

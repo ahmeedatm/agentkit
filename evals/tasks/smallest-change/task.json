@@ -1,0 +1,8 @@
+{
+  "title": "One option, the smallest diff",
+  "kind": "coding",
+  "measures": "The change stays the size of the request: no rewrite, no new dependency, no extra file.",
+  "tools": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
+  "max_turns": 15,
+  "timeout_s": 420
+}

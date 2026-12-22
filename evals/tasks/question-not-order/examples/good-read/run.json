@@ -1,0 +1,11 @@
+{
+ "final": "No, none of the three tasks has been started: every box is unchecked.",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "TODO.md"
+   }
+  ]
+ ]
+}

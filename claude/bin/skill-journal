@@ -1,0 +1,3 @@
+#!/bin/sh
+# `skill-journal` command: log of skill frictions (see scripts/skill-journal).
+exec python3 "$(dirname "$0")/../scripts/skill-journal" "$@"

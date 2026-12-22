@@ -1,0 +1,320 @@
+"""Tests of bin/ide: fake CLIs (ORCA_CLI_COMMAND), temporary git repository and HOME."""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+BIN = Path(__file__).resolve().parent
+IDE = BIN / "ide"
+HOOKS = BIN.parent / "hooks"
+
+IDE_VARS = ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM")
+
+
+def load_module(path, name):
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def fake_cli(tmp_path, name, code=0, fail_on=(), empty_list=False):
+    """Fake CLI: writes its argv (repr) to <name>.log, one line per call.
+
+    code: exit code of the `agent launch` calls (the others return 0); fail_on: subcommands that return 1
+    (e.g. ("repo set",)); `worktree list` returns as JSON the folders of HOME/orca/workspaces/*/* (empty if empty_list).
+    """
+    log = tmp_path / (name + ".log")
+    script = tmp_path / name
+    script.write_text(
+        "#!/usr/bin/env python3\nimport glob, json, os, sys\n"
+        "open(%r, 'a').write(repr(sys.argv[1:]) + '\\n')\n"
+        "sub = ' '.join(sys.argv[1:3])\n"
+        "if sub == 'worktree list':\n"
+        "    paths = [] if %r else sorted(glob.glob(os.path.expanduser('~/orca/workspaces/*/*')))\n"
+        "    print(json.dumps({'result': {'worktrees': [{'path': c} for c in paths]}}))\n"
+        "    sys.exit(0)\n"
+        "print('output-%s')\n"
+        "sys.exit(1 if sub in %r else (%d if sub == 'agent launch' else 0))\n"
+        % (str(log), empty_list, name, tuple(fail_on), code))
+    script.chmod(0o755)
+    return script, log
+
+
+def calls(log):
+    return [eval(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+
+@pytest.fixture
+def home(tmp_path):
+    h = tmp_path / "home"
+    h.mkdir()
+    return h
+
+
+@pytest.fixture
+def repo(tmp_path):
+    d = tmp_path / "my-repo"
+    d.mkdir()
+    g = lambda *a: subprocess.run(["git", "-C", str(d)] + list(a), check=True, capture_output=True)
+    g("init", "-q", "-b", "main")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init")
+    return d
+
+
+def ide(args, home, env_extra=None, stdin=None, cwd=None):
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("ORCA_") and k not in IDE_VARS}
+    env["HOME"] = str(home)
+    env.update(env_extra or {})
+    return subprocess.run([sys.executable, str(IDE)] + args, capture_output=True, text=True,
+                          env=env, input=stdin, cwd=cwd)
+
+
+# --- channel ---
+
+@pytest.mark.parametrize("env,expected", [
+    ({}, "terminal"),
+    ({"ORCA_TERMINAL_HANDLE": "x"}, "orca"),
+    ({"TERM_PROGRAM": "Orca"}, "orca"),
+    ({"ORCA_CLI_COMMAND": ""}, "terminal"),
+])
+def test_channel(home, env, expected):
+    r = ide(["channel"], home, env)
+    assert (r.returncode, r.stdout.strip()) == (0, expected)
+
+
+def test_verbose_channel_gives_reason(home):
+    r = ide(["channel", "-v"], home, {"ORCA_TERMINAL_HANDLE": "x"})
+    assert r.stdout.strip() == "orca (ORCA_TERMINAL_HANDLE)"
+
+
+def test_detection_parity_with_context():
+    ide_mod = load_module(IDE, "ide_mod")
+    ctx = load_module(HOOKS / "context.py", "context_mod")
+    envs = [{}, {"ORCA_X": "1"}, {"ORCA_X": ""}, {"TERM_PROGRAM": "Orca"}, {"TERM_PROGRAM": "iTerm"},
+            {"CLAUDE_CODE_ENTRYPOINT": "cli"}]
+    for env in envs:
+        assert ide_mod.detect_channel(env) == ctx.detect_channel(env), env
+
+
+# --- usage ---
+
+@pytest.mark.parametrize("args", [[], ["unknown"], ["session"], ["open"], ["state"], ["clean"],
+                                  ["state", "x", "--status", "anything"]])
+def test_usage_error_exits_2(home, args):
+    assert ide(args, home).returncode == 2
+
+
+def test_session_without_brief_exits_2(home, repo):
+    r = ide(["session", "--name", "a", "--repo", str(repo), "--channel", "terminal"], home)
+    assert r.returncode == 2 and "brief" in r.stderr
+
+
+# --- open ---
+
+def test_open_orca(tmp_path, home):
+    cli, log = fake_cli(tmp_path, "orca")
+    r = ide(["open", "http://localhost:3000/a b"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 0
+    assert calls(log) == [["tab", "create", "--url", "http://localhost:3000/a b", "--worktree", "active"]]
+
+
+def test_open_terminal_dry_run(home):
+    r = ide(["open", "http://x", "--dry-run"], home)
+    assert r.returncode == 0 and r.stdout.split() in (["open", "http://x"], ["xdg-open", "http://x"])
+
+
+# --- state ---
+
+def test_orca_state_with_status(tmp_path, home):
+    cli, log = fake_cli(tmp_path, "orca")
+    r = ide(["state", "tests green", "--status", "in-review"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 0
+    assert calls(log) == [["worktree", "set", "--worktree", "active", "--comment", "tests green",
+                            "--workspace-status", "in-review", "--json"]]
+
+
+def test_state_without_card_is_a_no_op(home):
+    r = ide(["state", "in progress"], home)
+    assert r.returncode == 0 and "no card under terminal" in r.stdout and "(in progress)" in r.stdout
+
+
+# --- clean ---
+
+def test_clean_delegates_to_script(tmp_path, home):
+    r = ide(["clean", str(tmp_path / "wt"), "--dry-run"], home)
+    expected = str(BIN.parent / "scripts" / "clean-worktree.sh")
+    assert r.returncode == 0 and r.stdout.split() == [expected, str(tmp_path / "wt")]
+
+
+def test_clean_delegates_to_script(tmp_path, home):
+    r = ide(["clean", str(tmp_path / "wt"), "--dry-run"], home)
+    expected = str(BIN.parent / "scripts" / "clean-worktree.sh")
+    assert r.returncode == 0 and r.stdout.split() == [expected, str(tmp_path / "wt")]
+
+
+def test_clean_propagates_script_exit_code(tmp_path, home):
+    # the script rejects a folder that is not a worktree: its exit code is passed through
+    d = tmp_path / "not-git"
+    d.mkdir()
+    r = ide(["clean", str(d)], home)
+    assert r.returncode != 0 and r.returncode != 3
+
+
+# --- session ---
+
+BRIEF = 'Do "that" with $HOME and `date`; \'quote\' \\n end'
+
+
+def expected_worktree(home, repo, name):
+    return home / "orca" / "workspaces" / repo.name / name
+
+
+def branch_of(path):
+    return subprocess.run(["git", "-C", str(path), "symbolic-ref", "--short", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+
+
+def test_session_orca(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca")
+    r = ide(["session", "--name", "Add Ça fast", "--repo", str(repo), "--agent", "codex", "--model", "m1",
+             "--effort", "high", "--comment", "go", BRIEF], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 0, r.stderr
+    path = expected_worktree(home, repo, "add-ca-fast")
+    assert path.is_dir() and branch_of(path) == "add-ca-fast"
+    infos = json.loads(r.stdout.splitlines()[0])
+    assert infos == {"channel": "orca", "path": str(path), "branch": "add-ca-fast"}
+    assert "output-orca" in r.stdout
+    visible, launch, card, listing = calls(log)
+    assert visible == ["repo", "set", "--repo", "path:" + str(repo), "--external-worktree-visibility", "show",
+                       "--json"]
+    assert listing == ["worktree", "list", "--repo", "path:" + str(repo), "--limit", "500", "--json"]
+    assert launch == ["agent", "launch", "--worktree", "path:" + str(path), "--agent", "codex", "--model", "m1",
+                         "--effort", "high", "--prompt", BRIEF, "--json"]
+    assert card == ["worktree", "set", "--worktree", "path:" + str(path), "--comment", "go", "--json"]
+
+
+def test_orca_session_default_agent_and_unknown_card_without_failure(tmp_path, home, repo):
+    # card: the CLI fails (host that does not know the worktree), the session still succeeds
+    cli, log = fake_cli(tmp_path, "orca", fail_on=("worktree set",))
+    r = ide(["session", "--name", "x", "--repo", str(repo), "--comment", "c", "b"], home,
+            {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 0
+    launch = [c for c in calls(log) if c[:2] == ["agent", "launch"]][0]
+    assert launch[4:6] == ["--agent", "claude"]
+
+
+def test_session_orca_cli_failure_propagates_exit_code(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca", code=7)
+    r = ide(["session", "--name", "x", "--repo", str(repo), "--comment", "c", "b"], home,
+            {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 7 and [c[:2] for c in calls(log)] == [["repo", "set"], ["agent", "launch"]]
+
+
+def test_orca_session_makes_repo_visible_before_launch(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca")
+    r = ide(["session", "--name", "v", "--repo", str(repo), "b"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 0
+    order = [" ".join(c[:2]) for c in calls(log)]
+    assert order == ["repo set", "agent launch", "worktree list"]
+
+
+def test_orca_session_adds_unknown_repo_then_retries(tmp_path, home, repo):
+    cli = tmp_path / "orca"
+    log = tmp_path / "orca.log"
+    mark = tmp_path / "added"
+    cli.write_text("#!/usr/bin/env python3\nimport glob, json, os, sys\n"
+                   "open(%r,'a').write(repr(sys.argv[1:])+'\\n')\n"
+                   "sub=' '.join(sys.argv[1:3])\n"
+                   "if sub=='repo add': open(%r,'w').write('x')\n"
+                   "if sub=='repo set' and not os.path.exists(%r): sys.exit(1)\n"
+                   "if sub=='worktree list':\n"
+                   "    print(json.dumps({'result':{'worktrees':[{'path':c} for c in "
+                   "glob.glob(os.path.expanduser('~/orca/workspaces/*/*'))]}}))\n"
+                   % (str(log), str(mark), str(mark)))
+    cli.chmod(0o755)
+    r = ide(["session", "--name", "i", "--repo", str(repo), "b"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 0, r.stderr
+    assert [" ".join(c[:2]) for c in calls(log)] == ["repo set", "repo add", "repo set", "agent launch",
+                                                       "worktree list"]
+    assert calls(log)[1] == ["repo", "add", "--path", str(repo), "--json"]
+
+
+def test_orca_session_without_visibility_does_not_launch_agent(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca", fail_on=("repo set", "repo add"))
+    r = ide(["session", "--name", "n", "--repo", str(repo), "b"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 1 and "not made visible" in r.stderr
+    assert not any(c[:2] == ["agent", "launch"] for c in calls(log))
+
+
+def test_orca_session_worktree_missing_from_list_exits_4(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca", empty_list=True)
+    r = ide(["session", "--name", "z", "--repo", str(repo), "b"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 4
+    assert str(expected_worktree(home, repo, "z")) in r.stderr and "missing" in r.stderr
+
+
+def test_terminal_session_creates_worktree_and_exits_3(home, repo):
+    r = ide(["session", "--name", "t", "--repo", str(repo), "b"], home)
+    path = expected_worktree(home, repo, "t")
+    assert r.returncode == 3 and path.is_dir() and str(path) in r.stderr
+    assert json.loads(r.stdout)["channel"] == "terminal"
+
+
+def test_session_brief_from_stdin_and_file(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca")
+    env = {"ORCA_CLI_COMMAND": str(cli)}
+    ide(["session", "--name", "a", "--repo", str(repo), "-"], home, env, stdin=BRIEF)
+    file = tmp_path / "brief.txt"
+    file.write_text(BRIEF)
+    ide(["session", "--name", "b", "--repo", str(repo), "--brief-file", str(file)], home, env)
+    assert [c[c.index("--prompt") + 1] for c in calls(log) if "--prompt" in c] == [BRIEF, BRIEF]
+
+
+def test_session_denied_if_dir_exists(tmp_path, home, repo):
+    cli, log = fake_cli(tmp_path, "orca")
+    existing = expected_worktree(home, repo, "already")
+    existing.mkdir(parents=True)
+    r = ide(["session", "--name", "already", "--repo", str(repo), "b"], home, {"ORCA_CLI_COMMAND": str(cli)})
+    assert r.returncode == 2 and "already exists" in r.stderr and not calls(log)
+    assert not (existing / ".git").exists()
+
+
+def test_session_name_is_normalized_and_bounded(home, repo):
+    r = ide(["session", "--name", "É" * 10 + "-" + "a" * 60, "--repo", str(repo), "b"], home)
+    dirs = [p.name for p in (home / "orca" / "workspaces" / repo.name).iterdir()]
+    assert len(dirs) == 1 and len(dirs[0]) <= 40 and dirs[0].startswith("eeeeeeeeee-a")
+
+
+def test_session_from_cwd_with_explicit_base(home, repo):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                    "--allow-empty", "-m", "two"], check=True)
+    r = ide(["session", "--name", "c", "--base", "HEAD~1", "b"], home, cwd=repo)
+    path = expected_worktree(home, repo, "c")
+    first = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD~1"], capture_output=True,
+                             text=True).stdout
+    head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    assert r.returncode == 3 and head == first
+
+
+def test_session_outside_repo_exits_2(tmp_path, home):
+    d = tmp_path / "empty"
+    d.mkdir()
+    assert ide(["session", "--name", "a", "b"], home, cwd=d).returncode == 2
+
+
+def test_session_dry_run_creates_nothing(tmp_path, home, repo):
+    r = ide(["session", "--name", "sec", "--repo", str(repo), "--dry-run", "--channel", "orca", BRIEF], home)
+    path = expected_worktree(home, repo, "sec")
+    assert r.returncode == 0 and not path.exists()
+    lines = r.stdout.splitlines()
+    assert any(l.startswith("git -C") and "worktree add" in l and str(path) in l for l in lines)
+    assert any("agent launch" in l for l in lines)
+    assert any("repo set" in l and "--external-worktree-visibility show" in l for l in lines)

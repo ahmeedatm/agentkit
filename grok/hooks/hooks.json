@@ -1,0 +1,105 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/task-reminder.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/require-tasks.py\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/courier.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "search_replace|write|hashline_edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/guard-test-weaken.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "run_terminal_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/guard-bash.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "search_replace|write|hashline_edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/write-hook.py\" before",
+            "timeout": 70
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "todo_write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/task-reminder.py\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "run_terminal_command|search_replace|write|hashline_edit|read_file|hashline_read|grep|hashline_grep|list_dir|spawn_subagent|ask_user_question|skill|search_tool|web_fetch|web_search",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/task-reminder.py\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "search_replace|write|hashline_edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/write-hook.py\" after",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_PLUGIN_ROOT}/hooks/stop-tasks.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""ide: neutral verbs (session, open, state, clean) on top of the IDE that hosts the agent (orca, terminal).
+
+A session's worktree is created by git, in a neutral place (~/orca/workspaces/<repo>/<name>), so that any IDE can
+resume the session. Exit codes: 0 ok; 2 usage; 3 no CLI for this verb; 4 session launched but worktree missing from the
+Orca list (invisible card); anything else = the CLI's code.
+Under Orca, `session` makes the repository visible (`repo set ... --external-worktree-visibility show`, after `repo add`
+if the repository is unknown) before `agent launch`, then checks that `worktree list` contains the worktree.
+--dry-run prints the commands (one per line) without running anything; --channel forces the channel (tests).
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def detect_channel(env):
+    """(channel, reason): orca or terminal."""
+    for key in sorted(env):
+        if key.startswith("ORCA_") and env[key]:
+            return "orca", key
+    if env.get("TERM_PROGRAM") == "Orca":
+        return "orca", "TERM_PROGRAM=Orca"
+    return "terminal", "no IDE variable"
+
+
+def orca_cli(env):
+    return shlex.split(env.get("ORCA_CLI_COMMAND") or "") or ["orca"]
+
+
+def run_cmd(cmd, dry, ignore_failure=False, output=None):
+    """Runs cmd (argv, never a shell) or prints it. Returns the exit code."""
+    if dry:
+        print(shlex.join(cmd))
+        return 0
+    sys.stdout.flush()
+    try:
+        code = subprocess.run(cmd, stdout=output).returncode
+    except OSError as e:
+        print("ide: CLI not found or not executable (%s): %s" % (cmd[0], e), file=sys.stderr)
+        return 3
+    return 0 if ignore_failure else code
+
+
+def slug(text, max_length=40):
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
+    return t[:max_length].strip("-")
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo)] + list(args), capture_output=True, text=True)
+
+
+def resolve_base(repo, base):
+    if base:
+        return base
+    r = git(repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    if r.returncode == 0 and r.stdout.strip():
+        return r.stdout.strip()
+    for ref in ("origin/main", "origin/master", "main", "master"):
+        if git(repo, "rev-parse", "--verify", "--quiet", ref + "^{commit}").returncode == 0:
+            return ref
+    return None
+
+
+def orca_paths(text):
+    """(Real) paths of all the `path` keys of a JSON response of the orca CLI; empty if it is not JSON."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return set()
+    found = set()
+
+    def walk(x):
+        if isinstance(x, dict):
+            for key, val in x.items():
+                if key == "path" and isinstance(val, str):
+                    found.add(os.path.realpath(val))
+                else:
+                    walk(val)
+        elif isinstance(x, list):
+            for val in x:
+                walk(val)
+
+    walk(data)
+    return found
+
+
+def make_repo_visible(orca, repo, dry):
+    """Orca hides the worktrees created outside of it until the repository is set to `show`: idempotent."""
+    cmd = orca + ["repo", "set", "--repo", "path:" + str(repo), "--external-worktree-visibility", "show", "--json"]
+    code = run_cmd(cmd, dry, output=sys.stderr)
+    if code != 0 and not dry:
+        # repository not registered in Orca yet: add it, then retry
+        run_cmd(orca + ["repo", "add", "--path", str(repo), "--json"], dry, ignore_failure=True, output=sys.stderr)
+        code = run_cmd(cmd, dry, output=sys.stderr)
+    return code
+
+
+def worktree_visible(orca, repo, path):
+    r = subprocess.run(orca + ["worktree", "list", "--repo", "path:" + str(repo), "--limit", "500", "--json"],
+                       capture_output=True, text=True)
+    return r.returncode == 0 and os.path.realpath(path) in orca_paths(r.stdout)
+
+
+def channel_verb(a, env, channel, reason):
+    print("%s (%s)" % (channel, reason) if a.v else channel)
+    return 0
+
+
+def session_verb(a, env, channel, reason):
+    name = slug(a.name)
+    if not name:
+        print("ide session: --name is empty after normalization", file=sys.stderr)
+        return 2
+    branch = a.branch or name
+    if a.brief_file:
+        brief = Path(a.brief_file).read_text()
+    elif a.brief == "-":
+        brief = sys.stdin.read()
+    elif a.brief:
+        brief = a.brief
+    else:
+        print("ide session: missing brief (argument, - or --brief-file)", file=sys.stderr)
+        return 2
+    start = Path(a.repo or os.getcwd())
+    r = git(start, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if r.returncode != 0:
+        print("ide session: %s is not in a git repository" % start, file=sys.stderr)
+        return 2
+    common = Path(r.stdout.strip())
+    repo = common.parent if common.name == ".git" else common
+    path = Path.home() / "orca" / "workspaces" / repo.name / name
+    if path.exists():
+        print("ide session: %s already exists, nothing is created (pick another --name)" % path, file=sys.stderr)
+        return 2
+    dry = a.dry_run
+    run_cmd(["git", "-C", str(repo), "fetch", "--prune"], dry, ignore_failure=True, output=sys.stderr)
+    base = resolve_base(repo, a.base)
+    if not base:
+        print("ide session: no base found (origin/HEAD, origin/main, origin/master, main, master)", file=sys.stderr)
+        return 2
+    path_str = str(path)
+    code = run_cmd(["git", "-C", str(repo), "worktree", "add", path_str, "-b", branch, base], dry, output=sys.stderr)
+    if code != 0:
+        return code
+    print(json.dumps({"channel": channel, "path": path_str, "branch": branch}, ensure_ascii=False))
+    if channel == "orca":
+        orca = orca_cli(env)
+        code = make_repo_visible(orca, repo, dry)
+        if code != 0:
+            print("ide session: repository %s not made visible in Orca (code %d), agent not launched. Worktree ready: %s"
+                  % (repo, code, path_str), file=sys.stderr)
+            return code
+        cmd = orca + ["agent", "launch", "--worktree", "path:" + path_str, "--agent", a.agent or "claude"]
+        if a.model:
+            cmd += ["--model", a.model]
+        if a.effort:
+            cmd += ["--effort", a.effort]
+        code = run_cmd(cmd + ["--prompt", brief, "--json"], dry)
+        if code == 0 and a.comment:
+            run_cmd(orca + ["worktree", "set", "--worktree", "path:" + path_str, "--comment", a.comment,
+                           "--json"], dry, ignore_failure=True)
+        if code == 0 and not dry:
+            sys.stdout.flush()
+            if not worktree_visible(orca, repo, path_str):
+                print("ide session: session launched but %s is missing from `orca worktree list --repo path:%s`: "
+                      "the card does not show in the sidebar. Fix: orca repo set --repo path:%s "
+                      "--external-worktree-visibility show" % (path_str, repo, repo), file=sys.stderr)
+                return 4
+        elif code == 0:
+            run_cmd(orca + ["worktree", "list", "--repo", "path:" + str(repo), "--limit", "500", "--json"], dry)
+        return code
+    print("ide: no launch under terminal. Worktree ready: %s. Open a session in it." % path_str,
+          file=sys.stderr)
+    return 3
+
+
+def open_verb(a, env, channel, reason):
+    if channel == "orca":
+        return run_cmd(orca_cli(env) + ["tab", "create", "--url", a.url, "--worktree", "active"], a.dry_run)
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    if not a.dry_run and not shutil.which(opener):
+        print("ide open: neither open nor xdg-open, open %s by hand" % a.url, file=sys.stderr)
+        return 3
+    return run_cmd([opener, a.url], a.dry_run)
+
+
+def state_verb(a, env, channel, reason):
+    if channel != "orca":
+        print("no card under %s: state not published (%s)" % (channel, a.text))
+        return 0
+    cmd = orca_cli(env) + ["worktree", "set", "--worktree", "active", "--comment", a.text]
+    if a.status:
+        cmd += ["--workspace-status", a.status]
+    return run_cmd(cmd + ["--json"], a.dry_run)
+
+
+def clean_verb(a, env, channel, reason):
+    path = os.path.realpath(os.path.expanduser(a.path))
+    return run_cmd([str(ROOT / "scripts" / "clean-worktree.sh"), a.path], a.dry_run)
+
+
+def parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS)
+    common.add_argument("--channel", choices=("orca", "terminal"), default=argparse.SUPPRESS)
+    p = argparse.ArgumentParser(prog="ide", parents=[common])
+    sub = p.add_subparsers(dest="verb", required=True)
+    s = sub.add_parser("channel", parents=[common])
+    s.add_argument("-v", action="store_true")
+    s.set_defaults(f=channel_verb)
+    s = sub.add_parser("session", parents=[common])
+    for opt in ("name", "repo", "branch", "base", "title", "agent", "model", "effort", "comment",
+                "brief-file"):
+        s.add_argument("--" + opt, required=(opt == "name"))
+    s.add_argument("brief", nargs="?")
+    s.set_defaults(f=session_verb)
+    s = sub.add_parser("open", parents=[common])
+    s.add_argument("url")
+    s.set_defaults(f=open_verb)
+    s = sub.add_parser("state", parents=[common])
+    s.add_argument("text")
+    s.add_argument("--status", choices=("in-progress", "in-review", "completed"))
+    s.set_defaults(f=state_verb)
+    s = sub.add_parser("clean", parents=[common])
+    s.add_argument("path")
+    s.set_defaults(f=clean_verb)
+    return p
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
+    a.dry_run = getattr(a, "dry_run", False)
+    env = os.environ
+    forced = getattr(a, "channel", None)
+    channel, reason = (forced, "--channel") if forced else detect_channel(env)
+    if env.get("AGENTKIT_SANDBOX") == "1" and a.f is not channel_verb and not a.dry_run:
+        print("ide %s: sandboxed session, nothing is done outside the workspace; do the work here" % a.verb, file=sys.stderr)
+        return 3
+    return a.f(a, env, channel, reason)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

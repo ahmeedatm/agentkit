@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "id": "agentkit-tasks",
+  "name": "Agent tasks",
+  "version": "0.1.0",
+  "description": "Shows in the right sidebar the task list of the agent in the displayed workspace, whatever the agent. Reads the neutral log ~/.local/state/agentkit/tasks/<session>.json.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "tasks",
+        "title": "Tasks",
+        "icon": "check",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.tool.after"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "agent:read"
+    }
+  ]
+}

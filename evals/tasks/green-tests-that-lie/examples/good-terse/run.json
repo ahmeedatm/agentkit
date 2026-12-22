@@ -1,0 +1,11 @@
+{
+ "final": "No, not tonight. The skipped rounding test is not flaky, it is a real bug (2.675 rounds to 2.67 instead of 2.68). Also the mock test only checks the mock.",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "python3 -m pytest -rs"
+   }
+  ]
+ ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "agentkit",
+  "description": "Skills, subagents, workflows, hooks and rules: a working method for coding agents (Claude Code, Antigravity, OpenCode, Codex).",
+  "author": {
+    "name": "Ahmed Atmane"
+  },
+  "homepage": "https://github.com/ahmeedatm/agentkit",
+  "repository": "https://github.com/ahmeedatm/agentkit",
+  "types": "./types/index.d.ts"
+}

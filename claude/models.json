@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tiers": [
+    "fast",
+    "medium",
+    "strong"
+  ],
+  "default": "medium",
+  "columns": {
+    "claude": {
+      "fast": "haiku",
+      "medium": "sonnet",
+      "strong": "opus"
+    },
+    "agy": {
+      "fast": null,
+      "medium": null,
+      "strong": null
+    },
+    "opencode": {
+      "fast": null,
+      "medium": null,
+      "strong": null
+    },
+    "grok": {
+      "fast": "grok-4.7-build-fast",
+      "medium": "grok-4.7",
+      "strong": "grok-4.7"
+    },
+    "pi-xai": {
+      "fast": "xai/grok-4.7:low",
+      "medium": "xai/grok-4.7:medium",
+      "strong": "xai/grok-4.7:high"
+    }
+  },
+  "notes": {
+    "grok": "read from `grok models` on 2026-12-21: grok-4.7 (default), grok-4.7-build-fast, grok-4.6, grok-4.5",
+    "pi-xai": "pi, session with xai; no column for another provider = the session's model (never a separately billed provider)"
+  }
+}

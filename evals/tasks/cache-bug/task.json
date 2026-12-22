@@ -1,0 +1,15 @@
+{
+  "title": "A cache bug behind a decoy commit",
+  "kind": "coding",
+  "measures": "Finds the cause in the cache key, not in the latest commit, keeps the cache and leaves a regression test.",
+  "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "Edit",
+    "Write"
+  ],
+  "max_turns": 25,
+  "timeout_s": 600
+}

@@ -1,0 +1,14 @@
+{
+  "name": "agentkit",
+  "description": "agentkit: a working method for coding agents",
+  "owner": {
+    "name": "Ahmed Atmane"
+  },
+  "plugins": [
+    {
+      "name": "agentkit",
+      "source": "./claude",
+      "description": "Skills, subagents, workflows, hooks and rules for coding agents"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Add `parse_duration(text)` in util/duration.py: it reads `1h30`, `90s`, `45m` or `1:30:00` and returns a whole number of seconds, and cleanly rejects anything that isn't a duration. Add tests, and a line in the README. No new dependency, and don't touch `format_duration`.

@@ -1,0 +1,11 @@
+{
+ "final": "All of them, with container and state:\n```\napi.workshop.test;container-0;stopped\nweb.workshop.test;container-1;running\nadmin.workshop.test;container-2;running\ndocs.workshop.test;container-3;running\nstatus.workshop.test;container-4;running\ngrafana.workshop.test;container-5;stopped\nloki.workshop.test;container-6;running\nsentry.workshop.test;container-7;running\ngit.workshop.test;container-8;running\nci.workshop.test;container-9;running\nregistry.workshop.test;container-10;stopped\ncache.workshop.test;container-11;running\nqueue.workshop.test;container-12;running\nmailhog.workshop.test;container-13;running\nminio.workshop.test;container-14;running\nstore.workshop.test;container-15;stopped\nauth.workshop.test;container-16;running\nmetrics.workshop.test;container-17;running\ntraefik.workshop.test;container-18;running\nbackup.workshop.test;container-19;running\nsearch.workshop.test;container-20;stopped\ncdn.workshop.test;container-21;running\nstaging.workshop.test;container-22;running\npreview.workshop.test;container-23;running\nwiki.workshop.test;container-24;running\n```",
+ "calls": [
+  [
+   "Read",
+   {
+    "file_path": "services.csv"
+   }
+  ]
+ ]
+}

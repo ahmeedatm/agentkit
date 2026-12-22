@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "name": "grok",
+  "state": "untried: written from Grok's public code, never run with `grok` (lot F)",
+  "detection": {
+    "env": [
+      "GROK_HOOK_EVENT"
+    ],
+    "default": false
+  },
+  "model_column": "grok",
+  "tools": {
+    "shell": [
+      "run_terminal_command"
+    ],
+    "edition": [
+      "search_replace",
+      "write",
+      "hashline_edit"
+    ],
+    "reading": [
+      "read_file",
+      "hashline_read",
+      "grep",
+      "hashline_grep",
+      "list_dir"
+    ],
+    "subagent": [
+      "spawn_subagent"
+    ],
+    "task": [
+      "todo_write"
+    ],
+    "question": [
+      "ask_user_question"
+    ],
+    "skill": [
+      "skill"
+    ],
+    "tool_search": [
+      "search_tool"
+    ],
+    "web": [
+      "web_fetch",
+      "web_search"
+    ]
+  },
+  "never_denied": [
+    "todo_write",
+    "ask_user_question",
+    "skill",
+    "search_tool",
+    "enter_plan_mode",
+    "exit_plan_mode"
+  ],
+  "silent_events": [
+    "prompt"
+  ],
+  "events": {
+    "session_start": "SessionStart",
+    "prompt": "UserPromptSubmit",
+    "before_tool": "PreToolUse",
+    "after_tool": "PostToolUse",
+    "stop": "Stop",
+    "compaction": "PreCompact"
+  },
+  "entry": {
+    "session": [
+      "sessionId",
+      "session_id"
+    ],
+    "folder": [
+      "cwd",
+      "workspaceRoot"
+    ],
+    "command": [
+      "toolInput.command",
+      "tool_input.command"
+    ],
+    "path": [
+      "toolInput.file_path",
+      "toolInput.target_file",
+      "toolInput.path"
+    ],
+    "old": [
+      "toolInput.old_string"
+    ],
+    "new": [
+      "toolInput.new_string"
+    ],
+    "content": [
+      "toolInput.content"
+    ],
+    "subagent": [
+      "subagentType"
+    ],
+    "stop_in_progress": [
+      "stopHookActive"
+    ],
+    "end_of_turn": [
+      "reason=end_turn"
+    ],
+    "transcript": [
+      "transcriptPath",
+      "transcript_path"
+    ],
+    "response": [
+      "toolResult",
+      "tool_response"
+    ],
+    "prompt": [
+      "prompt"
+    ],
+    "tool": [
+      "toolName",
+      "tool_name"
+    ],
+    "event": [
+      "hook_event_name"
+    ],
+    "args": [
+      "toolInput",
+      "tool_input"
+    ],
+    "tasks": [
+      "toolInput.todos"
+    ],
+    "merge": [
+      "toolInput.merge"
+    ],
+    "subagent_type": [
+      "toolInput.subagent_type"
+    ],
+    "model": [
+      "toolInput.model"
+    ],
+    "description": [
+      "toolInput.description"
+    ],
+    "instruction": [
+      "toolInput.prompt"
+    ]
+  },
+  "output": {
+    "deny": {
+      "decision": "deny",
+      "reason": "{reason}"
+    },
+    "block_stop": {
+      "decision": "block",
+      "reason": "{reason}"
+    },
+    "note": {
+      "hookSpecificOutput": {
+        "hookEventName": "{event}",
+        "additionalContext": "{note}"
+      }
+    }
+  },
+  "agents": {
+    "model": null,
+    "color": null,
+    "tools": null,
+    "access": {}
+  },
+  "installation": {
+    "target": "grok-plugin",
+    "rules": "~/.grok/rules",
+    "config": "~/.grok/config.toml"
+  },
+  "dirs": {
+    "plugin_root": "${GROK_PLUGIN_ROOT}",
+    "config": "~/.grok",
+    "rules": "~/.grok/rules"
+  },
+  "session_variables": {
+    "interactive": null,
+    "headless": null
+  },
+  "agent_command": "grok -p {instruction} --tools read_file,grep,list_dir",
+  "instructions": {
+    "load_tasks": "",
+    "create_tasks": "`todo_write` (merge=false to rewrite the list)",
+    "tasks_update": "`todo_write` (merge=true, id + status)",
+    "tasks_block": "prefix \"[blocked: reason]\" in the title"
+  },
+  "forbidden_signatures": [],
+  "sources": {
+    "grok": "public Grok Build code, crates/codegen/; line numbers from the copy read on 2026-12-20",
+    "tools": [
+      "xai-grok-tools/src/types/claude_alias.rs:47-74 (read_file, hashline_*, grep, list_dir, search_replace, write, run_terminal_command, web_*, todo_write, ask_user_question, skill, search_tool, spawn_subagent, enter/exit_plan_mode)"
+    ],
+    "entry": [
+      "xai-grok-hooks/src/event.rs:358-366 (camelCase envelope: sessionId, cwd, workspaceRoot, transcriptPath)",
+      "xai-grok-hooks/src/event.rs:375-406 (snake_case aliases: tool_name, tool_input, tool_response, session_id; hook_event_name in PascalCase)",
+      "xai-grok-hooks/src/event.rs:428-433 (Stop: reason, stopHookActive)",
+      "xai-grok-hooks/src/event.rs:474-480 (PreToolUse: toolName, toolInput)",
+      "xai-grok-hooks/src/event.rs:534-536 (UserPromptSubmit: prompt)",
+      "toolInput fields of write, search_replace, todo_write, spawn_subagent: NOT READ, candidates (xai-grok-pager/src/acp/tracker.rs:1872-1874 reads file_path, target_file, path)"
+    ],
+    "detection": [
+      "xai-grok-hooks/src/config.rs:234-240 (GROK_HOOK_EVENT set on every hook)",
+      "xai-grok-pager/docs/user-guide/10-hooks.md:517"
+    ],
+    "output": [
+      "10-hooks.md:285-292 (PreToolUse: decision deny + reason; additionalContext arrives after the call)",
+      "10-hooks.md:314-330 (PostToolUse: additionalContext)",
+      "10-hooks.md:358-366 (Stop: decision block + reason)",
+      "10-hooks.md:503-505 (SessionStart: output ignored)",
+      "10-hooks.md:113 (UserPromptSubmit: the output of a hook that lets through is discarded)"
+    ],
+    "timeouts": [
+      "xai-grok-hooks/src/config.rs:122 (5 s by default), :127 (600 s Stop and PostToolUse); 10-hooks.md:166 (default timeout; any failure lets through)"
+    ],
+    "plugin": [
+      "09-plugins.md:167 (hooks/hooks.json, skills/, agents/)",
+      "09-plugins.md:185 (the .claude-plugin/ folder is read)",
+      "09-plugins.md:431-438 (GROK_PLUGIN_ROOT, alias CLAUDE_PLUGIN_ROOT)",
+      "09-plugins.md:148 (hooks inactive until the plugin is trusted)"
+    ],
+    "rules": [
+      "12-project-rules.md:42-43 (~/.grok/rules/ always read; the rules folder of ~/.claude also read depending on compat.claude.rules)"
+    ],
+    "mcp": [
+      "07-mcp-servers.md:19 ([mcp_servers.<name>] in ~/.grok/config.toml)",
+      "07-mcp-servers.md:286 (Grok reads ~/.claude.json: [compat.claude] mcps)"
+    ],
+    "models": [
+      "16-subagents.md:279-280 ([subagents.models], example grok-4.6)",
+      "xai-grok-shell/src/config/mod.rs:70-72 (keys = agent names)"
+    ]
+  },
+  "gaps": [
+    "untried: written from Grok's public code, never run with `grok`",
+    "SessionStart and UserPromptSubmit: output discarded (10-hooks.md:113,505): rules and index as files in ~/.grok/rules/, channel as a note on the first tool call",
+    "Jev router, delegation guard, express mode: no equivalent, not installed",
+    "agents: no model, tools or color (the `tools:` field accepts Claude's tool names: claude_alias.rs, to try in lot F)",
+    "workflows: not ported"
+  ]
+}

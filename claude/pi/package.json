@@ -1,0 +1,19 @@
+{
+  "name": "agentkit-pi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "agentkit for pi: plugins, rules, hooks, skills, agents, style and task list of the existing configuration",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./extensions/claude-rules.ts", "./extensions"],
+    "themes": ["./themes"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  }
+}

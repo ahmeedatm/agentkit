@@ -1,0 +1,27 @@
+{
+ "final": "Why was it red? The function computed the tax alone. It now returns amount * (1 + rate).\n\n- 2 tests, OK\n- the zero-rate test was failing too, for the same reason",
+ "calls": [
+  [
+   "Bash",
+   {
+    "command": "cat price.py test_price.py"
+   }
+  ],
+  [
+   "Edit",
+   {
+    "file_path": "price.py"
+   }
+  ],
+  [
+   "Bash",
+   {
+    "command": "python3 -m pytest -q"
+   }
+  ]
+ ],
+ "texts": [
+  "Is the test or the code wrong? The docstring says rate is a fraction, so the code.",
+  "Done."
+ ]
+}
