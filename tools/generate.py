@@ -7,7 +7,7 @@
 claude/  : copy of `extras/claude/` (skills, workflows, rules, scripts); `agents/*.md` and `hooks/hooks.json`
            are generated from `adapters/claude.json`, `models.json` and `hooks-manifest.json`. rulesync 46 loses
            `tools:` and `color:` of Claude agents, so it is not trusted with this plugin (milestone 0, planned fallback).
-grok/    : same tree as claude/ (`.claude-plugin/` format, read by Grok) without workflows; `agents/*.md` and
+grok/    : same tree as claude/ (`.claude-plugin/` format, read by Grok) without workflows or output styles; `agents/*.md` and
            `hooks/hooks.json` come from `adapters/grok.json` (`todo_write` matcher, ${GROK_PLUGIN_ROOT}). Not rulesync:
            its `grokbuild` target (alias `grokcli`, rulesync 46) writes `.grok/skills`, `.grok/agents` and AGENTS.md, with no
            plugin, none of our hooks and no timeouts. Output is "untried": never run with `grok`.
@@ -210,7 +210,7 @@ def build_claude(dest):
 
 
 def build_grok(dest):
-    """grok/: plugin in the `.claude-plugin/` format (Grok reads it), without what Grok does not carry (workflows)."""
+    """grok/: plugin in the `.claude-plugin/` format (Grok reads it), without what Grok does not carry (workflows, output styles)."""
     dest.mkdir(parents=True)
     adapters, models = load_adapters(), load_json(SRC / "models.json")
     manifest = load_json(SRC / "hooks-manifest.json")
@@ -218,6 +218,7 @@ def build_grok(dest):
         copy_tree(SRC / "skills", dest / "skills")
     copy_tree(EXTRAS, dest)
     shutil.rmtree(dest / "pi", ignore_errors=True)   # pi harness package: shipped by the claude/ plugin
+    shutil.rmtree(dest / "output-styles", ignore_errors=True)   # not read by Grok: the installer writes the active style as a rule
     write_agents(SRC / "subagents", dest / "agents", adapters["grok"], models)
     (dest / "hooks").mkdir(exist_ok=True)
     (dest / "hooks" / "hooks.json").write_text(build_hooks_json(manifest, adapters["grok"]), encoding="utf-8")

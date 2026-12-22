@@ -123,12 +123,17 @@ export function styleDirs(cwd: string, home: string, trusted: boolean): string[]
  * default scan (Claude Code semantics). Plugins are user-installed, so user scope
  * alone decides; they rank below the user's and project's own styles.
  */
-export function pluginStyleDirs(home: string): string[] {
-  return installedPlugins(home).flatMap((plugin) => {
+export function pluginStyleDirs(home: string): Array<{ name: string; dirs: string[] }> {
+  return installedPlugins(home).map((plugin) => {
     const declared = plugin.manifest.outputStyles
     const dirs = Array.isArray(declared) ? declared : [typeof declared === 'string' ? declared : 'output-styles']
-    return dirs.map((dir) => pluginComponentPath(plugin, String(dir))).filter((dir): dir is string => dir !== undefined)
+    return { name: plugin.name, dirs: dirs.map((dir) => pluginComponentPath(plugin, String(dir))).filter((dir): dir is string => dir !== undefined) }
   })
+}
+
+/** Plugin styles, named `plugin:style` as Claude Code records them in `outputStyle`. */
+export function loadPluginStyles(plugins: Array<{ name: string; dirs: string[] }>): OutputStyle[] {
+  return plugins.flatMap((plugin) => loadStyles(plugin.dirs).map((style) => ({ ...style, name: `${plugin.name}:${style.name}` })))
 }
 
 /** One style file, or undefined when it cannot be used. A directory named *.md or an
@@ -185,8 +190,10 @@ export function readActiveStyleName(files: string[], managed: Record<string, unk
   return name
 }
 
+/** The exact name first, then a plugin style given by its bare name. */
 export function styleForName(styles: OutputStyle[], name: string | undefined): OutputStyle | undefined {
-  return name ? styles.find((style) => style.name === name) : undefined
+  if (!name) return undefined
+  return styles.find((style) => style.name === name) ?? styles.find((style) => style.name.endsWith(`:${name}`))
 }
 
 /** Record the choice in the local settings file, returning a message to show when it
@@ -227,16 +234,17 @@ export default function outputStylesExtension(pi: ExtensionAPI) {
     // project styles / selection once the project is approved. isProjectTrusted alone
     // is true for a repo pi never asked about; see project-approval.
     const trusted = await isProjectApproved(ctx)
-    // Precedence low to high: builtin, plugin, then the user's and project's own
-    // dirs, so a same-named user or project style overrides a plugin's.
-    styles = loadStyles([BUILTIN_STYLES_DIR, ...pluginStyleDirs(home), ...styleDirs(ctx.cwd, home, trusted)])
+    // Precedence low to high: builtin, then the user's and project's own dirs. Plugin
+    // styles carry their plugin's name, so they never collide with those.
+    const pluginStyles = loadPluginStyles(pluginStyleDirs(home))
+    styles = [...loadStyles([BUILTIN_STYLES_DIR, ...styleDirs(ctx.cwd, home, trusted)]), ...pluginStyles]
     // Persist the choice to the file the read chain reads last, so it is read back:
     // the nearest local file or .claude directory could sit at an intermediate
     // ancestor the chain never consults.
     localSettingsPath = localSettingsFile(ctx.cwd, home)
     // Claude's force-for-plugin: the first loaded forced plugin style applies
     // automatically, overriding the outputStyle setting.
-    const forced = forcedPluginStyle(loadStyles(pluginStyleDirs(home)))
+    const forced = forcedPluginStyle(pluginStyles)
     activeName = forced?.name ?? readActiveStyleName(settingsFiles(ctx.cwd, home, trusted))
     const active = styleForName(styles, activeName)
     if (active) ctx.ui.notify(`Output style: ${active.name}`, 'info')
