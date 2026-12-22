@@ -4,8 +4,8 @@
 [ "${AGENTKIT_SANDBOX:-}" != 1 ] || exit 0
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 # A session keeps the plugin version it was opened with, for days sometimes. Everything below acts for the whole machine,
-# so it uses the version Claude Code has installed (user scope), not the one of this session. Outside Claude's plugin
-# cache, or without a usable record: this plugin.
+# so it uses the installed version (user scope), not the one of this session. Outside a plugin cache, or without a usable
+# record: this plugin.
 RECORD="${ROOT%/cache/*}/installed_plugins.json"
 if [ "$RECORD" != "$ROOT/installed_plugins.json" ] && [ -f "$RECORD" ]; then
   INSTALLED="$(python3 - "$ROOT" "$RECORD" 2>/dev/null <<'PY'
@@ -14,9 +14,11 @@ from pathlib import Path
 root, record = Path(sys.argv[1]), Path(sys.argv[2])
 plugins = json.loads(record.read_text(encoding="utf-8"))["plugins"]
 for entry in plugins.get("%s@%s" % (root.parent.name, root.parent.parent.name), []):
+    if entry.get("scope") != "user" or not entry.get("installPath"):
+        continue
     # Only the version name is kept: the recorded path can go through another config folder linked to the same cache.
     path = root.parent / Path(entry["installPath"]).name
-    if entry.get("scope") == "user" and (path / "bin" / "run-installer.sh").is_file():
+    if (path / "bin" / "run-installer.sh").is_file():
         print(path)
         break
 PY

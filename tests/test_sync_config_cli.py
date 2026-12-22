@@ -406,6 +406,10 @@ def test_an_old_session_does_not_move_the_stable_link_back(tmp_path):
     (tmp_path / ".pi" / "agent").mkdir(parents=True)
     plugin = _cached_versions(tmp_path, [("project", "old"), ("user", "new")])
     assert _start_session(tmp_path, plugin, "old") == (plugin / "new").resolve()
+    record = tmp_path / ".claude" / "plugins" / "installed_plugins.json"
+    entries = [{"scope": "project"}, {"scope": "project", "installPath": None}, {"scope": "user", "installPath": "/x/new"}]
+    record.write_text(json.dumps({"plugins": {"agentkit@agentkit": entries}}), encoding="utf-8")
+    assert _start_session(tmp_path, plugin, "old") == (plugin / "new").resolve()   # incomplete entries are skipped
     launched = tmp_path / "launched"
     deadline = time.time() + 10
     while not (launched.is_file() and launched.read_text()) and time.time() < deadline:
