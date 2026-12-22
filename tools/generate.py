@@ -41,10 +41,10 @@ def plugin_name() -> str:
 
 
 def copy_tree(src, dst):
-    """Copies a tree keeping the executable bits; ignores Python caches."""
+    """Copies a tree keeping the executable bits; ignores the caches of Python and pytest."""
     for p in sorted(Path(src).rglob("*")):
         rel = p.relative_to(src)
-        if "__pycache__" in rel.parts or p.suffix == ".pyc" or p.name == ".DS_Store":
+        if {"__pycache__", ".pytest_cache"} & set(rel.parts) or p.suffix == ".pyc" or p.name == ".DS_Store":
             continue
         target = Path(dst) / rel
         if p.is_dir():

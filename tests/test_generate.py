@@ -9,6 +9,15 @@ generate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generate)
 
 
+def test_copy_ignores_test_caches(tmp_path):
+    for name in ("kept.py", "__pycache__/a.pyc", ".pytest_cache/README.md"):
+        f = tmp_path / "src" / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x", encoding="utf-8")
+    generate.copy_tree(tmp_path / "src", tmp_path / "dst")
+    assert [p.name for p in (tmp_path / "dst").rglob("*")] == ["kept.py"]
+
+
 def test_plugin_header_strips_front_matter():
     header, body = generate.plugin_header("---\non-demand: When\nif-path: /srv/x\n---\n# Title\ntext\n")
     assert "on-demand: When" in header and "if-path: /srv/x" in header
