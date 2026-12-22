@@ -63,10 +63,7 @@ def extra_paths() -> list:
     raw = os.environ.get("JEV_EXTRA_ROUTES")
     if raw is not None:
         return [Path(c) for c in raw.split(":") if c]
-    names = ["videokit"]
-    if user_config is not None and user_config.personal_plugin_active():   # transition: its routes are not in the private folder yet
-        names.insert(0, user_config.PERSONAL_NAME)
-    return [Path.home() / ".local/share" / name / "routes.json" for name in names]
+    return [Path.home() / ".local/share" / name / "routes.json" for name in ("videokit",)]
 
 
 def extra_routes() -> list:

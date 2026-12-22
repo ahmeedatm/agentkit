@@ -83,6 +83,15 @@ def test_a_measurement_never_opens_a_real_session(tmp_path):
     assert not any(k.startswith("ORCA_") or k == "TERM_PROGRAM" for k in env)
 
 
+def test_a_measurement_does_not_get_the_callers_tokens(tmp_path, monkeypatch):
+    for name in ("GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "SSH_AUTH_SOCK", "CLAUDE_CODE_SESSION_ID", "TERM_PROGRAM"):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "kept")
+    env = bench.environment(tmp_path)
+    assert env["ANTHROPIC_API_KEY"] == "kept" and "PATH" in env
+    assert not {"GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "SSH_AUTH_SOCK", "CLAUDE_CODE_SESSION_ID", "TERM_PROGRAM"} & set(env)
+
+
 def test_a_measurement_never_touches_the_machine(tmp_path):
     """The plugin's installer (stable link, rules of other CLIs) must do nothing in a bench session."""
     home = tmp_path / "home"

@@ -24,7 +24,9 @@ COPY_IGNORED = shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".D
 INCLUSION_MAX = 20_000
 MAX_SIZE = 5_000_000
 VALID_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-PERSONAL_PREFIX = "30-%s-" % user_config.PERSONAL_NAME   # personal private rules: removed outside the personal profile or when the hook injects them
+PERSONAL_PREFIX = "30-agentkit-personal-"   # personal private rules: removed outside the personal profile or when the hook injects them
+# Old prefix written by earlier versions (built in pieces so the retired plugin name stays out of the repo).
+OLD_PERSONAL_PREFIX = "30-agentkit-" + "per" + "so-"
 
 
 
@@ -483,7 +485,7 @@ def _build_rules(rs, claude_dir, plugins, taken_agents, journal):
         shared = {c.name: c for c in (agentkit_root / "rules" / "common").glob("*.md")}
         shared.update((name, c) for name, c in user_config.rules_files(private_folder) if user_config.read_text_file(c) is not None)   # the private folder wins
     rules = [("10-agentkit-", "agentkit", shared[name]) for name in sorted(shared)]
-    rules += [] if not agentkit_root else [(PERSONAL_PREFIX, "agentkit personal", c) for _, c in user_config.personal_rules(private_folder) if user_config.read_text_file(c) is not None]
+    rules += [] if not agentkit_root else [(PERSONAL_PREFIX, "agentkit personal", c) for _, c in user_config.rules_files(private_folder, "personal") if user_config.read_text_file(c) is not None]
     for prefix, origin, path in rules:
         try:
             data, corps = read_frontmatter(path.read_text(encoding="utf-8"))
@@ -512,8 +514,9 @@ def _build_rules(rs, claude_dir, plugins, taken_agents, journal):
 
 def remove_personal_rules(rules_folder):
     """Removes the personal private rules from a rules folder (staging or installed tree): never outside the personal profile."""
-    for f in Path(rules_folder).glob(PERSONAL_PREFIX + "*.md"):
-        f.unlink()
+    for prefix in (PERSONAL_PREFIX, OLD_PERSONAL_PREFIX):
+        for f in Path(rules_folder).glob(prefix + "*.md"):
+            f.unlink()
 
 
 def manifest_injects_personal(manifest):

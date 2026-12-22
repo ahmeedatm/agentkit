@@ -116,7 +116,7 @@ def detect_channel(env):
     return "terminal", "no IDE variable"
 
 
-def _context_files(root, contexts, private_folder=None, env=None, home=None):
+def _context_files(root, contexts, private_folder=None):
     """[(name, path)] of each context's rules in the given order then by name, the private folder
     replacing the public rule of the same name (rules/<name>.md for common, rules/personal/*.md for personal)."""
     output = []
@@ -129,7 +129,7 @@ def _context_files(root, contexts, private_folder=None, env=None, home=None):
             if ctx == "common":
                 private_rules = user_config.rules_files(private_folder)
             elif ctx == "personal":
-                private_rules = user_config.personal_rules(private_folder, env, home)
+                private_rules = user_config.rules_files(private_folder, "personal")
             else:
                 private_rules = []
             for name, path in private_rules:
@@ -147,7 +147,7 @@ def rules(root, contexts, private_folder=None, env=None, home=None):
     exist on this machine, nor a subfolder."""
     private_folder = _private_dir(env, home, private_folder)
     output = []
-    for name, path in _context_files(root, contexts, private_folder, env, home):
+    for name, path in _context_files(root, contexts, private_folder):
         output.append(_read(root, path, name))
     return [x for x in output if x]
 
@@ -181,7 +181,7 @@ def on_demand_rules(root, contexts, private_folder=None, env=None, home=None):
     """[(name, when to read, absolute path)] of the rules with front matter `on-demand: <when to read it>`."""
     private_folder = _private_dir(env, home, private_folder)
     output = []
-    for name, path in _context_files(root, contexts, private_folder, env, home):
+    for name, path in _context_files(root, contexts, private_folder):
         r = _load(root, path)
         if r is not None and r[1].get("on-demand"):
             output.append((name, r[1]["on-demand"], os.path.abspath(str(path))))

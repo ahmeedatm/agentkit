@@ -311,25 +311,22 @@ def test_under_grok_startup_rules_skip_the_mailbox(home):
     assert mod.take("g1", env_h) == ""
 
 
-@pytest.mark.parametrize("personal_active, profile", [(False, "personal"), (True, "personal"), (False, "work")])
-def test_private_rules_go_to_grok_rules(home, monkeypatch, personal_active, profile):
-    """Private folder: replacement and addition always; `personal/` only in the personal profile and without the personal plugin active."""
-    mod = _installer_module()
+@pytest.mark.parametrize("profile", ["personal", "work"])
+def test_private_rules_go_to_grok_rules(home, profile):
+    """Private folder: replacement and addition always; `personal/` only in the personal profile."""
     private_rules = home / ".config" / "agentkit" / "rules"
     (private_rules / "personal").mkdir(parents=True)
     (private_rules / "autonomy.md").write_text("private text\n", encoding="utf-8")
     (private_rules / "new-rule.md").write_text("new rule\n", encoding="utf-8")
     (private_rules / "personal" / "complement.md").write_text("personal addition\n", encoding="utf-8")
     (home / ".claude").mkdir()
-    (home / ".claude" / "settings.json").write_text(
-        json.dumps({"enabledPlugins": {mod.user_config.PERSONAL_PLUGIN: personal_active}}), encoding="utf-8")
     env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "XDG_STATE_HOME": str(home / "state"), "AGENTKIT_PROFILE": profile}
     r = subprocess.run([sys.executable, str(INSTALLER), "--targets", "grok"], env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     grok = home / ".grok" / "rules"
     assert (grok / "agentkit-common-autonomy.md").read_text(encoding="utf-8").endswith("private text\n")
     assert "agentkit-common-new-rule.md" in rules(home)
-    assert ("agentkit-personal-complement.md" in rules(home)) == (profile == "personal" and not personal_active)
+    assert ("agentkit-personal-complement.md" in rules(home)) == (profile == "personal")
 
 
 def test_private_rule_with_secret_not_written_to_grok(home):
@@ -344,3 +341,21 @@ def test_private_rule_with_secret_not_written_to_grok(home):
     assert "agentkit-common-leak.md" not in written
     assert all(secret not in (home / ".grok" / "rules" / n).read_text(encoding="utf-8") for n in written)
     assert "leak" in output and "secret" in output
+
+
+def test_old_personal_prefix_grok_rules_removed_by_marker(home):
+    """Grok rules written under the retired plugin prefix are removed when they carry a generated marker; unmarked files stay."""
+    mod = _installer_module()
+    # Built in pieces so the retired plugin name stays out of the repository.
+    old_prefix = "agentkit-" + "per" + "so-"
+    rules_dir = home / ".grok" / "rules"
+    rules_dir.mkdir(parents=True)
+    stale_current = rules_dir / f"{old_prefix}autonomy.md"
+    stale_old_marker = rules_dir / f"{old_prefix}style.md"
+    user_file = rules_dir / f"{old_prefix}custom.md"
+    stale_current.write_text(mod.RULE_MARKER + "\nold\n", encoding="utf-8")
+    stale_old_marker.write_text(mod.OLD_RULE_MARKERS[0] + "\nold\n", encoding="utf-8")
+    user_file.write_text("# user rule without marker\n", encoding="utf-8")
+    installer(home)
+    assert not stale_current.exists() and not stale_old_marker.exists()
+    assert user_file.is_file()

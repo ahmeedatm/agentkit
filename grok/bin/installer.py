@@ -445,7 +445,7 @@ OLD_RULE_MARKERS = ("<!-- agentkit : généré par bin/installer.py, ne pas édi
 ALL_RULE_MARKERS = (RULE_MARKER,) + OLD_RULE_MARKERS
 BLOCK_START = "# >>> agentkit mcp"
 BLOCK_END = "# <<< agentkit mcp"
-GROK_RULE_PLUGINS = ("agentkit", user_config.PERSONAL_NAME)   # the plugins whose rules go into ~/.grok/rules/
+GROK_RULE_PLUGINS = ("agentkit",)   # the plugins whose rules go into ~/.grok/rules/
 
 
 def _rule_body(text):
@@ -464,9 +464,9 @@ def _load_context(root):
 
 
 def grok_rules(plugins, profile, journal):
-    """[(file, text, rule name)]: `common` rules (+ `personal` in the personal profile) of agentkit and of the private
-    plugin, plus the index of on-demand rules. The channel is not part of it: it changes from one session to the next, it
-    goes through the note of the first tool call (hooks/courier.py)."""
+    """[(file, text, rule name)]: `common` rules (+ `personal` in the personal profile) of agentkit, plus the index of
+    on-demand rules. The channel is not part of it: it changes from one session to the next, it goes through the note
+    of the first tool call (hooks/courier.py)."""
     contexts = ("common", "personal") if profile == "personal" else ("common",)
     output = []
     for plugin, root in plugins:

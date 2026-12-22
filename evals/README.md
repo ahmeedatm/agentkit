@@ -46,7 +46,8 @@ python3 evals/run.py --report evals/results/01-bare-vs-agentkit.jsonl
 
 Only the `claude` CLI is needed, logged in or with `ANTHROPIC_API_KEY`. Sessions run in temporary copies, without your
 settings, plugins, MCP servers or private agentkit folder, and `AGENTKIT_SANDBOX=1` keeps the plugin from touching anything
-else. They do run commands without asking: use a container if that worries you.
+else. Only a short list of environment variables is passed on (no GitHub, cloud or SSH token), but sessions run commands without
+asking and see your home folder: use a container if that worries you.
 
 ## Method
 

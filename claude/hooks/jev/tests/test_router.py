@@ -205,8 +205,7 @@ def test_companion_plugin_catalog_adds_its_routes(ctx, tmp_path, monkeypatch):
     assert "Load `companion:interface` with the Skill tool before answering." in text
 
 
-def test_default_companion_catalogs_are_video(tmp_path, monkeypatch):
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+def test_default_companion_catalogs_are_video(monkeypatch):
     monkeypatch.delenv("JEV_EXTRA_ROUTES", raising=False)
     monkeypatch.setattr(router.Path, "home", classmethod(lambda cls: Path("/does-not-exist")))
     assert router.extra_paths() == [Path("/does-not-exist/.local/share/videokit/routes.json")]
@@ -243,11 +242,3 @@ def test_private_dir_routes_with_broken_json_are_ignored(tmp_path, monkeypatch):
 def test_incomplete_private_dir_routes_are_ignored(tmp_path, monkeypatch, content):
     write_private_dir_routes(tmp_path, monkeypatch, content)
     assert router.private_routes() == []
-
-
-def test_personal_plugin_catalog_read_while_enabled(tmp_path, monkeypatch):
-    monkeypatch.delenv("JEV_EXTRA_ROUTES", raising=False)
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
-    for active, expected in ((True, [router.user_config.PERSONAL_NAME, "videokit"]), (False, ["videokit"])):
-        (tmp_path / "settings.json").write_text(json.dumps({"enabledPlugins": {router.user_config.PERSONAL_PLUGIN: active}}))
-        assert [c.parent.name for c in router.extra_paths()] == expected

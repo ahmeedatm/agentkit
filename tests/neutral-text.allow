@@ -26,6 +26,5 @@
 ^install\.(sh|ps1)$	the output folder is called claude/ and Claude Code has its own install command
 ^\.rulesync/extras/claude/hooks/counter\.ts$	Claude Code panel counter: reads the TaskCreate/TaskUpdate calls of the transcript
 ^\.rulesync/extras/claude/hooks/test_task_log\.py$	log test: sets up the host's native list (CLAUDE_CONFIG_DIR) and a native tool call to check it stays the source
-^\.rulesync/extras/claude/hooks/user_config\.py$	the duplicate guard reads the Claude session's settings.json (CLAUDE_CONFIG_DIR)
-^\.rulesync/extras/claude/hooks/test_user_config\.py$	test of the duplicate guard: places a session settings.json under ~/.claude
 ^\.rulesync/extras/claude/pi/	pi harness package: gives pi the tool names and paths of the existing configuration, taken from pi-code (MIT)
+^\.rulesync/extras/claude/hooks/test_user_config\.py$	test of the private folder: clean session environment (CLAUDE_CONFIG_DIR)

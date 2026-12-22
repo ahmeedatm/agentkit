@@ -85,7 +85,7 @@ REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   [ "$status" -eq 0 ] || { echo "$output"; false; }
 }
 
-@test "pre-push refuses a branch without common history with origin/main" {
+@test "pre-push refuses another history, alone or merged into the current one" {
   cd "$BATS_TEST_TMPDIR"
   git init -q r && cd r
   g() { git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
@@ -96,6 +96,9 @@ REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   run bash "$REPO/.githooks/pre-push" <<< "refs/heads/a $new refs/heads/a 0000000000000000000000000000000000000000"
   [ "$status" -eq 0 ]
   run bash "$REPO/.githooks/pre-push" <<< "refs/heads/b $old refs/heads/b 0000000000000000000000000000000000000000"
+  [ "$status" -eq 1 ]
+  merged="$(g commit-tree -m merged -p "$new" -p "$old" "$(git rev-parse HEAD^{tree})")"
+  run bash "$REPO/.githooks/pre-push" <<< "refs/heads/c $merged refs/heads/c 0000000000000000000000000000000000000000"
   [ "$status" -eq 1 ]
   run bash "$REPO/.githooks/pre-push" <<< "(delete) 0000000000000000000000000000000000000000 refs/heads/b $old"
   [ "$status" -eq 0 ]

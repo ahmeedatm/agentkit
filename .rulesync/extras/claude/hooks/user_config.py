@@ -2,7 +2,7 @@
 """Optional private configuration folder: $AGENTKIT_CONFIG, otherwise ~/.config/agentkit.
 
 Private rules: rules/<name>.md (replaces the common rule of the same name), rules/personal/*.md (added in personal
-context only, ignored when the PERSONAL_PLUGIN plugin is active), rules/channel/<channel>.md (replaces the channel
+context only), rules/channel/<channel>.md (replaces the channel
 rule). Missing folder, file in place of the folder, unreadable file: silently ignored.
 Python 3.9, standard library only.
 """
@@ -11,8 +11,6 @@ import os
 from pathlib import Path
 
 NAME = "agentkit"
-PERSONAL_NAME = "agentkit-perso"                   # the only place in the repository that writes this name
-PERSONAL_PLUGIN = f"{PERSONAL_NAME}@{PERSONAL_NAME}"
 WORK_HOSTS_FILE = "work-hosts"
 
 
@@ -68,29 +66,6 @@ def rules_files(private_folder, sub_dir=""):
         return [(p.name, p) for p in paths if p.is_file()]
     except OSError:
         return []
-
-
-def session_config_dir(env=None, home=None):
-    """Configuration folder of the session: $CLAUDE_CONFIG_DIR, otherwise ~/.claude."""
-    env = os.environ if env is None else env
-    raw = (env.get("CLAUDE_CONFIG_DIR") or "").strip()
-    if raw:
-        return _path(raw, home)
-    return _home_dir(home) / ".claude"
-
-
-def personal_plugin_active(env=None, home=None):
-    """True if PERSONAL_PLUGIN is enabled in the session's settings.json."""
-    settings = read_json(session_config_dir(env, home) / "settings.json")
-    active_ones = settings.get("enabledPlugins") if isinstance(settings, dict) else None
-    return isinstance(active_ones, dict) and active_ones.get(PERSONAL_PLUGIN) is True
-
-
-def personal_rules(private_folder, env=None, home=None):
-    """[(name, path)] of the private personal rules: [] when the private plugin already carries these rules."""
-    if personal_plugin_active(env, home):
-        return []
-    return rules_files(private_folder, "personal")
 
 
 def useful_lines(text):

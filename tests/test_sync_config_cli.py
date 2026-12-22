@@ -13,7 +13,6 @@ BRIDGE_PATH = ROOT / "claude/bin/agentkit-hook-bridge"
 
 sys.path.insert(0, str(LIB_DIR))
 import sync_lib  # noqa: E402
-from sync_lib import user_config  # noqa: E402
 
 
 def load_bridge():
@@ -455,7 +454,6 @@ def test_anti_leak_exceptions_only_cover_their_pattern(tmp_path):
     flag = "--" + "s" + "f"
     files = {
         "claude/bin/installer.py": f"ip = '{ip}'\n",
-        "claude/hooks/user_config.py": f'PERSONAL_NAME = "{user_config.PERSONAL_NAME}"\nip = "{ip}"\n',
         "claude/workflows/review.js": f"close {flag} yes\nip = '{ip}'\n",
     }
     for path, text in files.items():
@@ -466,15 +464,13 @@ def test_anti_leak_exceptions_only_cover_their_pattern(tmp_path):
     r = subprocess.run(["bash", "tests/leak-check.sh"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 1
     rejected = sorted(l.rsplit(":", 1)[0] for l in r.stdout.splitlines() if l.startswith("claude/"))
-    assert rejected == ["claude/bin/installer.py:1", "claude/hooks/user_config.py:2", "claude/workflows/review.js:2"]
+    assert rejected == ["claude/bin/installer.py:1", "claude/workflows/review.js:2"]
 
 
-def _fake_private(tmp_path, monkeypatch, personal_active=False):
+def _fake_private(tmp_path, monkeypatch):
     """Fake HOME with an agentkit plugin of one common rule and a private folder (replacement, addition, personal)."""
     home = tmp_path / "home_dir"
     (home / ".claude").mkdir(parents=True)
-    (home / ".claude" / "settings.json").write_text(
-        json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: personal_active}}), encoding="utf-8")
     monkeypatch.setenv("HOME", str(home))
     for name in ("AGENTKIT_CONFIG", "CLAUDE_CONFIG_DIR", "AGENTKIT_PROFILE"):
         monkeypatch.delenv(name, raising=False)
@@ -504,13 +500,14 @@ def test_staging_without_private_dir_keeps_only_public_rules(tmp_path, monkeypat
     assert _staging(tmp_path, home, plugin) == {"10-agentkit-style.md": "public text"}
 
 
-@pytest.mark.parametrize("personal_active", [False, True])
-def test_staging_adds_private_rules_without_doubling_plugin(tmp_path, monkeypatch, personal_active):
-    home, plugin = _fake_private(tmp_path, monkeypatch, personal_active)
+def test_staging_adds_private_rules_without_doubling_plugin(tmp_path, monkeypatch):
+    home, plugin = _fake_private(tmp_path, monkeypatch)
     _write_private(home)
-    expected = {"10-agentkit-style.md": "private text", "10-agentkit-new-rule.md": "new rule"}
-    if not personal_active:
-        expected[f"{sync_lib.PERSONAL_PREFIX}autonomy.md"] = "personal addition"
+    expected = {
+        "10-agentkit-style.md": "private text",
+        "10-agentkit-new-rule.md": "new rule",
+        f"{sync_lib.PERSONAL_PREFIX}autonomy.md": "personal addition",
+    }
     assert _staging(tmp_path, home, plugin) == expected
 
 
@@ -579,3 +576,47 @@ def test_static_personal_rules_are_removed_when_hooks_inject_them(tmp_path, monk
     args = type("Args", (), {"opencode_version": "auto", "no_hooks": not with_hooks, "dry_run": True})()
     cli._install_opencode(args, src, tmp_path, {}, installed_manifest, [])
     assert seen == wanted_ones
+
+
+def test_old_personal_prefix_cleaned_by_remove_opencode_and_agy(tmp_path):
+    """Files installed under the retired personal prefix are cleaned up by remove_personal_rules, OpenCode manifest
+    cleanup and agy rsync."""
+    cli = _load_installer()
+    old_name = f"{sync_lib.OLD_PERSONAL_PREFIX}legacy.md"
+    new_name = f"{sync_lib.PERSONAL_PREFIX}autonomy.md"
+
+    # 1. remove_personal_rules removes both the current and the retired prefix
+    rules_dir = tmp_path / "staging"
+    rules_dir.mkdir()
+    for name in ("10-agentkit-style.md", new_name, old_name):
+        (rules_dir / name).write_text("x\n", encoding="utf-8")
+    sync_lib.remove_personal_rules(rules_dir)
+    assert sorted(p.name for p in rules_dir.iterdir()) == ["10-agentkit-style.md"]
+
+    # 2. OpenCode manifest cleanup removes the retired rule file and its opencode.jsonc instruction
+    oc_dest = tmp_path / "opencode"
+    (oc_dest / "memories").mkdir(parents=True)
+    (oc_dest / "memories" / old_name).write_text("old\n", encoding="utf-8")
+    (oc_dest / "memories" / "10-agentkit-style.md").write_text("cur\n", encoding="utf-8")
+    old_instr = f"~/.config/opencode/memories/{old_name}"
+    cur_instr = "~/.config/opencode/memories/10-agentkit-style.md"
+    cfg = oc_dest / "opencode.jsonc"
+    cfg.write_text(json.dumps({"instructions": ["~/my-rule.md", cur_instr, old_instr]}), encoding="utf-8")
+    old_manifest = {"files": [f"memories/{old_name}", "memories/10-agentkit-style.md"], "dirs": [],
+                    "instructions": [cur_instr, old_instr]}
+    cli._clean_stale_opencode(oc_dest, old_manifest, ["memories/10-agentkit-style.md"], [])
+    assert cli.merge_opencode_jsonc(cfg, [cur_instr], old_manifest["instructions"], [])
+    assert sorted(p.name for p in (oc_dest / "memories").iterdir()) == ["10-agentkit-style.md"]
+    assert json.loads(cfg.read_text(encoding="utf-8"))["instructions"] == ["~/my-rule.md", cur_instr]
+
+    # 3. agy rsync deletes the retired rule file from the installed plugin directory
+    agy_tree = tmp_path / "agy-tree"
+    agy_dest = tmp_path / "agy-dest"
+    (agy_tree / "rules").mkdir(parents=True)
+    (agy_dest / "rules").mkdir(parents=True)
+    for name in ("10-agentkit-style.md", new_name):
+        (agy_tree / "rules" / name).write_text("cur\n", encoding="utf-8")
+    for name in ("10-agentkit-style.md", old_name):
+        (agy_dest / "rules" / name).write_text("old\n", encoding="utf-8")
+    cli._sync_agy_dir(agy_tree, agy_dest, "me", True, "personal", [])
+    assert sorted(p.name for p in (agy_dest / "rules").iterdir()) == sorted(["10-agentkit-style.md", new_name])

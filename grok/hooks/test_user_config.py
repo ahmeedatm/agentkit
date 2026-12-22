@@ -55,35 +55,10 @@ class TestPrivateDir(unittest.TestCase):
         (rules / "note.txt").write_text("n\n", encoding="utf-8")
         (rules / "personal" / "c.md").write_text("c\n", encoding="utf-8")
         self.assertEqual([n for n, _ in user_config.rules_files(rules.parent)], ["a.md", "b.md"])
+        self.assertEqual([n for n, _ in user_config.rules_files(rules.parent, "personal")], ["c.md"])
         file = self.tmp / "config-file"
         file.write_text("x", encoding="utf-8")
         self.assertEqual(user_config.rules_files(file), [])
-
-    def test_personal_plugin_enabled_in_session_settings(self):
-        claude = self.home / ".claude"
-        claude.mkdir()
-        settings = claude / "settings.json"
-        self.assertFalse(user_config.personal_plugin_active({}, str(self.home)))
-        settings.write_text(json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: True}}), encoding="utf-8")
-        self.assertTrue(user_config.personal_plugin_active({}, str(self.home)))
-        settings.write_text(json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: False}}), encoding="utf-8")
-        self.assertFalse(user_config.personal_plugin_active({}, str(self.home)))
-        settings.write_text("{broken", encoding="utf-8")
-        self.assertFalse(user_config.personal_plugin_active({}, str(self.home)))
-        other = self.tmp / "config-claude"
-        other.mkdir()
-        (other / "settings.json").write_text(json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: True}}), encoding="utf-8")
-        self.assertTrue(user_config.personal_plugin_active({"CLAUDE_CONFIG_DIR": str(other)}, str(self.home)))
-
-    def test_personal_rules_ignored_when_personal_plugin_active(self):
-        config = self.tmp / "config"
-        (config / "rules" / "personal").mkdir(parents=True)
-        (config / "rules" / "personal" / "x.md").write_text("X\n", encoding="utf-8")
-        self.assertEqual([n for n, _ in user_config.personal_rules(config, {}, str(self.home))], ["x.md"])
-        (self.home / ".claude").mkdir()
-        (self.home / ".claude" / "settings.json").write_text(
-            json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: True}}), encoding="utf-8")
-        self.assertEqual(user_config.personal_rules(config, {}, str(self.home)), [])
 
 
 class Base(unittest.TestCase):
@@ -200,25 +175,6 @@ class TestPrivateContext(Base):
         self.assertIn("PRIVATE_A", out2)
         self.assertNotIn("PERSONAL_PRIVATE", out2)
         self.assertNotIn("personal/extra.md", out2)
-
-    def test_personal_private_rule_ignored_when_personal_plugin_on(self):
-        self.write_private("rules/personal/extra.md", "# personal/extra.md\nPERSONAL_PRIVATE\n")
-        env = {"AGENTKIT_CONFIG": str(self.config)}
-        claude = self.home / ".claude"
-        claude.mkdir()
-        settings = claude / "settings.json"
-        settings.write_text(json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: True}}), encoding="utf-8")
-        p, out = self.run_cmd(env=env)
-        self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertNotIn("PERSONAL_PRIVATE", out)
-        other = self.tmp / "config claude"
-        other.mkdir()
-        (other / "settings.json").write_text('{"enabledPlugins": {}}', encoding="utf-8")
-        p2, out2 = self.run_cmd(env=dict(env, CLAUDE_CONFIG_DIR=str(other)))
-        self.assertIn("PERSONAL_PRIVATE", out2, p2.stderr)
-        settings.write_text(json.dumps({"enabledPlugins": {user_config.PERSONAL_PLUGIN: False}}), encoding="utf-8")
-        p3, out3 = self.run_cmd(env=env)
-        self.assertIn("PERSONAL_PRIVATE", out3, p3.stderr)
 
     def test_private_channel_rule_replaces_channel_rule(self):
         self.write_private("rules/channel/orca.md", "# channel/orca\nPRIVATE_CHANNEL_ORCA\n")

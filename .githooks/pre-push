@@ -2,11 +2,13 @@
 # Refuses to push a branch that does not share the history of origin/main: this repository was restarted from a clean
 # history, and a clone of the previous one must never bring it back.
 set -u
-main="$(git rev-parse -q --verify refs/remotes/origin/main)" || exit 0
+git rev-parse -q --verify refs/remotes/origin/main >/dev/null || exit 0
+roots="$(git rev-list --max-parents=0 refs/remotes/origin/main)"
 while read -r _ local_sha _ _; do
   case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # deletion of a remote branch
-  if ! git merge-base "$main" "$local_sha" >/dev/null 2>&1; then
-    echo "pre-push: ${local_sha:0:9} has no common history with origin/main, push refused" >&2
+  # Every root, not just a common ancestor: a merge of the old history into the new one is refused too.
+  if git rev-list --max-parents=0 "$local_sha" | grep -qvxF "$roots"; then
+    echo "pre-push: ${local_sha:0:9} brings a history that origin/main does not have, push refused" >&2
     exit 1
   fi
 done

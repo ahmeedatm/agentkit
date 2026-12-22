@@ -26,7 +26,9 @@ import stats  # noqa: E402
 
 PLUGIN = Path(__file__).resolve().parent.parent / "claude"
 ARMS = ("bare", "agentkit")
-DROPPED = ("CLAUDECODE", "CLAUDE_CODE_", "ORCA_", "AGENTKIT_", "JEV_", "TERM_PROGRAM")   # traces of the calling session
+# Only what a session needs: neither the caller's own session, nor its tokens (GitHub, cloud, SSH agent).
+KEPT = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "LANG", "LC_", "ANTHROPIC_", "CLAUDE_CODE_OAUTH_TOKEN",
+        "CLAUDE_CONFIG_DIR", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_", "NODE_EXTRA_CA_CERTS")
 
 
 def command(task, arm, model):
@@ -38,8 +40,7 @@ def command(task, arm, model):
 
 
 def environment(home):
-    keep = {k: v for k, v in os.environ.items()
-            if not k.startswith(DROPPED) or k in ("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX")}
+    keep = {k: v for k, v in os.environ.items() if k in KEPT or k.startswith(tuple(p for p in KEPT if p.endswith("_")))}
     return dict(keep, AGENTKIT_CONFIG=str(home / "no-private-folder"), XDG_STATE_HOME=str(home / "state"),
                 AGENTKIT_SANDBOX="1")   # a measurement never touches the machine: no installer, no session in the IDE
 

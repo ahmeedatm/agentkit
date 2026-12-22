@@ -6,9 +6,6 @@
 ^\.claude-plugin/marketplace\.json$	manifest: owner
 ^claude/\.claude-plugin/plugin\.json$	generated manifest: author
 ^grok/\.claude-plugin/plugin\.json$	generated manifest: author
-^\.rulesync/extras/claude/hooks/user_config\.py$	PERSONAL_NAME = 	temporary exception: reading the private folder (plugin name)
-^claude/hooks/user_config\.py$	PERSONAL_NAME = 	temporary exception: reading the private folder (plugin name)
-^grok/hooks/user_config\.py$	PERSONAL_NAME = 	temporary exception: reading the private folder (plugin name)
 ^\.rulesync/workflows/review\.js$	--sf	external bench CLI option compatibility
 ^claude/workflows/review\.js$	--sf	external bench CLI option compatibility
 ^\.rulesync/extras/claude/scripts/test_review\.mjs$	--sf	test of the external bench CLI option compatibility
