@@ -17,6 +17,8 @@ description: >-
 ---
 # /agentkit:scope: frame a task or an idea before doing it
 
+If the user asked for one question batch and silence until a proven delivery (`agentkit:autopilot`), stop and follow that skill. Do not run these rounds.
+
 Taken from the "Framing" step of an autonomy rule, generalized to all projects. The questions, dosed by
 level, follow `design.md` (in this folder): former design skill, merged here on 2026-12-15.
 Project idea launched on its own: step 1, then the level, then `design.md` directly.

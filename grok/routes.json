@@ -43,6 +43,14 @@
     "sub_guides": []
   },
   {
+    "id": "skill autopilot",
+    "type": "skill",
+    "target": "agentkit:autopilot",
+    "when": "The user explicitly asks for autonomy mode: every open question in one batch, then no further question until a finished, tested and proven delivery (\"autonomy mode\", \"ask every question at once\", \"zero interruption\", \"do not ask me again\", \u00ab mode autonomie \u00bb, \u00ab z\u00e9ro interruption \u00bb, \u00ab pose toutes les questions \u00bb). Not an ordinary task start.",
+    "instruction": "Autonomy mode: load agentkit:autopilot before answering. One question batch, then silence until the proven delivery",
+    "sub_guides": []
+  },
+  {
     "id": "skill scope",
     "type": "skill",
     "target": "agentkit:scope",
