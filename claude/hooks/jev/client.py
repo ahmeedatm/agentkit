@@ -1,5 +1,6 @@
 """The only door to Jev (TypeSafe System One). Every failure becomes a `Result` without answers:
-the caller then behaves as before Jev. After a failure, no more calls for PAUSE_S (circuit breaker)."""
+the caller then behaves as before Jev. After a failure, no more calls for a while (circuit breaker):
+short after one failure (the breaker is shared by every session of the machine), doubled at each new one, up to PAUSE_S."""
 import json
 import threading
 import time
@@ -12,7 +13,8 @@ from . import files
 JEV_URL = "https://api.typesafe.ai/v1/systemone"
 MODEL = "jev-latest"
 TIMEOUT_S = 1.5       # TOTAL time limit of a call (connect, send, read)
-PAUSE_S = 600       # circuit breaker: 10 minutes without calls after a failure
+FIRST_PAUSE_S = 15  # circuit breaker: pause after a first failure, then 30, 60…
+PAUSE_S = 600       # …and at most 10 minutes
 AGENT = "claude-jev-hooks/1"
 
 
@@ -59,11 +61,17 @@ class Jev:
         except OSError:
             return None
 
-    def _is_open(self) -> bool:
+    def _failures(self) -> tuple:
+        """(time of the last failure, failures in a row); (0, 0) without a readable file."""
         try:
-            return self._clock() - float(self._breaker.read_text()) < PAUSE_S
+            last, _, count = self._breaker.read_text().partition(" ")
+            return float(last), int(count or 1)
         except (OSError, ValueError):
-            return False
+            return 0.0, 0
+
+    def _is_open(self) -> bool:
+        last, count = self._failures()
+        return count > 0 and self._clock() - last < min(PAUSE_S, FIRST_PAUSE_S * 2 ** min(count - 1, 10))
 
     def _call(self, key: str, body: dict, timeout: float) -> tuple:
         """(JSON payload, None) or (None, error type); a separate thread enforces the total time limit."""
@@ -100,10 +108,17 @@ class Jev:
         if error:
             self._open_breaker()
             return Result(error=error, ms=ms)
+        self._close_breaker()
         return Result(responses=responses, tokens=_tokens(payload), ms=ms)
 
     def _open_breaker(self) -> None:
         try:
-            files.write(self._breaker, str(self._clock()))
+            files.write(self._breaker, "%s %d" % (self._clock(), self._failures()[1] + 1))
+        except OSError:
+            pass
+
+    def _close_breaker(self) -> None:
+        try:
+            self._breaker.unlink()
         except OSError:
             pass

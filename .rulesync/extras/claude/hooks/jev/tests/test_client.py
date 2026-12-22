@@ -58,16 +58,24 @@ def test_http_error_opens_the_circuit_breaker(tmp_path):
     assert len(network.requests) == 1
 
 
-def test_circuit_breaker_closes_after_10_minutes(tmp_path):
+def test_one_failure_pauses_briefly_and_repeated_ones_up_to_10_minutes(tmp_path):
     now = [1000.0]
     network = Network(error=OSError("network"))
     client = jev(tmp_path, network, clock=lambda: now[0])
-    client.ask({}, QUESTIONS)
-    now[0] += 599
-    assert client.ask({}, QUESTIONS).error == "circuit_breaker"
-    now[0] += 2
-    assert client.ask({}, QUESTIONS).error == "OSError"
-    assert len(network.requests) == 2
+    for pause in (15, 30, 60, 120, 240, 480, 600, 600):
+        assert client.ask({}, QUESTIONS).error == "OSError"
+        now[0] += pause - 1
+        assert client.ask({}, QUESTIONS).error == "circuit_breaker"
+        now[0] += 2
+    assert len(network.requests) == 8
+
+
+def test_a_success_resets_the_circuit_breaker(tmp_path):
+    now = [1000.0]
+    for network in (Network(error=OSError("x")), Network(error=OSError("x")), Network(body=GOOD)):
+        jev(tmp_path, network, clock=lambda: now[0]).ask({}, QUESTIONS)
+        now[0] += 100
+    assert not (tmp_path / "state" / "circuit_breaker").exists()
 
 
 def test_circuit_breaker_file_has_600_mode(tmp_path):
