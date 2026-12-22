@@ -11,7 +11,7 @@ Write in the reader's language.
 ## Sentences
 
 - Plain words, short sentences, one idea per sentence.
-- Every sentence is complete, with a subject and a verb. No telegraphic fragments, no dropped words, no arrows or symbols in place of words.
+- Every sentence is complete, with a subject and a verb (only table cells and diagram words can be short). No telegraphic fragments, no dropped words, no arrows or symbols in place of words.
 - Say how ideas connect: "because", "so", "but".
 - A technical word the reader has not used gets explained right after, in a few words.
 - The message stands on its own: every number says what it counts, and every name is one the reader already knows or is explained.
@@ -48,8 +48,8 @@ The reader understands well by seeing, so use one when it replaces sentences, ne
 
 - Cut the introduction, the conclusion, repetition, politeness and the story of your work. After a long investigation the urge to tell everything is strongest: keep what changes what the reader does or believes.
 - The why is never noise.
-- A list of findings, problems or ideas is given in full, a few words each. If there are 11, never give "the 3 most important".
-- Too big for the length: put everything in a Markdown file, and say in the message what it contains and where it is.
+- A list of findings, problems or ideas is given in full, one short sentence or table row each, even past the length limit. If there are 11, never give "the 3 most important".
+- A list or a report that fills more than a screen: put everything in a Markdown file, and say in the message what it contains and where it is.
 
 ## Reporting on a task
 

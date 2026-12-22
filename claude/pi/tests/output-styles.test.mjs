@@ -27,3 +27,10 @@ test('an unknown plugin or style gives no style', () => {
   assert.equal(styleForName(pluginStyles, 'other:plain'), undefined)
   assert.equal(styleForName(pluginStyles, 'lain'), undefined)
 })
+
+test('a name typed by hand matches in any case, qualified or bare', () => {
+  const styles = [...pluginStyles, userStyle]
+  assert.equal(styleForName(styles, 'KIT:Plain')?.name, 'kit:plain')
+  assert.equal(styleForName(pluginStyles, 'PLAIN')?.name, 'kit:plain')
+  assert.equal(styleForName(styles, 'Plain')?.name, 'plain')
+})

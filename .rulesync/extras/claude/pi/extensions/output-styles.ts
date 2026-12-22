@@ -3,7 +3,7 @@
  *
  * Bridges Claude Code's output styles into pi. It discovers `.claude/output-styles/*.md`
  * (user then project) plus styles shipped by enabled plugins (manifest `outputStyles`,
- * default `output-styles/`, ranked below the user's and project's own), honors the
+ * default `output-styles/`, named `plugin:style`), honors the
  * active style recorded as `outputStyle` in
  * `.claude/settings.json` (user, project, then settings.local.json, last wins),
  * and appends that style's body to the system prompt so the agent adopts its
@@ -121,7 +121,7 @@ export function styleDirs(cwd: string, home: string, trusted: boolean): string[]
  * Output-style directories of every enabled plugin: `output-styles/` unless the
  * manifest's `outputStyles` points elsewhere, in which case it replaces the
  * default scan (Claude Code semantics). Plugins are user-installed, so user scope
- * alone decides; they rank below the user's and project's own styles.
+ * alone decides; loadPluginStyles prefixes their names, so no other style hides them.
  */
 export function pluginStyleDirs(home: string): Array<{ name: string; dirs: string[] }> {
   return installedPlugins(home).map((plugin) => {
@@ -190,10 +190,13 @@ export function readActiveStyleName(files: string[], managed: Record<string, unk
   return name
 }
 
-/** The exact name first, then a plugin style given by its bare name. */
+/** The exact name first, then ignoring case, then a plugin style given by its bare name. */
 export function styleForName(styles: OutputStyle[], name: string | undefined): OutputStyle | undefined {
   if (!name) return undefined
-  return styles.find((style) => style.name === name) ?? styles.find((style) => style.name.endsWith(`:${name}`))
+  const wanted = name.toLowerCase()
+  return styles.find((style) => style.name === name)
+    ?? styles.find((style) => style.name.toLowerCase() === wanted)
+    ?? styles.find((style) => style.name.toLowerCase().endsWith(`:${wanted}`))
 }
 
 /** Record the choice in the local settings file, returning a message to show when it
@@ -276,7 +279,7 @@ export default function outputStylesExtension(pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       const requested = args.trim()
       if (requested) {
-        const picked = styles.find((style) => style.name.toLowerCase() === requested.toLowerCase())
+        const picked = styleForName(styles, requested)
         if (!picked) {
           ctx.ui.notify(`Unknown output style: ${requested}. Available: ${styles.map((style) => style.name).join(', ')}`, 'error')
           return
