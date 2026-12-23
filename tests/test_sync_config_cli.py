@@ -495,11 +495,13 @@ def test_anti_leak_exceptions_only_cover_their_pattern(tmp_path):
     (tmp_path / "tests").mkdir()
     for name in ("leak-check.sh", "leak-check.patterns", "leak-check.allow"):
         shutil.copy(ROOT / "tests" / name, tmp_path / "tests" / name)
+    with open(tmp_path / "tests" / "leak-check.allow", "a", encoding="utf-8") as allow:
+        allow.write("^claude/scripts/fake\\.js$\t--" + "s" + "f\ttargeted exception of this test\n")
     ip = ".".join(("192", "168", "1", "10"))
     flag = "--" + "s" + "f"
     files = {
         "claude/bin/installer.py": f"ip = '{ip}'\n",
-        "claude/workflows/review.js": f"close {flag} yes\nip = '{ip}'\n",
+        "claude/scripts/fake.js": f"close {flag} yes\nip = '{ip}'\n",
     }
     for path, text in files.items():
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
@@ -509,7 +511,7 @@ def test_anti_leak_exceptions_only_cover_their_pattern(tmp_path):
     r = subprocess.run(["bash", "tests/leak-check.sh"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 1
     rejected = sorted(l.rsplit(":", 1)[0] for l in r.stdout.splitlines() if l.startswith("claude/"))
-    assert rejected == ["claude/bin/installer.py:1", "claude/workflows/review.js:2"]
+    assert rejected == ["claude/bin/installer.py:1", "claude/scripts/fake.js:2"]
 
 
 def _fake_private(tmp_path, monkeypatch):

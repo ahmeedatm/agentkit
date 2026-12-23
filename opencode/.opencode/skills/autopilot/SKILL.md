@@ -64,7 +64,7 @@ Follow the session's routing, inside the silence.
 
 - Work in the task's worktree. Already in a fresh one: work in place.
 - A large or vague shape: agent `agentkit:planner` first, no question.
-- Three files or more: workflow `agentkit:deliver` if the host has it, otherwise code in the worktree, then agent `agentkit:code-reviewer`.
+- Three files or more: code in the worktree (agent `agentkit:implementer` per step), then agent `agentkit:code-reviewer`, unless the delivery rule says otherwise.
 - Tests before "done": a new behavior has a check that fails if it breaks. Read the tests rule when writing or running tests.
 - Review before merge. A critical or high finding is fixed before "done". A medium one is fixed when it is simple.
 - Delivery follows the authorization answer and the session's delivery rule. Do not invent a second path.

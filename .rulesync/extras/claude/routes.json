@@ -27,11 +27,11 @@
     ]
   },
   {
-    "id": "workflow deliver",
+    "id": "large change",
     "type": "none",
     "target": "",
     "when": "Coding task that touches 3 files or more.",
-    "instruction": "Code across 3 files or more: workflow deliver if the host has it, otherwise the session codes in a worktree then the code-reviewer agent",
+    "instruction": "Code across 3 files or more: in a worktree, agent implementer per step, then the code-reviewer agent; a delivery rule of the user's private folder takes precedence",
     "sub_guides": []
   },
   {

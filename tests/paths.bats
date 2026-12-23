@@ -25,7 +25,3 @@ assert all('\${CLAUDE_PLUGIN_ROOT}' not in t for _, t in c.rules(c.ROOT, ('commo
   [ "$status" -eq 0 ] || { echo "$output"; false; }
 }
 
-@test "workflows quote the stable path, not the plugin variable" {
-  run bash -c "grep -l 'CLAUDE_PLUGIN_ROOT' '$REPO'/claude/workflows/*.js"
-  [ "$status" -eq 1 ]
-}

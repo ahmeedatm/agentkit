@@ -8,7 +8,7 @@ from fakes import Network, payload, choice
 from jev import router, state
 from jev.context import Context
 
-EXPECTED_ROUTES = ["trivial", "skill scope (idea)", "workflow deliver",
+EXPECTED_ROUTES = ["trivial", "skill scope (idea)", "large change",
                     "small-change", "skill debug", "skill research",
                     "skill learn", "other"]
 
@@ -33,16 +33,16 @@ def entry(prompt="the deployment crashes without any error message", session="s1
 
 
 def test_confident_route_gives_claude_one_line(ctx):
-    network = Network(payload(choice("route", "workflow deliver", 0.91, ["other"])))
+    network = Network(payload(choice("route", "large change", 0.91, ["other"])))
     output = router.run(entry(), with_network(ctx, network))
     sp = output["hookSpecificOutput"]
     assert sp["hookEventName"] == "UserPromptSubmit"
     text = sp["additionalContext"]
-    assert text.startswith("Jev (router): workflow deliver (p=0.91). ")
-    assert "workflow deliver" in text.split("(p=0.91). ")[1]
+    assert text.startswith("Jev (router): large change (p=0.91). ")
+    assert "Code across 3 files or more" in text.split("(p=0.91). ")[1]
     assert "Ignore it if it does not fit." in text
     assert "every Agent call passes model (sonnet by default, haiku to search)" in text
-    assert decisions(ctx)[0]["choice"] == "workflow deliver" and decisions(ctx)[0]["applied"] is True
+    assert decisions(ctx)[0]["choice"] == "large change" and decisions(ctx)[0]["applied"] is True
 
 
 def test_trivial_says_nothing_is_useful(ctx):
@@ -163,9 +163,9 @@ def test_between_both_thresholds_gives_simple_advice(ctx):
 
 
 def test_strong_threshold_has_no_effect_on_a_workflow(ctx):
-    network = Network(payload(choice("route", "workflow deliver", 0.99, ["other"])))
+    network = Network(payload(choice("route", "large change", 0.99, ["other"])))
     text = router.run(entry(), with_network(ctx, network))["hookSpecificOutput"]["additionalContext"]
-    assert "with the Skill tool" not in text and "workflow deliver" in text
+    assert "with the Skill tool" not in text and "large change" in text
 
 
 def test_reserved_route_gives_instruction_without_forcing_skill(ctx, tmp_path, monkeypatch):

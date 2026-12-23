@@ -86,14 +86,10 @@ A subagent with no model set takes the session's model.
 - Every agent in `~/.local/share/agentkit/agents/` and every workflow in `~/.local/share/agentkit/workflows/` sets its own; a new one sets it too.
 - Never the "strong" tier for a subagent, inherited included, unless the user explicitly asks for it for this task. `fork` inherits the session model: only if the full context is indispensable.
 
-## Delegating to another tool
-
-The workflows `agentkit:review` and `agentkit:deliver` accept `args.delegate {command, agent}`, optional. Absent: the host's agents work alone, no relay.
-
 ## When not to delegate
 
 - Trivial: one read, one line, one question, a few calls with a known target.
-- Never the same agent twice on the same change, outside the workflows `agentkit:review` and `agentkit:deliver` (their passes are planned). Independent ones: in the SAME message.
+- Never the same agent twice on the same change. Independent ones: in the SAME message.
 - A brief never excludes what the user has not ruled out (e.g. where a UI goes).
 
 ## Skills: the agent loads them itself

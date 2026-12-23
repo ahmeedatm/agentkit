@@ -17,7 +17,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 def ctx(tmp_path):
     (tmp_path / "jev").mkdir()
     (tmp_path / "jev" / "typesafe.key").write_text("secret-key-123")
-    return Context(folder=tmp_path, open_url=Network(payload(choice("route", "workflow deliver", 0.9, ["other"]))),
+    return Context(folder=tmp_path, open_url=Network(payload(choice("route", "large change", 0.9, ["other"]))),
                     clock=lambda: 0.0)
 
 

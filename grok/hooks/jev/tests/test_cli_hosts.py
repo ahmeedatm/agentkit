@@ -56,7 +56,7 @@ def test_branch_denies_on_v2_payload(tmp_path, monkeypatch):
 
 
 def test_router_notes_on_grok_and_v2_payloads(tmp_path):
-    ctx = Context(folder=tmp_path, open_url=Network(payload(choice("route", "workflow deliver", 0.9, ["other"]))), clock=lambda: 0.0)
+    ctx = Context(folder=tmp_path, open_url=Network(payload(choice("route", "large change", 0.9, ["other"]))), clock=lambda: 0.0)
     (tmp_path / "jev").mkdir()
     (tmp_path / "jev" / "typesafe.key").write_text("secret-key-123")
     grok = {"sessionId": "s1", "hookEventName": "UserPromptSubmit", "prompt": "the build is crashing"}

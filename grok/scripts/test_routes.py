@@ -12,7 +12,7 @@ import routes
 START, END = "<!-- routes:start -->", "<!-- routes:end -->"
 CATALOG = [
     {"id": "skill research", "type": "skill", "target": "research", "when": "In-depth research.", "instruction": "x", "sub_guides": []},
-    {"id": "workflow deliver", "type": "workflow", "target": "deliver", "when": "3 files.", "instruction": "y", "sub_guides": []},
+    {"id": "large change", "type": "workflow", "target": "deliver", "when": "3 files.", "instruction": "y", "sub_guides": []},
     {"id": "skill debug", "type": "skill", "target": "debug", "when": "Bug | or failing test.", "instruction": "z", "sub_guides": []},
 ]
 

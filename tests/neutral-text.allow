@@ -16,8 +16,6 @@
 ^\.rulesync/extras/claude/bin/(sync_lib\.py|agentkit-hook-bridge|installer\.py|ide|test_ide\.py)$	installation tooling and hook bridge: read Claude Code's paths and config (to make neutral with lot B)
 ^\.rulesync/extras/claude/scripts/(agent_cost|test_agent_cost|test_journal|review-journal)\.(py|sh)$	scripts that read Claude's logs and command (review-journal reads the adapter for the default command)
 ^\.rulesync/extras/claude/scripts/(statusline/.*|clean-worktree\.sh|check_workflow\.sh)$	specific to Claude Code: status bar, session cleanup, workflow engine
-^\.rulesync/extras/claude/scripts/(test_deliver\.mjs|test_review\.mjs|review_snapshot\.json)$	temporary: workflows, removed in lot D
-^\.rulesync/workflows/	temporary: workflows specific to Claude, removed in lot D
 ^\.rulesync/skills/research/experiment\.md$	experiments on the way of working with Claude (CLAUDE.md files, rules)
 ^\.rulesync/skills/learn/	reads Claude Code session transcripts (~/.claude/projects, .jsonl)
 ^\.rulesync/subagents/session-analyst\.md$	reads Claude Code session transcripts (~/.claude/projects)

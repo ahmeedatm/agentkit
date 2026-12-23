@@ -94,7 +94,6 @@ The rules, skills, agents and hooks of this plugin come from the user's Claude C
 Equivalents in agy:
 - `Agent` / `Task` tool: {subagent} with an agent of the plugin ({agents}). Ignore the `model` parameter (sonnet/haiku/opus).
 - `Skill` tool: read the skill's `SKILL.md` into your context and follow it.
-- `Workflow` tool (`deliver`, `review`): not available here; do the work yourself (`debug`, `code-reviewer`).
 - Equivalent native tools: {equivalents}.
 - `Monitor`, `AskUserQuestion`, `ToolSearch`, output style: specific to Claude Code (use `ask_question` for multiple choice).
 - Deterministic hooks (`guard-*`, `jev`, `context`, `atm`/`qa` hooks): active through `agentkit-hook-bridge` in `hooks.json`.

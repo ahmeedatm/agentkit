@@ -69,7 +69,6 @@ Level 3: the recap is the short summary of the design document, and its "Do we g
 - No more questions until the verified result (`autonomy.md`). An unforeseen choice along the way: the simplest
   default, written in the PR description or in the report.
 - Stop only for an unauthorized irreversible action or an impossible access.
-- Routing per `agents.md`: worktree, tests, `agentkit:deliver` workflow for 3 files or more, review
-  before merging; level 3: agent `agentkit:planner` first.
+- Routing per `agents.md` and the delivery rule: worktree, tests, review before merging; level 3: agent `agentkit:planner` first.
 - User feedback on the result: handle it on the same branch without asking again. New round
   only if the feedback changes the need.

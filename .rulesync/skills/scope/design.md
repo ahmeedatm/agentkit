@@ -86,5 +86,5 @@ made, and "Do we go with this?".
 
 ## 5. After the agreement
 
-Agent `agentkit:planner`, then the path of `agents.md` (worktree, tests, `agentkit:deliver` for 3 files or more). No more
+Agent `agentkit:planner`, then the path of `agents.md` and the delivery rule (worktree, tests, review). No more
 questions until the verified result (`autonomy.md`).
