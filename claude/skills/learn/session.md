@@ -25,8 +25,8 @@ Adapted from `retro` (mattpocock/skills, MIT). The goal is not to judge the sess
      no behavior, duplicates, stale instructions: delete them or move them to a skill.
    - **Tool economy**: expensive calls, subagent without `model`, huge output reread several times.
    - **Access to information**: missing data that forced guessing (logs, `ssh <remote host>` access, API).
-   - **Skill or workflow**: a skill that should have loaded and did not (description too
-     vague), or a repeated task that deserves a workflow in `${CLAUDE_PLUGIN_ROOT}/workflows/`.
+   - **Skill**: a skill that should have loaded and did not (description too
+     vague), or a repeated task that deserves a skill or a script.
 4. **Present** the candidates by severity (CRITICAL, HIGH, MEDIUM), each in 3 lines: what
    happened (quote), the proposed fix (exact file, exact text, or "delete the line …"),
    what it costs in context. End with what yielded nothing.

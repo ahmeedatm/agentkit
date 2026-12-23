@@ -488,6 +488,23 @@ def test_installer_dry_run_agy_opencode(tmp_path):
     assert "dry run: would install" in r.stdout
 
 
+def test_anti_leak_still_refuses_with_an_empty_allow_list(tmp_path):
+    """An empty allow-list must not turn the grep lines into rules (awk NR == FNR trap): the leak is still refused."""
+    import shutil
+    import subprocess
+    (tmp_path / "tests").mkdir()
+    for name in ("leak-check.sh", "leak-check.patterns"):
+        shutil.copy(ROOT / "tests" / name, tmp_path / "tests" / name)
+    (tmp_path / "tests" / "leak-check.allow").write_text("", encoding="utf-8")
+    ip = ".".join(("192", "168", "1", "10"))
+    (tmp_path / "claude").mkdir()
+    (tmp_path / "claude" / "x.py").write_text(f"ip = '{ip}'\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    r = subprocess.run(["bash", "tests/leak-check.sh"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 1 and "claude/x.py:1" in r.stdout
+
+
 def test_anti_leak_exceptions_only_cover_their_pattern(tmp_path):
     """The real leak-check.sh, on a throwaway repository: an IP in an exempted file is still rejected."""
     import shutil

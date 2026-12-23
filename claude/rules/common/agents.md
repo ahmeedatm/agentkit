@@ -10,7 +10,7 @@ Need an agent, a skill, a workflow or a rule: extend an existing one without ren
 A subagent with no model set takes the session's model.
 
 - Every call to the Agent tool sets the model: "medium" tier by default, "fast" for locating things (inventory, broad grep); names: `models.json`.
-- Every agent in `${CLAUDE_PLUGIN_ROOT}/agents/` and every workflow in `${CLAUDE_PLUGIN_ROOT}/workflows/` sets its own; a new one sets it too.
+- Every agent in `${CLAUDE_PLUGIN_ROOT}/agents/` sets its own; a new one sets it too.
 - Never the "strong" tier for a subagent, inherited included, unless the user explicitly asks for it for this task. `fork` inherits the session model: only if the full context is indispensable.
 
 ## When not to delegate

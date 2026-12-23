@@ -162,7 +162,7 @@ def test_between_both_thresholds_gives_simple_advice(ctx):
     assert "scope" in text
 
 
-def test_strong_threshold_has_no_effect_on_a_workflow(ctx):
+def test_strong_threshold_has_no_effect_on_a_route_without_skill(ctx):
     network = Network(payload(choice("route", "large change", 0.99, ["other"])))
     text = router.run(entry(), with_network(ctx, network))["hookSpecificOutput"]["additionalContext"]
     assert "with the Skill tool" not in text and "large change" in text

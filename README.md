@@ -5,7 +5,7 @@
 # agentkit
 
 **A working method for coding agents.**
-Skills, subagents, workflows, hooks and rules, packaged once and shipped to
+Skills, subagents, hooks and rules, packaged once and shipped to
 **Claude Code**, **pi**, **Antigravity (agy)**, **OpenCode** and **Codex**.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -102,7 +102,7 @@ git clone https://github.com/ahmeedatm/agentkit && cd agentkit && ./install.sh
 
 Requires Python 3.9+ and [rulesync](https://github.com/dyoshikawa/rulesync). The installer sets a stable path
 (`~/.local/share/agentkit`) and installs the generated output of every CLI it finds. `generation-report.md`
-lists what a given CLI cannot receive (workflows and output styles are Claude Code only); nothing is blocking.
+lists what a given CLI cannot receive (output styles are Claude Code only); nothing is blocking.
 
 ### pi
 
@@ -114,7 +114,7 @@ The installer adds it to `~/.pi/agent/settings.json` when pi is installed. Partl
 
 | Path | Role |
 |---|---|
-| `.rulesync/` | the only hand-written source: skills, subagents, workflows, rules, hooks, extras |
+| `.rulesync/` | the only hand-written source: skills, subagents, rules, hooks, extras |
 | `claude/` | complete Claude Code plugin (generated, committed) |
 | `grok/` | Grok Build plugin (`.claude-plugin/` format), generated, **untried**: written from Grok's public code, never run with `grok` |
 | `agy/` `opencode/` `codex/` | generated output for the other CLIs |

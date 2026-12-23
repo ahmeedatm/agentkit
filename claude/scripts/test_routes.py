@@ -12,7 +12,7 @@ import routes
 START, END = "<!-- routes:start -->", "<!-- routes:end -->"
 CATALOG = [
     {"id": "skill research", "type": "skill", "target": "research", "when": "In-depth research.", "instruction": "x", "sub_guides": []},
-    {"id": "large change", "type": "workflow", "target": "deliver", "when": "3 files.", "instruction": "y", "sub_guides": []},
+    {"id": "workflow ship", "type": "workflow", "target": "ship", "when": "3 files.", "instruction": "y", "sub_guides": []},
     {"id": "skill debug", "type": "skill", "target": "debug", "when": "Bug | or failing test.", "instruction": "z", "sub_guides": []},
 ]
 
@@ -32,7 +32,7 @@ def test_table_only_contains_skills(files):
     text = target.read_text()
     assert "| Need | Skill |" in text
     assert "| In-depth research. | `research` |" in text
-    assert "deliver" not in text and "old_file" not in text
+    assert "ship" not in text and "old_file" not in text
     assert text.startswith("before\n") and text.endswith("after\n")
 
 

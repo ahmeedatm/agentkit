@@ -1,0 +1,8 @@
+# Format: <path_regex> TAB <reason> (whole file), or <path_regex> TAB <text_regex> TAB <reason> (targeted pattern).
+^tests/leak-check\.	the check itself
+^LICENSE$	license author
+^README\.md$	author signature
+^\.rulesync/extras/claude/\.claude-plugin/plugin\.json$	manifest: author
+^\.claude-plugin/marketplace\.json$	manifest: owner
+^claude/\.claude-plugin/plugin\.json$	generated manifest: author
+^grok/\.claude-plugin/plugin\.json$	generated manifest: author

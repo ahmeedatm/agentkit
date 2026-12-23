@@ -7,7 +7,7 @@ patterns=tests/leak-check.patterns
 if [ -f tests/leak-check.patterns.local ]; then patterns=$(mktemp); cat tests/leak-check.patterns tests/leak-check.patterns.local > "$patterns"; fi
 leaks=$(git grep -IEn -f "$patterns" -- . ':!.gitleaks.toml' | awk '
   BEGIN { FS = "\t"; n = 0 }
-  NR == FNR {
+  FILENAME == ARGV[1] {
     if ($0 ~ /^#/ || $0 ~ /^[[:space:]]*$/) next
     n++; path[n] = $1; pattern[n] = (NF >= 3 ? $2 : "")
     next
