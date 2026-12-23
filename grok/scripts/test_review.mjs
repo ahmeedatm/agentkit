@@ -238,13 +238,13 @@ const cases = {
   'no delegate: 4 host agents, no relay and no log': async () => {
     const { calls } = await runWorkflow({ target: 'diff' })
     assert.deepEqual(calls.agents.filter(o => o.agentType).map(o => o.agentType).sort(),
-      ['agentkit:code-reviewer', 'agentkit:code-reviewer', 'agentkit:code-reviewer', 'agentkit:security-reviewer'])
+      ['agentkit:code-reviewer', 'agentkit:code-reviewer', 'agentkit:code-reviewer', 'agentkit:code-reviewer'])
     assert.equal(calls.relays.length, 0)
     assert.deepEqual(calls.logs, [])
   },
   'delegated report: the 3 code-reviewer angles start no Claude agent, security does': async () => {
     const { calls, result } = await runWorkflow({ target: 'diff', delegate: DELEGATE }, { relay: { status: 'report', model: 'gemini-4-neon-medium', findings: [SEVERE] } })
-    assert.deepEqual(calls.agents.filter(o => o.agentType).map(o => o.agentType), ['agentkit:security-reviewer'])
+    assert.deepEqual(calls.agents.filter(o => o.agentType).map(o => o.label), ['review:security'])
     assert.equal(calls.relays.every(p => p.opts.model === 'haiku'), true)
     assert.equal(calls.relays.every(p => p.opts.agentType === DELEGATE.agent), true)
     assert.equal(result.blockers.length, 3)  // 3 severe problems confirmed by the fake skeptics
@@ -252,7 +252,7 @@ const cases = {
   'fallback or red proof: back to the host code-reviewer': async () => {
     for (const status of ['fallback', 'red']) {
       const { calls } = await runWorkflow({ target: 'diff', delegate: DELEGATE }, { relay: { status } })
-      assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3, status)
+      assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 4, status)
     }
   },
   'the relay runs a single script, brief in a single-quoted heredoc, delimiter absent from the brief': async () => {
@@ -265,27 +265,27 @@ const cases = {
   },
   'unknown status ({})': async () => {
     const { calls } = await runWorkflow({ target: 'diff', delegate: DELEGATE }, { relay: {} })
-    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
+    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 4)
   },
   'dead relay (agent returns null)': async () => {
     const { calls } = await runWorkflow({ target: 'diff', delegate: DELEGATE }, { relay: null })
-    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
+    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 4)
   },
   'relay agent not found (exception): host code-reviewer, the workflow does not crash': async () => {
     const { calls } = await runWorkflow({ target: 'diff', delegate: DELEGATE }, { relay: new Error('agent type not found') })
-    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
+    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 4)
   },
   'PR target: never delegated (the worktree does not contain the PR)': async () => {
     const { calls } = await runWorkflow({ target: 'pr 58', delegate: DELEGATE })
     assert.equal(calls.relays.length, 0)
-    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
+    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 4)
   },
   'delegate absent or incomplete: no relay': async () => {
     for (const delegate of [undefined, null, {}, { command: 'python3 x' }, { agent: 'agentkit:relay' }, { command: '  ', agent: 'agentkit:relay' }]) {
       const { calls } = await runWorkflow({ target: 'diff', ...(delegate !== undefined ? { delegate } : {}) })
       assert.equal(calls.relays.length, 0)
       assert.equal(calls.logs.some(l => l.includes('delegate ignored')), Boolean(delegate))
-      assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 3)
+      assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer').length, 4)
     }
   },
   'google author passed on, unknown author dropped': async () => {

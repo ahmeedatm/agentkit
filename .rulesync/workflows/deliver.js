@@ -1,11 +1,11 @@
 export const meta = {
   name: 'deliver',
   description: 'Carries a coding task end to end: plan, code and tests, cross-checked review, fixes',
-  whenToUse: 'Feature or fix that touches several files, in an already created worktree. args: { task: "...", context?: "...", review?: "full" (default, review workflow) | "security" (security-reviewer only, tooling PR) | "external" (none: the external pipeline reviews after the push), delegate?: { command: "relay command", agent: "relay agent type" } (optional relay: if absent, no relay, the host agents work alone), author?: "google" | "anthropic" }',
+  whenToUse: 'Feature or fix that touches several files, in an already created worktree. args: { task: "...", context?: "...", review?: "full" (default, review workflow) | "security" (security angle only, tooling PR) | "external" (none: the external pipeline reviews after the push), delegate?: { command: "relay command", agent: "relay agent type" } (optional relay: if absent, no relay, the host agents work alone), author?: "google" | "anthropic" }',
   phases: [
     { title: 'Plan' },
     { title: 'Build', detail: 'implementer: code, then one test per behaviour' },
-    { title: 'Review', detail: 'review workflow, security-reviewer only, or left to the external pipeline' },
+    { title: 'Review', detail: 'review workflow, security angle only, or left to the external pipeline' },
     { title: 'Fix', detail: 'confirmed problems only' },
   ],
 }
@@ -73,7 +73,7 @@ const FINDINGS = {
 // hooks. When `args.delegate = { command, agent }` is given, calls for routed roles go through this relay script
 // (haiku: a workflow script has no shell; typed agent named by `delegate.agent`). Relay unavailable, fallback or red
 // proof: the previous call, unchanged, runs instead. Absent: no relay, the host agents work alone. Out-of-scope agents
-// (planner, security-reviewer) never go through here.
+// (planner, the security review) never go through here.
 const DELEGATE = args && args.delegate
   && typeof args.delegate.command === 'string' && args.delegate.command.trim()
   && typeof args.delegate.agent === 'string' && args.delegate.agent.trim()
@@ -219,7 +219,7 @@ async function runReview() {
   const r = await agent(
     'Review the diff of the current branch against main (`git diff main...HEAD` and the uncommitted files) from the security angle: ' +
     'secrets, unvalidated input, injection, permissions, network exposure. Only report real problems with a concrete scenario.',
-    { label: 'review:security', agentType: 'agentkit:security-reviewer', schema: FINDINGS },
+    { label: 'review:security', agentType: 'agentkit:code-reviewer', schema: FINDINGS },
   )
   if (!r) return null
   const isSevere = f => f.severity === 'critical' || f.severity === 'high'

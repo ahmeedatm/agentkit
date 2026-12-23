@@ -80,7 +80,7 @@ def test_sync_lib_reads_agy_tools_from_adapter():
 def test_wait_guard_comes_from_plugin(tmp_path):
     m = sync_lib.build_hook_manifest(tmp_path / ".claude", [("agentkit", PLUGIN)])
     guard = [h for h in m["hooks"] if "guard-unbounded-wait" in h["command"]]
-    assert len(guard) == 1 and str(PLUGIN / "hooks") in guard[0]["command"] and guard[0]["plugin_root"] == str(PLUGIN)
+    assert len(guard) == 1 and "/hooks/guard-unbounded-wait.py" in guard[0]["command"] and guard[0]["plugin_root"] == str(PLUGIN)
 
 
 def test_wait_guard_denies_background_on_agy_via_bridge(tmp_path):
@@ -95,10 +95,10 @@ def test_wait_guard_denies_background_on_agy_via_bridge(tmp_path):
     assert bridge.execute("agy", "PreToolUse", path, foreground) == {}
 
 
-def test_wait_guard_has_agy_and_opencode_as_hosts():
+def test_wait_guard_hosts():
     source = json.loads((ROOT / ".rulesync" / "hooks-manifest.json").read_text(encoding="utf-8"))
     guard = [h for g in source["groups"] for h in g["hooks"] if h["script"].endswith("guard-unbounded-wait.py")]
-    assert guard and set(guard[0]["hosts"]) == {"agy", "opencode"}   # neither Claude (no Monitor in hooks.json) nor Grok
+    assert guard and set(guard[0]["hosts"]) == {"claude", "agy", "opencode"}   # not Grok
 
 
 def test_adapter_for_shell_scripts():

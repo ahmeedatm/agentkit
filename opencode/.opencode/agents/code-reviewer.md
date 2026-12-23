@@ -16,19 +16,13 @@ First read `<private>/settings/code-reviewer.md` if it exists (`<private>`: `$AG
 1. Find the change: `git diff`, `git diff --staged`, or `git diff main...HEAD`. If no git, review the files named in the prompt.
 2. Read each changed file fully, plus callers of changed functions (Grep).
 3. Run the project's checks if they exist and are cheap (pytest, ruff, mypy, npm test). Report the real output.
-4. Check every changed line against the checklist below.
+4. Check every changed line for correctness, security, swallowed errors, missing tests, and the points below.
 5. Check scope: does every changed line serve the stated task? Flag unrelated refactors, speculative config flags, defensive code for impossible cases.
 6. Find the expected load (README, compose, deploy config): one person on a home server, or many users and processes at once. Judge scale against that load and say which one you assumed.
 </workflow>
 
 <checklist>
-- Correctness: does it do what the task says? Edge cases, off-by-one, None handling.
-- Security: injection, secrets in code, missing input validation at boundaries, auth checks.
-- Errors: no silently swallowed exceptions; clear messages.
-- Immutability: no in-place mutation of shared objects when a copy is expected.
-- Size: functions under 50 lines, files under 800, nesting under 4 levels.
-- Tests: important paths tested? Tests actually assert behaviour?
-- Hardcoded values that should be constants or config.
+Only what a capable reviewer could miss without being told:
 - Callers: a changed signature, return value or behavior breaks a caller the diff does not touch; a fix applied in one caller while the shared function stays broken.
 - Scale (against the expected load): check-then-write races, lists that only grow, one query per item, O(n^2) on big input.
 - Lean (inspired by ponytail-review): dead code, a helper the repo already has (name its path), stdlib or platform doing it, a new dependency for a few lines, an abstraction with one implementation, near-copies that must change together.

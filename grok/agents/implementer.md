@@ -38,7 +38,6 @@ executable check (the real command), no test added. Otherwise:
 - A new test fails if its behavior breaks: when in doubt, break the code for a second and see it red.
 - A test that needs a real browser, the real network or real waiting is marked slow (`@pytest.mark.slow`,
   `*.slow.test.ts` file or the project's convention).
-- Test behavior, not internal details. Mock only the boundaries (network, database, clock).
 - Gate before any added test (after `test-audit` from superplanehq/superplane, Apache-2.0); one answer missing,
   no test: 1. which observable behavior does it protect? 2. which credible regression makes it fail?
   3. why does the current coverage not catch it? (extend a table case rather than a near-duplicate)

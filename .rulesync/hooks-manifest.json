@@ -340,6 +340,7 @@
           "interpreter": "python3",
           "timeout": 10,
           "hosts": [
+            "claude",
             "agy",
             "opencode"
           ]

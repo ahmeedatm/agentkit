@@ -40,7 +40,7 @@ const VERDICT = {
 // hooks. When `args.delegate = { command, agent }` is given, calls for routed roles go through this relay script
 // (haiku: a workflow script has no shell; typed agent named by `delegate.agent`: a generic sub-agent receives many
 // more rules on every turn). Relay unavailable, fallback or red proof: the previous call, unchanged, runs instead.
-// Absent: no relay, the host agents work alone. Out-of-scope agents (planner, security-reviewer) never go through here.
+// Absent: no relay, the host agents work alone. Out-of-scope calls (planner, the security angle) never go through here.
 const DELEGATE = args && args.delegate
   && typeof args.delegate.command === 'string' && args.delegate.command.trim()
   && typeof args.delegate.agent === 'string' && args.delegate.agent.trim()
@@ -105,7 +105,7 @@ const ANGLES = [
     instruction: 'logic bugs, edge cases, swallowed errors, regressions, callers outside the diff broken by a change of signature or behaviour ' +
       '(look for them), scaling judged against the project\'s actual load (state it)',
   },
-  { key: 'security', type: 'agentkit:security-reviewer', instruction: 'secrets, unvalidated input, injection, permissions, network exposure' },
+  { key: 'security', type: 'agentkit:code-reviewer', instruction: 'secrets, unvalidated input, injection, permissions, network exposure' },
   {
     key: 'tests',
     type: 'agentkit:code-reviewer',
@@ -154,7 +154,7 @@ async function review({ target, contract: demand, cwd, reviewerCount }) {
   // code-reviewer (`review` role): on agy or OpenCode when the target is the worktree diff (a PR or a branch
   // cannot be read there). `args.author: "google"` if Gemini wrote the change. Everything else, and any fallback: the previous agent.
   async function reviewAngle(a) {
-    if (DELEGATE && a.type === 'agentkit:code-reviewer' && target === 'diff') {
+    if (DELEGATE && a.type === 'agentkit:code-reviewer' && a.key !== 'security' && target === 'diff') {
       const d = await useDelegate('review', angleInstruction(a) + REVIEW_FORMAT, {
         label: `review:${a.key}`, phase: 'Review', author: args && args.author, cwd,
       })

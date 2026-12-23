@@ -173,6 +173,16 @@
         ]
       },
       {
+        "matcher": "Bash|Monitor|run_terminal_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-unbounded-wait.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Edit|MultiEdit|Write|NotebookEdit|search_replace|write|hashline_edit",
         "hooks": [
           {

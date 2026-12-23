@@ -631,12 +631,13 @@ def build_hook_manifest(claude_dir, plugins):
                         **extra,
                     })
 
-    # Wait guard: agentkit provides it (hooks-manifest.json: hosts agy and opencode). Fallback: the old location.
+    # Wait guard: agentkit's hooks.json declares it now; added here only when no plugin brought it (old location).
     guard_root = dict(plugins).get("agentkit") or claude_dir
     guard_wait = guard_root / "hooks" / "guard-unbounded-wait.py"
     if not guard_wait.is_file():
         guard_wait = claude_dir / "hooks" / "guard-unbounded-wait.py"
-    if guard_wait.is_file():
+    already = any("guard-unbounded-wait" in h["command"] for h in hooks)
+    if guard_wait.is_file() and not already:
         hooks.append({
             "plugin": "local",
             "plugin_root": str(guard_wait.parent.parent),

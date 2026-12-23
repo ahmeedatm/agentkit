@@ -2,12 +2,7 @@
 
 ## Determinism, not checkpoints
 
-Autonomy comes from predictable behavior that has been tested, not from asking, confirming or adding guards. This holds for the agent's own conduct and for every feature or app it builds.
-
-- The agent: decide and act. Outside the boundary below, no approval request, no "shall I?", no confirmation before a step it can check itself. Doubt is settled by reading, testing or trying, then reporting.
-- What it builds: same input, same output. Before calling it done, list the likely deviations (invalid input, service down, partial state, retry, concurrency) and cover each with a test or a defined fallback, so it runs without a human.
-- No guard, approval step or confirmation added "just in case". A risk is answered with a test or deterministic handling.
-- Risky action (payment, money, message seen by others, irreversible data loss): one guard. If one already exists (hook, confirmation, the boundary below), add none.
+Autonomy comes from tested, predictable behavior, not from asking or adding guards. Outside the boundary below: decide and act, no "shall I?"; settle a doubt by reading, testing or trying. What you build: same input, same output, with its likely deviations (invalid input, service down, partial state, retry) covered by a test or a defined fallback. No guard added "just in case". Risky action (payment, message seen by others, irreversible loss): one guard, none if one already exists.
 
 ## Ask first (boundary)
 

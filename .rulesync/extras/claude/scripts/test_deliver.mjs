@@ -57,13 +57,13 @@ const cases = {
   'external review: no review in the session': async () => {
     const { calls, result } = await runWorkflow({ task: 't', review: 'external' })
     assert.deepEqual(calls.workflows, [])
-    assert.ok(!calls.agents.some(o => o.agentType === 'agentkit:security-reviewer' || o.agentType === 'agentkit:code-reviewer'))
+    assert.ok(!calls.agents.some(o => o.agentType === 'agentkit:code-reviewer'))
     assert.equal(result.review_result.left_to, 'external')
   },
-  'security review: a single security-reviewer': async () => {
+  'security review: a single code-reviewer on the security angle': async () => {
     const { calls } = await runWorkflow({ task: 't', review: 'security' })
     assert.deepEqual(calls.workflows, [])
-    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:security-reviewer').length, 1)
+    assert.equal(calls.agents.filter(o => o.agentType === 'agentkit:code-reviewer' && o.label === 'review:security').length, 1)
   },
   'too long a plan returned despite the schema: at most 4 steps run': async () => {
     const { calls } = await runWorkflow({ task: 't', review: 'external' }, { steps: 7 })
@@ -137,9 +137,9 @@ const cases = {
     const rev = calls.relays.find(p => p.opts.label === 'delegate:recheck')
     assert.match(rev.prompt, /--author google/)
   },
-  'planner and security-reviewer never go through the relay': async () => {
+  'planner and the security review never go through the relay': async () => {
     const { calls } = await runWorkflow({ task: 't', review: 'security', delegate: DELEGATE })
-    assert.ok(calls.agents.some(o => o.agentType === 'agentkit:planner') && calls.agents.some(o => o.agentType === 'agentkit:security-reviewer'))
+    assert.ok(calls.agents.some(o => o.agentType === 'agentkit:planner') && calls.agents.some(o => o.label === 'review:security'))
     assert.ok(!calls.relays.some(p => /planner|security/.test(p.opts.label)))
   },
   'unknown author: never written into the command': async () => {

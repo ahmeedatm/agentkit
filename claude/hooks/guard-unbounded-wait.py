@@ -3,7 +3,7 @@
 
 A `while true` / `until` loop that turns every error into "not done yet"
 runs until the task times out. wait-until.sh, or an explicit bound, is required.
-Hosts: agy and OpenCode, through the bridge (manifest, `hosts` in hooks-manifest.json). A host whose
+Hosts: every host with a shell or monitoring tool except Grok (manifest, `hosts` in hooks-manifest.json). A host whose
 monitoring tool is not in hooks.json does not launch it. It still reads the normalized entry (host.read), so a
 native, Grok or v2 payload works.
 """
