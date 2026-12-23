@@ -57,7 +57,7 @@ cat >> "$AB/env.sh" <<'EOF'
 token() {  # token of the current session's config, never displayed
   local dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" svc="Claude Code-credentials"
   [ -n "$CLAUDE_CONFIG_DIR" ] && svc="$svc-$(printf %s "$dir" | shasum -a 256 | cut -c1-8)"
-  security find-generic-password -s "$svc" -a "$USER" -w | python3 -c 'import sys,json;print(json.load(sys.stdin)["claudeAiOauth"]["accessToken"])'
+  security find-generic-password -s "$svc" -a "$USER" -w | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["claudeAiOauth"]["accessToken"])'
 }
 run_ab() {  # run_ab <A|B> <output file> <prompt> [forbidden tools]
   (cd "$AB/work" && CLAUDE_CODE_OAUTH_TOKEN="$(token)" CLAUDE_CONFIG_DIR="$AB/$1" \
@@ -94,7 +94,7 @@ Both in parallel (background Bash, `wait-until.sh`), never without a maximum del
 
 ## 5. Blind vote
 
-1. Per task, draw at random which output is "1" (`python3 -c 'import random;print(random.random()<.5)'`),
+1. Per task, draw at random which output is "1" (`python3 -I -c 'import random;print(random.random()<.5)'`),
    keep the mapping table to yourself.
 2. Show both outputs labeled "Answer 1" and "Answer 2", without saying which one is B,
    with the criterion of step 1.

@@ -4,13 +4,13 @@ description: >-
   Starts a task in a new worktree + session: an agent session receives the
   request and carries it to a testable result, visible in the IDE (Orca or
   terminal). Branch set to the repo's convention. Invoke with /agentkit:go
-  <request>, or when the user says "start this in a worktree", "start a session
-  on…", "open a worktree for…", "do this in a separate session", "give this to
-  another agent" (French: « lance ça dans un worktree », « démarre une session
-  sur… », « ouvre un worktree pour… », « fais ça dans une session à part », «
-  donne ça à un autre agent »). Does not follow the launched session: control
-  returns at once. Already in a fresh worktree → no new session, the task is
-  done in place.
+  followed by the request, or when the user says "start this in a worktree",
+  "start a session on…", "open a worktree for…", "do this in a separate
+  session", "give this to another agent" (French: « lance ça dans un worktree »,
+  « démarre une session sur… », « ouvre un worktree pour… », « fais ça dans une
+  session à part », « donne ça à un autre agent »). Does not follow the launched
+  session: control returns at once. Already in a fresh worktree → no new
+  session, the task is done in place.
 ---
 # /agentkit:go: one worktree + one agent session per request
 
