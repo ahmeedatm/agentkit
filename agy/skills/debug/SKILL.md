@@ -10,7 +10,7 @@ description: >-
 
 Answer in the user's language. First read `<private>/settings/debug.md` if it exists (`<private>`: `$AGENTKIT_CONFIG`, else `~/.config/agentkit`): it overrides what follows.
 
-No fix is proposed before the cause is found and shown (line, value, output). Restarting a service that comes back up is not a cause. Long or many-layer investigation: hand it to `agentkit:debugger`.
+No fix is proposed before the cause is found and shown (line, value, output). Restarting a service that comes back up is not a cause. Then a failing test (or the closest real check) before the fix, a single fix on the cause, and the real output shown. Long or many-layer investigation: hand it to `agentkit:debugger`.
 
 ## Three failed fixes: the problem is the design
 

@@ -319,3 +319,19 @@ def test_guard_unbounded_wait_on_grok_and_v2_payloads(env_grok, env_claude):
     v2 = {"v": 2, "host": "agy", "event": "before_tool", "family": "shell", "background": True, "command": loop}
     assert "maximum delay" in run_cmd("guard-unbounded-wait.py", v2, env_claude)["reason"]
     assert run_cmd("guard-unbounded-wait.py", {**v2, "command": "timeout 5 " + loop}, env_claude) is None
+
+
+def test_guard_unbounded_wait_on_native_claude_payloads(env_claude):
+    loop = "until curl -s localhost:8000; do sleep 2; done"
+    bash = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": loop, "run_in_background": True}}
+    out = run_cmd("guard-unbounded-wait.py", bash, env_claude)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    monitor = {"hook_event_name": "PreToolUse", "tool_name": "Monitor", "tool_input": {"command": loop}}
+    assert run_cmd("guard-unbounded-wait.py", monitor, env_claude)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert run_cmd("guard-unbounded-wait.py", {**bash, "tool_input": {"command": "ls", "run_in_background": True}}, env_claude) is None
+
+
+def test_guard_unbounded_wait_wired_to_bash_and_monitor_in_hooks_json():
+    hooks = json.loads((Path(__file__).resolve().parent / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+    matchers = [g.get("matcher", "") for g in hooks["PreToolUse"] for h in g["hooks"] if "guard-unbounded-wait" in h["command"]]
+    assert matchers and {"Bash", "Monitor"} <= set(matchers[0].split("|"))

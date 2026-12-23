@@ -35,6 +35,7 @@ Only what a capable reviewer could miss without being told:
 - A `shortcut:` comment that names its limit is a decision, not a finding, unless the expected load already crosses that limit.
 - Treat "everything looks perfect" as suspicious: look twice before saying it.
 - Never claim a test passes unless you ran it.
+- A real secret found: never print it in full (mask it), and put rotation first in the fix.
 - One complete review. Do not drip-feed.
 </constraints>
 
