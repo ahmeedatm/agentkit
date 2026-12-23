@@ -90,18 +90,49 @@ function formatPacing(delta: number): string {
 	return `${FG_GREEN}▼${-delta}%${RESET}`;
 }
 
-function modelShortName(ctx: ExtensionContext): string {
-	const model = ctx.model;
-	if (!model) return "no model";
-	const raw = model.name || model.id;
+export function formatModelLabel(raw: string): string {
+	if (raw === "openrouter/free") return "free";
 	let name = raw.replace(/^Claude\s+/i, "");
-	// OpenRouter-style names: "Anthropic: Claude Haiku 4.5" -> "Hai. 4.5"
-	name = name.replace(/^[^:]+:\s*/, "").replace(/^Claude\s+/i, "");
+	// OpenRouter-style names: "Anthropic: Claude Haiku 4.5" or "google/gemini-4-neon"
+	name = name.replace(/^[^:]+:\s*/, "").replace(/^[^/]+\//, "").replace(/^Claude\s+/i, "");
 	// "Claude Opus 5.6" -> "Opus 5.6"; ids like claude-opus-5-6 -> "Opus 5.6"
 	name = name.replace(/^claude[- ]/i, "").replace(/-/g, " ");
 	name = name.replace(/\b(opus|sonnet|haiku|fable)\b/gi, (m) => m[0].toUpperCase() + m.slice(1).toLowerCase());
 	name = name.replace(/\bSonnet\b/i, "Son.").replace(/\bHaiku\b/i, "Hai.");
 	return name;
+}
+
+export function lastRoutedModel(branch: readonly { type: string; message?: Record<string, unknown> }[]): string | undefined {
+	for (let i = branch.length - 1; i >= 0; i--) {
+		const entry = branch[i];
+		if (entry.type !== "message" || !entry.message) continue;
+		const msg = entry.message;
+		if (msg.role !== "assistant") continue;
+		if (msg.stopReason === "error" || msg.stopReason === "aborted") continue;
+		if (msg.api === "pi-virtual") continue;
+		if (typeof msg.model === "string" && msg.model.length > 0) return msg.model;
+	}
+	return undefined;
+}
+
+export function modelDisplay(
+	model: { id: string; name?: string; api?: string } | undefined,
+	routeStatus?: string,
+	lastPhysicalModel?: string,
+): string {
+	if (!model) return "no model";
+	const base = formatModelLabel(model.name || model.id);
+	if (model.api !== "pi-virtual") return base;
+	const target = routeStatus?.trim() || (lastPhysicalModel ? formatModelLabel(lastPhysicalModel) : undefined);
+	return target && target !== base ? `${base} → ${target}` : base;
+}
+
+function modelShortName(ctx: ExtensionContext, routeStatus?: string): string {
+	const lastPhysical =
+		ctx.model?.api === "pi-virtual" && !routeStatus?.trim()
+			? lastRoutedModel(ctx.sessionManager.getBranch() as readonly { type: string; message?: Record<string, unknown> }[])
+			: undefined;
+	return modelDisplay(ctx.model, routeStatus, lastPhysical);
 }
 
 async function readAnthropicOAuthToken(): Promise<string | undefined> {
@@ -313,7 +344,8 @@ export default function (pi: ExtensionAPI) {
 				const now = Math.floor(Date.now() / 1000);
 
 				// Model
-				parts.push(`${FG_BLUE}⬡ ${modelShortName(ctx)}${RESET}`);
+				const routeStatus = footerData.getExtensionStatuses().get("model-route");
+				parts.push(`${FG_BLUE}⬡ ${modelShortName(ctx, routeStatus)}${RESET}`);
 
 				// Context window
 				const usage = ctx.getContextUsage();
