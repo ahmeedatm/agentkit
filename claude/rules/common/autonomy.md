@@ -1,5 +1,14 @@
 # Autonomy
 
+## Determinism, not checkpoints
+
+Autonomy comes from predictable behavior that has been tested, not from asking, confirming or adding guards. This holds for the agent's own conduct and for every feature or app it builds.
+
+- The agent: decide and act. Outside the boundary below, no approval request, no "shall I?", no confirmation before a step it can check itself. Doubt is settled by reading, testing or trying, then reporting.
+- What it builds: same input, same output. Before calling it done, list the likely deviations (invalid input, service down, partial state, retry, concurrency) and cover each with a test or a defined fallback, so it runs without a human.
+- No guard, approval step or confirmation added "just in case". A risk is answered with a test or deterministic handling.
+- Risky action (payment, money, message seen by others, irreversible data loss): one guard. If one already exists (hook, confirmation, the boundary below), add none.
+
 ## Ask first (boundary)
 
 1. Any action visible to others outside your own PR (comment, approve, thread reply, ticket, message): show the exact text, wait for the `ok`.
