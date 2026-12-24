@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Universal hook bridge -> agy / OpenCode.
+"""Universal hook bridge -> agy / OpenCode / Codex.
 
-Translates the stdin/stdout payloads of agy or OpenCode (tables of adapters/<host>.json, via hooks/host.py) into
+Translates the stdin/stdout payloads of agy, OpenCode or Codex (tables of adapters/<host>.json, via hooks/host.py) into
 the normalized v2 entry, runs the hooks declared in a manifest (agentkit, atm, qa, local), then translates the
 decision or the additional context back into the calling CLI's format.
 
@@ -113,11 +113,13 @@ def run_hook(entry, claude_payload):
 
 
 def extract_decision(res):
-    """Returns (decision, reason) if the hook asks for deny/ask, else (None, '')."""
+    """Returns (decision, reason) if the hook asks for deny/ask (or block_stop at Stop), else (None, '')."""
     if res.get("v") == 2:
-        if res.get("decision") == "deny":
-            return "deny", str(res.get("reason") or "Blocked by an agentkit hook.")
+        if res.get("decision") in ("deny", "block_stop"):
+            return res["decision"], str(res.get("reason") or "Blocked by an agentkit hook.")
         return None, ""
+    if res.get("decision") == "block" and not isinstance(res.get("hookSpecificOutput"), dict):
+        return "block_stop", str(res.get("reason") or "Blocked by an agentkit hook.")
     hso = res.get("hookSpecificOutput") if isinstance(res.get("hookSpecificOutput"), dict) else {}
     dec = hso.get("permissionDecision") or res.get("decision")
     if dec in ("deny", "ask"):
@@ -175,6 +177,14 @@ def format_output(source, event, decision, reason, contexts):
     """Formats the final response for the calling CLI (`output` templates of its adapter)."""
     joined = "\n\n".join(c for c in contexts if c)
     denial = decision in ("deny", "ask")
+    if event == "Stop":
+        # Stop: only a block (keep working) is rendered; Codex takes no note there
+        if decision != "block_stop":
+            return {}
+        return host.render(source, {"decision": "block_stop", "reason": reason}, "stop")
+    if source == "codex":
+        # Codex rejects ask and a bare allow: a denial before a tool, notes as additionalContext
+        denial = denial and event == "PreToolUse"
     if source == "agy":
         # agy: denial before a tool, note only at startup and on the user's message
         denial = denial and event == "PreToolUse"
@@ -226,6 +236,11 @@ def execute(source, event, manifest_path, raw):
             res = run_hook(entry, normalized if v2 else claude_payload)
             if not res:
                 continue
+            if event == "Stop":
+                dec, rsn = extract_decision(res)
+                if dec == "block_stop":
+                    decision, reason = dec, rsn
+                    break
             if event == "PreToolUse":
                 dec, rsn = extract_decision(res)
                 if dec == "deny":
@@ -245,10 +260,10 @@ def execute(source, event, manifest_path, raw):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Universal Claude hooks bridge -> agy/OpenCode")
-    parser.add_argument("--from", dest="source", required=True, choices=("agy", "opencode"))
+    parser = argparse.ArgumentParser(description="Universal Claude hooks bridge -> agy/OpenCode/Codex")
+    parser.add_argument("--from", dest="source", required=True, choices=("agy", "opencode", "codex"))
     parser.add_argument("--event", required=True,
-                        choices=("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse"))
+                        choices=("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"))
     parser.add_argument("--manifest", required=True)
     args = parser.parse_args(argv)
 

@@ -104,6 +104,11 @@ Requires Python 3.9+ and [rulesync](https://github.com/dyoshikawa/rulesync). The
 (`~/.local/share/agentkit`) and installs the generated output of every CLI it finds. `generation-report.md`
 lists what a given CLI cannot receive (output styles are Claude Code only); nothing is blocking.
 
+Codex (tried with codex-cli 0.180): rules in a marked block of `~/.codex/AGENTS.md`, skills in `~/.agents/skills`,
+agents in `~/.codex/agents`, and the hooks bridge in `~/.codex/config.toml`, written through `codex app-server`. The
+installer approves its own hooks with the hash Codex computes (a hook Codex has not approved does not run), leaves
+`~/.codex/hooks.json` and the skills of other tools alone, and turns on `update_plan`, Codex's task list.
+
 ### pi
 
 `claude/pi/` is a [pi](https://pi.dev) package shipped inside the plugin. It reads your existing Claude Code setup (enabled plugins,

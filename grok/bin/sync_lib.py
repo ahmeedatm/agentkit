@@ -543,7 +543,9 @@ _NATIVE_TASKS = re.compile(r"/enable-native-tasks\.py\b")
 # Task list hooks: they would deny every tool of a host without a task tool (`tasks: false`);
 # so the entry carries `hosts`: the hosts whose adapter has one (none: the entry is omitted).
 _TASKS = re.compile(r"/(?:require-tasks|task-reminder|stop-tasks)\.py\b")
-BRIDGE_HOSTS = ("agy", "opencode")
+BRIDGE_HOSTS = ("agy", "opencode", "codex")
+# Hosts whose bridge receives Stop (agy and OpenCode have no Stop hook): a Stop entry is restricted to them.
+STOP_HOSTS = ("codex",)
 
 
 def _task_hosts():
@@ -588,7 +590,7 @@ def build_hook_manifest(claude_dir, plugins):
             continue
         hmap = raw.get("hooks", raw) if isinstance(raw, dict) else {}
         agentkit_context_added = False
-        for ev in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse"):
+        for ev in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
             for grp in hmap.get(ev) or []:
                 matcher = grp.get("matcher") or "*"
                 if ev == "SessionStart" and matcher == "compact":
@@ -617,8 +619,10 @@ def build_hook_manifest(claude_dir, plugins):
                     extra = _payload(pnom, matcher)
                     if pnom == "agentkit" and _TASKS.search(cmd):
                         extra["hosts"] = _task_hosts()
-                        if not extra["hosts"]:
-                            continue
+                    if ev == "Stop":
+                        extra["hosts"] = [h for h in extra.get("hosts") or BRIDGE_HOSTS if h in STOP_HOSTS]
+                    if "hosts" in extra and not extra["hosts"]:
+                        continue
                     # Keep ${CLAUDE_PLUGIN_ROOT} as is: agentkit-hook-bridge exports it in env (avoids shell injection)
                     hooks.append({
                         "plugin": pnom,

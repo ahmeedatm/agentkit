@@ -856,11 +856,15 @@ def on_command(entry):
 
 
 def on_write(entry):
-    """A file the agent writes where there was none: it may delete it later."""
-    path = os.path.join(entry["folder"] or os.getcwd(), entry["path"]) if entry["path"] else ""
-    if path and not os.path.lexists(path) and not temporary(path):
+    """A file the agent writes where there was none: it may delete it later (every file of a Codex patch)."""
+    new = []
+    for f in host.files(entry):
+        path = os.path.join(entry["folder"] or os.getcwd(), f["path"]) if f["path"] else ""
+        if path and not os.path.lexists(path) and not temporary(path) and f.get("kind") != "delete":
+            new.append(real(path))
+    if new:
         s = load(entry["session"])
-        s["created"] = (s.get("created") or [])[-500:] + [real(path)]
+        s["created"] = (s.get("created") or [])[-500:] + new
         save(entry["session"], s)
 
 

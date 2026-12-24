@@ -20,16 +20,18 @@ TIMEOUT = 60
 def main(moment):
     try:
         entry = host.read(sys.stdin)
-        path = entry["path"]
         script = user_config.folder() / "bin" / ("%s-write" % moment)
-        if entry["family"] != "edition" or not path or not os.access(str(script), os.X_OK):
+        if entry["family"] != "edition" or not os.access(str(script), os.X_OK):
             return
-        path = os.path.abspath(os.path.expanduser(path))
         silent = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        if moment == "before":
-            subprocess.run([str(script), path], timeout=TIMEOUT, **silent)
-        else:
-            subprocess.Popen([str(script), path], start_new_session=True, **silent)
+        for f in host.files(entry):   # every file of a Codex patch, else the entry's own file
+            if not f["path"]:
+                continue
+            path = os.path.abspath(os.path.expanduser(f["path"]))
+            if moment == "before":
+                subprocess.run([str(script), path], timeout=TIMEOUT, **silent)
+            else:
+                subprocess.Popen([str(script), path], start_new_session=True, **silent)
     except Exception:
         return  # fail-open
 
