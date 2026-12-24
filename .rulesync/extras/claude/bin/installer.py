@@ -13,8 +13,11 @@ Hybrid architecture:
    ~/.grok/config.toml (`[subagents.models]`; MCP servers only without ~/.claude.json or with --grok-mcp).
    The plugin itself (hooks) is installed with `grok plugin install <repo>#grok --trust`. Grok discards the output of
    SessionStart hooks: ~/.grok/rules/ is its only source of rules, hence the grok target by default as soon as Grok is installed.
+6. `codex` target (bin/codex_target.py): rulesync `codexcli` output (marked block of ~/.codex/AGENTS.md, skills in
+   ~/.agents/skills, agents in ~/.codex/agents) and the hooks bridge in ~/.codex/config.toml through `codex app-server`
+   (hooks approved with the hash Codex computes, Orca's hooks.json untouched, `update_plan` turned on).
 
-Usage: sync-config-cli [--dry-run] [--targets agy,opencode,grok] [--opencode-version auto|1|2]
+Usage: sync-config-cli [--dry-run] [--targets agy,opencode,grok,pi,codex] [--opencode-version auto|1|2]
                        [--plugins agentkit,atm,qa] [--no-hooks] [--grok-mcp]
 """
 import argparse
@@ -35,6 +38,7 @@ LIB_DIR = Path(__file__).resolve().parent   # sync_lib.py and agentkit-bridge.js
 sys.path.insert(0, str(LIB_DIR))
 
 import sync_lib  # noqa: E402
+import codex_target  # noqa: E402
 from sync_lib import host, user_config  # noqa: E402   (adapters and private folder)
 
 CLAUDE_DIR = Path.home() / ".claude"
@@ -429,10 +433,12 @@ def _install_opencode(args, src_root, tmp_root, index_by_profile, hook_manifest,
     target_oc = detect_opencode_target(args.opencode_version)
     hooks_enabled = bool(not args.no_hooks and hook_manifest.get("hooks") and OPENCODE_BRIDGE_SRC.is_file()
                         and sync_lib.manifest_injects_personal(hook_manifest))
+    oc_src = tmp_root / "src-opencode"
+    shutil.copytree(src_root, oc_src)
     if os.environ.get("AGENTKIT_PROFILE", "personal") != "personal" or hooks_enabled:
-        sync_lib.remove_personal_rules(src_root / ".rulesync" / "rules")
+        sync_lib.remove_personal_rules(oc_src / ".rulesync" / "rules")
     generate_and_install_opencode(
-        src_root, tmp_root, target_oc, hook_manifest, not args.no_hooks,
+        oc_src, tmp_root, target_oc, hook_manifest, not args.no_hooks,
         index_by_profile.get("personal"), journal, args.dry_run,
     )
 
@@ -791,22 +797,40 @@ def _install_pi(args, src_root, tmp_root, index_by_profile, hook_manifest, journ
     install_pi(Path.home(), args.dry_run, journal)
 
 
+def _install_codex(args, src_root, tmp_root, index_by_profile, hook_manifest, journal):
+    profile = os.environ.get("AGENTKIT_PROFILE", "personal")
+    hooks_enabled = bool(not args.no_hooks and hook_manifest.get("hooks")
+                         and sync_lib.manifest_injects_personal(hook_manifest))
+    codex_src = tmp_root / "src-codex"
+    shutil.copytree(src_root, codex_src)
+    if profile != "personal" or hooks_enabled:
+        sync_lib.remove_personal_rules(codex_src / ".rulesync" / "rules")
+    index = index_by_profile.get(profile)
+    body = sync_lib.read_frontmatter(index)[1] if index else ""
+    codex_target.install(codex_src, tmp_root, STATE, BRIDGE_BIN, hook_manifest, not args.no_hooks, body, journal,
+                         args.dry_run)
+
+
 WITHOUT_RULESYNC = {"grok", "pi"}   # targets that read the plugins directly
-INSTALLERS = {"agy": _install_agy, "opencode": _install_opencode, "grok": _install_grok, "pi": _install_pi}   # one install function per install target
+INSTALLERS = {"agy": _install_agy, "opencode": _install_opencode, "grok": _install_grok, "pi": _install_pi,
+              "codex": _install_codex}   # one install function per install target
 
 
 def default_targets(home=None):
-    """Targets of a pass without --targets (the one of run-installer.sh): agy and OpenCode, plus grok and pi if installed."""
+    """Targets of a pass without --targets (the one of run-installer.sh): agy and OpenCode, plus grok, pi and Codex if
+    installed."""
     home = Path(home) if home else Path.home()
     grok = shutil.which("grok") or (home / ".grok" / "bin" / "grok").is_file()
-    return "agy,opencode" + (",grok" if grok else "") + (",pi" if (home / ".pi" / "agent").is_dir() else "")
+    codex = shutil.which("codex") or (home / ".codex" / "config.toml").is_file()
+    return ("agy,opencode" + (",grok" if grok else "") + (",pi" if (home / ".pi" / "agent").is_dir() else "")
+            + (",codex" if codex else ""))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Syncs the Claude config (agentkit + work plugins) to agy and OpenCode")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--targets", default=None,
-                        help="Comma-separated list: agy,opencode,grok,pi (default: agy,opencode, plus grok and pi if installed)")
+                        help="Comma-separated list: agy,opencode,grok,pi,codex (default: agy,opencode, plus grok, pi and codex if installed)")
     parser.add_argument("--opencode-version", default="auto", choices=("auto", "1", "2"))
     parser.add_argument("--plugins", default="", help="Restrict to the named plugins (e.g. agentkit,atm,qa)")
     parser.add_argument("--no-hooks", action="store_true")

@@ -206,7 +206,7 @@ def _tasks(raw, e):
     if isinstance(task_list, list):
         for t in task_list:
             if isinstance(t, dict):
-                title = next((t[k] for k in ("content", "title", "subject", "title") if isinstance(t.get(k), str)), "")
+                title = next((t[k] for k in ("content", "title", "subject", "step") if isinstance(t.get(k), str)), "")
                 output.append({"id": str(t.get("id") or ""), "title": title,
                                "state": STATES.get(str(t.get("status") or t.get("state") or ""), "")})
     else:
@@ -216,12 +216,80 @@ def _tasks(raw, e):
     return output
 
 
+_PATCH_FILE = re.compile(r"^\*\*\* (Add|Update|Delete) File: (.+?)\s*$")
+_PATCH_MOVE = re.compile(r"^\*\*\* Move to: (.+?)\s*$")
+
+
+def parse_patch(text):
+    """A Codex patch (`*** Begin Patch` ... `*** End Patch`) -> one dict per file touched, in order:
+    {"path", "kind" (add, update, delete, move), "edits", "content"}. An Update hunk gives one edit (old: context and `-`
+    lines, new: context and `+` lines); an added file gives its content; `*** Move to:` adds the destination as a file of
+    its own (kind move, same edits). None if the text is not a patch."""
+    if not isinstance(text, str) or "*** Begin Patch" not in text:
+        return None
+    files, cur, old, new = [], None, [], []
+
+    def close_hunk():
+        if cur is not None and (old or new):
+            cur["edits"].append({"old": "\n".join(old), "new": "\n".join(new)})
+        del old[:], new[:]
+
+    for line in text.splitlines():
+        m = _PATCH_FILE.match(line)
+        if m:
+            close_hunk()
+            cur = {"path": m.group(2), "kind": m.group(1).lower(), "edits": [], "content": None, "added": []}
+            files.append(cur)
+            continue
+        m = _PATCH_MOVE.match(line)
+        if m and cur is not None:
+            close_hunk()
+            cur["move_to"] = m.group(1)
+            continue
+        if line.strip() == "*** End Patch":
+            close_hunk()
+            break
+        if line.startswith("*** ") or (cur is not None and cur["kind"] == "update" and line.startswith("@@")):
+            close_hunk()
+            continue
+        if cur is None:
+            continue
+        if cur["kind"] == "add" and line.startswith("+"):
+            cur["added"].append(line[1:])
+        elif cur["kind"] == "update" and (line == "" or line[0] in "-+ "):
+            body = line[1:] if line else ""
+            if not line.startswith("+"):
+                old.append(body)
+            if not line.startswith("-"):
+                new.append(body)
+    close_hunk()
+    out = []
+    for f in files:
+        added = f.pop("added")
+        if f["kind"] == "add":
+            f["content"] = "\n".join(added) + "\n" if added else ""
+        target = f.pop("move_to", None)
+        out.append(f)
+        if target:
+            out.append({"path": target, "kind": "move", "edits": list(f["edits"]), "content": None})
+    return out
+
+
+def files(entry):
+    """[{"path", "edits", "content"}] of an edition entry: every file of a Codex patch, else the entry's own file."""
+    found = entry.get("files") if isinstance(entry, dict) else None
+    if found:
+        return found
+    entry = entry if isinstance(entry, dict) else {}
+    return [{"path": entry.get("path") or "", "edits": entry.get("edits") or [], "content": entry.get("content")}]
+
+
 def _empty(name=""):
     return {"v": 2, "host": name, "event": "", "session": "", "folder": "", "subagent": False,
             "stop_in_progress": False, "end_of_turn": True, "tool": "", "family": "other", "command": "", "path": "",
             "background": False, "edits": [], "multi": False, "content": None, "subagent_type": "", "model": "",
             "description": "", "instruction": "", "tasks": [], "merge": None, "prompt": "", "transcript": "",
-            "response": None, "args": {}, "raw": {}, "payload": "v2"}
+            "response": None, "args": {}, "raw": {}, "payload": "v2", "files": []}
 
 
 def normalize(raw, host=None, event=None, env=None):
@@ -267,6 +335,12 @@ def normalize(raw, host=None, event=None, env=None):
                 n["edits"] = [{"old": old, "new": new_value}]
         if n["content"] is not None and _truthy(raw, e.get("addition")):   # write at the end of the file: one edit
             n["edits"], n["content"] = [{"old": "", "new": n["content"]}], None
+        patch = parse_patch(_first(raw, e.get("patch"))) if n["family"] == "edition" else None
+        if patch:   # Codex apply_patch: every file of the patch in `files`, the first one in path/edits/content
+            n["files"] = [{"path": f["path"], "kind": f["kind"], "edits": f["edits"], "content": f["content"]} for f in patch]
+            n["path"], n["edits"], n["content"] = patch[0]["path"], patch[0]["edits"], patch[0]["content"]
+            n["multi"] = len(n["edits"]) > 1
+            n["command"] = ""
         n["subagent_type"] = _text(raw, e.get("subagent_type"))
         n["model"] = _text(raw, e.get("model"))
         n["description"] = _text(raw, e.get("description"))
@@ -354,6 +428,8 @@ def to_claude(n, env=None):
     _install(out, e.get("transcript"), n.get("transcript") or "")
     if n.get("event") == "prompt":
         _install(out, e.get("prompt"), n.get("prompt") or "")
+    elif n.get("event") == "stop":
+        _install(out, e.get("stop_in_progress"), bool(n.get("stop_in_progress")))
     elif n.get("event") in ("before_tool", "after_tool"):
         name, args = claude_tool(n, env)
         _install(out, e.get("tool"), name)

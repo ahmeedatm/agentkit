@@ -101,12 +101,19 @@ def before_after(entry, path):
 def main():
     try:
         entry = host.read(sys.stdin)
-        path = entry["path"]
-        if entry["family"] != "edition" or not TEST_FILE.search(unix(path)):
+        if entry["family"] != "edition":
             return
-        pair = before_after(entry, path)
-        reason = pair and weakens(*pair, os.path.splitext(unix(path))[1])
-        if not reason or declared(path):
+        reason, path = None, ""
+        for f in host.files(entry):   # every file of a Codex patch, else the entry's own file
+            path = f["path"]
+            if not TEST_FILE.search(unix(path)):
+                continue
+            pair = before_after(f, path)
+            reason = pair and weakens(*pair, os.path.splitext(unix(path))[1])
+            if reason and not declared(path):
+                break
+            reason = None
+        if not reason:
             return
         host.emit({"decision": "deny", "reason": (
             f"Test weakened ({reason}): {relative(path)[0]}. Do not remove an assertion or "

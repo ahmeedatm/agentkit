@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "name": "codex",
+  "state": "tried with codex-cli 0.180.0 on 2026-12-24 (payloads captured from real `codex exec` runs)",
+  "detection": {
+    "env": [],
+    "default": false
+  },
+  "model_column": "codex",
+  "tools": {
+    "shell": [
+      "Bash",
+      "exec_command",
+      "write_stdin"
+    ],
+    "edition": [
+      "apply_patch"
+    ],
+    "reading": [
+      "view_image"
+    ],
+    "subagent": [
+      "spawn_agent"
+    ],
+    "task": [
+      "update_plan"
+    ],
+    "tool_search": [
+      "tool_search"
+    ],
+    "web": [
+      "web_search"
+    ]
+  },
+  "never_denied": [
+    "update_plan",
+    "tool_search",
+    "list_agents",
+    "wait_agent"
+  ],
+  "journal": {
+    "mode": "task_list",
+    "default_merge": false
+  },
+  "events": {
+    "session_start": "SessionStart",
+    "prompt": "UserPromptSubmit",
+    "before_tool": "PreToolUse",
+    "after_tool": "PostToolUse",
+    "stop": "Stop",
+    "compaction": "PreCompact"
+  },
+  "entry": {
+    "session": [
+      "session_id"
+    ],
+    "folder": [
+      "cwd"
+    ],
+    "command": [
+      "tool_input.command",
+      "tool_input.cmd"
+    ],
+    "patch": [
+      "tool_input.command",
+      "tool_input.input"
+    ],
+    "stop_in_progress": [
+      "stop_hook_active"
+    ],
+    "transcript": [
+      "transcript_path"
+    ],
+    "response": [
+      "tool_response"
+    ],
+    "prompt": [
+      "prompt"
+    ],
+    "tool": [
+      "tool_name"
+    ],
+    "event": [
+      "hook_event_name"
+    ],
+    "args": [
+      "tool_input"
+    ],
+    "tasks": [
+      "tool_input.plan"
+    ],
+    "subagent_type": [
+      "tool_input.agent_type",
+      "tool_input.agent"
+    ],
+    "model": [
+      "tool_input.model"
+    ],
+    "description": [
+      "tool_input.description"
+    ],
+    "instruction": [
+      "tool_input.message",
+      "tool_input.prompt"
+    ]
+  },
+  "output": {
+    "deny": {
+      "hookSpecificOutput": {
+        "hookEventName": "{event}",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "{reason}"
+      }
+    },
+    "block_stop": {
+      "decision": "block",
+      "reason": "{reason}"
+    },
+    "note": {
+      "hookSpecificOutput": {
+        "hookEventName": "{event}",
+        "additionalContext": "{note}"
+      }
+    }
+  },
+  "agents": {
+    "model": null,
+    "color": null,
+    "tools": null,
+    "access": {}
+  },
+  "installation": {
+    "target": "codexcli",
+    "config": "~/.codex/config.toml",
+    "rules": "~/.codex/AGENTS.md",
+    "skills": "~/.agents/skills",
+    "agents": "~/.codex/agents"
+  },
+  "dirs": {
+    "plugin_root": "~/.local/share/agentkit",
+    "config": "~/.codex",
+    "rules": null
+  },
+  "session_variables": {
+    "interactive": null,
+    "headless": null
+  },
+  "agent_command": "codex exec --skip-git-repo-check --sandbox read-only {instruction}",
+  "instructions": {
+    "load_tasks": "",
+    "create_tasks": "`update_plan` (sends the whole list: each call replaces it)",
+    "tasks_update": "`update_plan` (sends the whole list, with the new status of each step)",
+    "tasks_block": "step text \"[blocked: reason]\" in `update_plan`"
+  },
+  "forbidden_signatures": [],
+  "sources": {
+    "codex": "public code of openai/codex (codex-rs/), commit c38deaa read on 2026-12-24; payloads captured with codex-cli 0.180.0",
+    "tools": [
+      "core/src/tools/hook_names.rs (hook names: Bash for every shell call, apply_patch with the matcher aliases Write and Edit, spawn_agent with the alias Agent)",
+      "core/src/tools/registry.rs function_hook_tool_name (other function tools: their own name, arguments as tool_input)",
+      "captured payload: update_plan tool_input {plan: [{step, status}]}"
+    ],
+    "entry": [
+      "captured payloads: session_id, turn_id, transcript_path, cwd, hook_event_name, model, permission_mode; tool_name, tool_input, tool_response, tool_use_id; Stop: stop_hook_active, last_assistant_message",
+      "apply_patch: tool_input.command holds the whole patch (*** Begin Patch ... *** End Patch)"
+    ],
+    "output": [
+      "hooks/src/engine/output_parser.rs parse_pre_tool_use (permissionDecision deny + reason; allow without updatedInput and ask are rejected)",
+      "hooks/src/engine/output_parser.rs stop_output (decision block + reason)",
+      "captured: SessionStart additionalContext reaches the model"
+    ],
+    "trust": [
+      "hooks/src/engine/discovery.rs hook_hash, hook_trust_status (an unreviewed hook does not run)",
+      "tui/src/hooks_rpc.rs (hooks/list gives currentHash, config/batchWrite writes hooks.state.<key>.trusted_hash): the installer does the same through `codex app-server`"
+    ],
+    "tasks": [
+      "core/src/config/mod.rs resolve_update_plan_enabled: update_plan only with [tools.update_plan] enabled = true"
+    ]
+  },
+  "gaps": [
+    "update_plan is off by default in Codex: the installer sets [tools.update_plan] enabled = true",
+    "hooks only run once trusted: the installer approves its own hooks (trusted_hash computed by Codex itself, never the hooks of another tool)",
+    "agents: no model, tools or color (session model)",
+    "apply_patch: one call can touch several files (Add, Update, Delete, Move to): every file is in the entry's `files`, which guard-test-weaken, write-hook and guard-delete read; a file deleted by a patch is not seen by guard-delete (it guards shell deletions)",
+    "jev model, enable-native-tasks, compaction snapshot: Claude Code only",
+    "workflows: not ported"
+  ]
+}

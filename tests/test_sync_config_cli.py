@@ -447,14 +447,17 @@ def test_installer_does_not_delete_a_real_dir(tmp_path, monkeypatch):
 
 
 def test_task_hooks_manifest_for_hosts_with_a_task_tool(tmp_path):
-    """OpenCode has `todowrite`: the task hooks are installed there. agy has no task tool (`tasks: false`): they would deny
-    all its tools, the entry does not take it. The hook that writes the native host's settings is installed nowhere."""
+    """OpenCode has `todowrite` and Codex `update_plan`: the task hooks are installed there. agy has no task tool
+    (`tasks: false`): they would deny all its tools, the entry does not take it. Stop only reaches Codex's bridge.
+    The hook that writes the native host's settings is installed nowhere."""
     m = sync_lib.build_hook_manifest(tmp_path, [("agentkit", ROOT / "claude")])
     cmds = [h["command"] for h in m["hooks"]]
     assert any("guard-bash.py" in c for c in cmds)
     assert not [c for c in cmds if "enable-native-tasks" in c]
     tasks = [h for h in m["hooks"] if any(n in h["command"] for n in ("require-tasks", "task-reminder", "stop-tasks"))]
-    assert tasks and all(h["hosts"] == ["opencode"] for h in tasks)
+    assert tasks and all(h["hosts"] == (["codex"] if h["event"] == "Stop" else ["opencode", "codex"]) for h in tasks)
+    assert any(h["event"] == "Stop" and "stop-tasks" in h["command"] for h in tasks)
+    assert all(h.get("hosts") == ["codex"] for h in m["hooks"] if h["event"] == "Stop")
     assert m["version"] == 2 and all(h.get("payload") != "claude" for h in m["hooks"])
 
 

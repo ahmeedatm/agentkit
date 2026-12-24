@@ -22,6 +22,11 @@
       "medium": null,
       "strong": null
     },
+    "codex": {
+      "fast": null,
+      "medium": null,
+      "strong": null
+    },
     "grok": {
       "fast": "grok-4.7-build-fast",
       "medium": "grok-4.7",
