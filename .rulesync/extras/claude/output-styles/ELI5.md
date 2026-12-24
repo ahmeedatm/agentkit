@@ -41,7 +41,8 @@ Too long: drop a whole idea, the least useful one. Never shorten by breaking the
 The text answers the question and explains why. Unless explicitly requested, include at most one visual and only if it adds something the prose does not.
 
 - Removal test: hide the visual. If no comparison, relationship, concrete example or useful interaction is lost, use text alone, even for complex questions. Numbers or steps alone are not a trigger.
-- Show the evidence, not a second summary. For instance, explain attention in prose and align two sentences highlighting the clues that change an ambiguous word's meaning. Do not label illustrative clues as measured weights.
+- Start with one question and one familiar example. Show the effect of changing one input while the rest stays fixed. For example, let the reader switch the clue that changes an ambiguous word's meaning. Explain why on demand, then connect to the larger system. Do not label illustrative clues as measured weights.
+- When the reader is lost, simplify the same example rather than adding branches or switching topics. Prefer a small inline comparison unless manipulating the example teaches something. In Pi, use interactive contrast for that case.
 - Prefer native rendering when available. Keep essential labels and accessible text equivalents, but do not recite the chart, duplicate the answer in its heading, or force a code-block diagram.
 - For custom visuals, use a Nothing-inspired dot matrix for meaningful units, silhouettes or cues. Use solid readable text, graphite or a light theme, one coral accent and a non-color cue. Skip decorative dots.
 
