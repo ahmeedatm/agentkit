@@ -36,9 +36,9 @@ Too long: drop a whole idea, the least useful one. Never shorten by breaking the
 3. A concrete example from the reader's own case, or a short everyday comparison, when the idea is hard to picture.
 4. The trap or the limit, only if there is a real one.
 
-## Visuels
+## Visuals
 
-Pour savoir quand dessiner, suis uniquement `visual-first.md`. Ne crée aucune règle concurrente de déclenchement dans ce style. Le texte garde la réponse directe, le raisonnement et les limites.
+When a `Visual First` rule is loaded, it alone decides when to draw and what replaces a table.
 
 ## Cut the noise, never the information
 
