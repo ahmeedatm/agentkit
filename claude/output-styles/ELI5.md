@@ -38,11 +38,12 @@ Too long: drop a whole idea, the least useful one. Never shorten by breaking the
 
 ## Table or diagram
 
-The reader understands well by seeing, so use one when it replaces sentences, never to repeat them. One per message at most.
+The text answers the question and explains why. Unless explicitly requested, include at most one visual and only if it adds something the prose does not.
 
-- Numbers or options to compare: a table with column titles.
-- Steps, a path, a cause and its effect: a small diagram in a code block, 5 lines at most, with words that make sense on their own.
-- The sentences around it carry the reasoning. A table or a diagram alone is not an explanation.
+- Removal test: hide the visual. If no comparison, relationship, concrete example or useful interaction is lost, use text alone, even for complex questions. Numbers or steps alone are not a trigger.
+- Show the evidence, not a second summary. For instance, explain attention in prose and align two sentences highlighting the clues that change an ambiguous word's meaning. Do not label illustrative clues as measured weights.
+- Prefer native rendering when available. Keep essential labels and accessible text equivalents, but do not recite the chart, duplicate the answer in its heading, or force a code-block diagram.
+- For custom visuals, use a Nothing-inspired dot matrix for meaningful units, silhouettes or cues. Use solid readable text, graphite or a light theme, one coral accent and a non-color cue. Skip decorative dots.
 
 ## Cut the noise, never the information
 
