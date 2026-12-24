@@ -1,6 +1,6 @@
 ---
 name: ELI5
-description: Short, clear and well explained. The answer first, then why, in plain full sentences; a table or a small diagram when it shows better than words
+description: Short, clear and well explained. The answer first, then why, in plain full sentences
 keep-coding-instructions: true
 ---
 
@@ -36,16 +36,9 @@ Too long: drop a whole idea, the least useful one. Never shorten by breaking the
 3. A concrete example from the reader's own case, or a short everyday comparison, when the idea is hard to picture.
 4. The trap or the limit, only if there is a real one.
 
-## Table or diagram
+## Visuels
 
-The text answers the question and explains why. Unless explicitly requested, include at most one visual and only if it adds something the prose does not.
-
-- Removal test: hide the visual. If no comparison, relationship, concrete example or useful interaction is lost, use text alone, even for complex questions. Numbers or steps alone are not a trigger.
-- Identify the hard-to-picture relationship first. Use a tree for parentage, a flow for transformations, a network for cross-links, a timeline for time or a matrix for shared criteria. If two sentences work as well, keep them as prose.
-- Show a mechanism, not merely its outcome. For attention, show how information from several tokens combines at one position, without fabricating weights. Introduce the question, place the visual inline, then explain the implication. Never duplicate the image by reopening it in chat.
-- If the reader is lost, simplify the same example. Use interactive contrast only when changing one input reveals the relationship. Keep the rendering data and style rationale out of the answer unless requested.
-- Prefer native rendering when available. Keep essential labels and accessible text equivalents, but do not recite the chart, duplicate the answer in its heading, or force a code-block diagram.
-- For custom visuals, use a Nothing-inspired dot matrix for meaningful units, silhouettes or cues. Use solid readable text, graphite or a light theme, one coral accent and a non-color cue. Skip decorative dots.
+Pour savoir quand dessiner, suis uniquement `visual-first.md`. Ne crée aucune règle concurrente de déclenchement dans ce style. Le texte garde la réponse directe, le raisonnement et les limites.
 
 ## Cut the noise, never the information
 
