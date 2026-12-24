@@ -433,10 +433,12 @@ def _install_opencode(args, src_root, tmp_root, index_by_profile, hook_manifest,
     target_oc = detect_opencode_target(args.opencode_version)
     hooks_enabled = bool(not args.no_hooks and hook_manifest.get("hooks") and OPENCODE_BRIDGE_SRC.is_file()
                         and sync_lib.manifest_injects_personal(hook_manifest))
+    oc_src = tmp_root / "src-opencode"
+    shutil.copytree(src_root, oc_src)
     if os.environ.get("AGENTKIT_PROFILE", "personal") != "personal" or hooks_enabled:
-        sync_lib.remove_personal_rules(src_root / ".rulesync" / "rules")
+        sync_lib.remove_personal_rules(oc_src / ".rulesync" / "rules")
     generate_and_install_opencode(
-        src_root, tmp_root, target_oc, hook_manifest, not args.no_hooks,
+        oc_src, tmp_root, target_oc, hook_manifest, not args.no_hooks,
         index_by_profile.get("personal"), journal, args.dry_run,
     )
 
@@ -796,9 +798,16 @@ def _install_pi(args, src_root, tmp_root, index_by_profile, hook_manifest, journ
 
 
 def _install_codex(args, src_root, tmp_root, index_by_profile, hook_manifest, journal):
-    index = index_by_profile.get(os.environ.get("AGENTKIT_PROFILE", "personal"))
+    profile = os.environ.get("AGENTKIT_PROFILE", "personal")
+    hooks_enabled = bool(not args.no_hooks and hook_manifest.get("hooks")
+                         and sync_lib.manifest_injects_personal(hook_manifest))
+    codex_src = tmp_root / "src-codex"
+    shutil.copytree(src_root, codex_src)
+    if profile != "personal" or hooks_enabled:
+        sync_lib.remove_personal_rules(codex_src / ".rulesync" / "rules")
+    index = index_by_profile.get(profile)
     body = sync_lib.read_frontmatter(index)[1] if index else ""
-    codex_target.install(src_root, tmp_root, STATE, BRIDGE_BIN, hook_manifest, not args.no_hooks, body, journal,
+    codex_target.install(codex_src, tmp_root, STATE, BRIDGE_BIN, hook_manifest, not args.no_hooks, body, journal,
                          args.dry_run)
 
 

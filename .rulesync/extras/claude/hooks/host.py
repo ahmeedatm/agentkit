@@ -246,6 +246,9 @@ def parse_patch(text):
             close_hunk()
             cur["move_to"] = m.group(1)
             continue
+        if line.strip() == "*** End Patch":
+            close_hunk()
+            break
         if line.startswith("*** ") or (cur is not None and cur["kind"] == "update" and line.startswith("@@")):
             close_hunk()
             continue
@@ -425,6 +428,8 @@ def to_claude(n, env=None):
     _install(out, e.get("transcript"), n.get("transcript") or "")
     if n.get("event") == "prompt":
         _install(out, e.get("prompt"), n.get("prompt") or "")
+    elif n.get("event") == "stop":
+        _install(out, e.get("stop_in_progress"), bool(n.get("stop_in_progress")))
     elif n.get("event") in ("before_tool", "after_tool"):
         name, args = claude_tool(n, env)
         _install(out, e.get("tool"), name)

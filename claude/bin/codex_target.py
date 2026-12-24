@@ -21,6 +21,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -28,11 +29,6 @@ from pathlib import Path
 BLOCK_START = "<!-- agentkit:start (written by the agentkit installer: edit outside this block) -->"
 BLOCK_END = "<!-- agentkit:end -->"
 BRIDGE_MARK = "agentkit-hook-bridge"
-# The exact shape of the commands hook_groups() writes: a handler is agentkit's only if its whole command matches
-# (a third-party command that merely mentions the bridge is not).
-_ARG = r"(?:'[^']*'|[^\s']+)"
-OUR_COMMAND = re.compile(r"^(?:'[^']*/agentkit-hook-bridge'|[^\s']*/agentkit-hook-bridge) --from codex --event [A-Za-z]+ "
-                         r"--manifest %s$" % _ARG)
 # (event, matcher, minimum timeout, additionalContextLimit): 0 keeps startup notes in context (no spill to a file)
 EVENTS = (
     ("SessionStart", None, 15, 0),
@@ -72,8 +68,22 @@ def hook_groups(bridge_bin, manifest_path, hook_manifest):
 
 
 def is_our_handler(handler):
-    return isinstance(handler, dict) and handler.get("type", "command") == "command" and bool(
-        OUR_COMMAND.match(str(handler.get("command") or "")))
+    """True only if `handler` has the exact command shape written by hook_groups() (no shell chaining)."""
+    if not isinstance(handler, dict) or handler.get("type", "command") != "command":
+        return False
+    cmd = str(handler.get("command") or "")
+    try:
+        parts = shlex.split(cmd)
+    except ValueError:
+        return False
+    if (len(parts) != 7 or "/" not in parts[0] or Path(parts[0]).name != BRIDGE_MARK
+            or parts[1] != "--from" or parts[2] != "codex"
+            or parts[3] != "--event" or not re.fullmatch(r"[A-Za-z]+", parts[4])
+            or parts[5] != "--manifest"):
+        return False
+    expected = "%s --from codex --event %s --manifest %s" % (
+        shlex.quote(parts[0]), parts[4], shlex.quote(parts[6]))
+    return cmd == expected
 
 
 def _without_ours(lst):
@@ -116,6 +126,15 @@ def removed_hooks(current):
     return out
 
 
+def _same_path(a, b):
+    if not a or not b:
+        return False
+    try:
+        return Path(a).expanduser().resolve() == Path(b).expanduser().resolve()
+    except OSError:
+        return str(a) == str(b)
+
+
 def trust_updates(hooks_list_entries, expected_commands, source_path):
     """{key: {"trusted_hash": hash}} for the agentkit hooks Codex does not trust yet (or that changed). Only a hook whose
     command is exactly one agentkit just wrote, read from the user's config.toml, and not managed, is approved."""
@@ -123,7 +142,7 @@ def trust_updates(hooks_list_entries, expected_commands, source_path):
     for entry in hooks_list_entries or []:
         for h in entry.get("hooks") or []:
             if (h.get("command") not in expected or h.get("isManaged") or h.get("source") not in (None, "user")
-                    or str(h.get("sourcePath") or "") != str(source_path)
+                    or not _same_path(h.get("sourcePath"), source_path)
                     or (h.get("pluginId") or h.get("environmentId"))):
                 continue
             if h.get("trustStatus") in ("untrusted", "modified") and h.get("key") and h.get("currentHash"):
@@ -131,13 +150,23 @@ def trust_updates(hooks_list_entries, expected_commands, source_path):
     return out
 
 
-def _write_private(path, text):
-    """Writes `text` atomically, mode 0600 from creation."""
-    tmp = path.with_name("%s.%d.tmp" % (path.name, os.getpid()))
-    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.replace(tmp, path)
+def _write_private(path, text, preserve_mode=False):
+    """Writes `text` atomically via O_CREAT|O_EXCL (mode 0600 from creation)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".%s." % path.name, suffix=".tmp", dir=str(path.parent))
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if preserve_mode and path.is_file():
+            shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def _safe_name(name):
@@ -176,17 +205,29 @@ def sync_entries(src_dir, dest_dir, previous, pattern, journal, dry_run, label, 
             continue
         dest_dir.mkdir(parents=True, exist_ok=True)
         staging = dest_dir / (".%s.agentkit-%d" % (src.name, os.getpid()))
-        if staging.is_dir():
+        if staging.is_dir() and not staging.is_symlink():
             shutil.rmtree(staging)
-        if src.is_dir():
-            shutil.copytree(src, staging, symlinks=False)   # copied aside first: a failure leaves the old entry whole
-        else:
-            shutil.copy2(src, staging)
-        if target.is_dir() and not target.is_symlink():
-            shutil.rmtree(target)
-        elif target.exists() or target.is_symlink():
-            target.unlink()
-        os.replace(staging, target)
+        elif staging.exists() or staging.is_symlink():
+            staging.unlink()
+        try:
+            if src.is_dir():
+                shutil.copytree(src, staging, symlinks=False)   # copied aside first: a failure leaves the old entry whole
+            else:
+                shutil.copy2(src, staging)
+            if target.is_dir() and not target.is_symlink():
+                shutil.rmtree(target)
+            elif target.exists() or target.is_symlink():
+                target.unlink()
+            os.replace(staging, target)
+        except BaseException:
+            if staging.is_dir() and not staging.is_symlink():
+                shutil.rmtree(staging, ignore_errors=True)
+            elif staging.exists() or staging.is_symlink():
+                try:
+                    staging.unlink()
+                except OSError:
+                    pass
+            raise
     for old in sorted(set(previous) - set(names)):
         target = dest_dir / old
         if old in {p.name for p in wanted} or not (target.exists() or target.is_symlink()):
@@ -216,8 +257,12 @@ class AppServer:
             raise RuntimeError("codex app-server did not start: %s" % e)
         self.lines = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
-        self.request("initialize", {"clientInfo": {"name": "agentkit-installer", "version": "1"}})
-        self._send({"method": "initialized"})
+        try:
+            self.request("initialize", {"clientInfo": {"name": "agentkit-installer", "version": "1"}})
+            self._send({"method": "initialized"})
+        except Exception:
+            self.close()
+            raise
 
     def _read(self):
         for line in self.proc.stdout:
@@ -237,8 +282,11 @@ class AppServer:
         self._send({"id": rid, "method": method, "params": params})
         deadline = time.monotonic() + self.timeout
         while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError("%s: no answer from codex app-server in %ds" % (method, self.timeout))
             try:
-                line = self.lines.get(timeout=max(0.0, deadline - time.monotonic()))
+                line = self.lines.get(timeout=remaining)
             except queue.Empty:
                 raise RuntimeError("%s: no answer from codex app-server in %ds" % (method, self.timeout))
             if line is None:
@@ -247,7 +295,7 @@ class AppServer:
                 msg = json.loads(line)
             except ValueError:
                 continue
-            if msg.get("id") != rid or "method" in msg:   # a request or notification from the server, not our answer
+            if not isinstance(msg, dict) or msg.get("id") != rid or "method" in msg:   # a request or notification from the server, not our answer
                 continue
             if "error" in msg:
                 raise RuntimeError("%s: %s" % (method, (msg["error"] or {}).get("message") or msg["error"]))
@@ -262,27 +310,36 @@ class AppServer:
             self.proc.terminate()
             self.proc.wait(timeout=5)
         except (OSError, subprocess.TimeoutExpired):
-            self.proc.kill()
+            try:
+                self.proc.kill()
+                self.proc.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
 
 
-def user_layer(server, config_path):
-    """The user layer's config (dict) as Codex reads it. No user layer while config.toml exists: RuntimeError (writing
-    lists over a config that was not read would drop the hooks already there)."""
+def _user_layer_info(server, config_path):
+    """(config dict, file path) of the user layer as Codex reads it. No user layer while config.toml exists: RuntimeError
+    (writing lists over a config that was not read would drop the hooks already there)."""
     result = server.request("config/read", {"includeLayers": True, "excludeOrigins": True})
     for layer in result.get("layers") or []:
         name = layer.get("name") or {}
         if name.get("type") == "user" and not name.get("profile"):
-            return layer.get("config") or {}
+            return layer.get("config") or {}, name.get("file") or str(config_path)
     if Path(config_path).exists():
         raise RuntimeError("config/read gave no user layer for %s" % config_path)
-    return {}
+    return {}, str(config_path)
+
+
+def user_layer(server, config_path):
+    """The user layer's config (dict) as Codex reads it."""
+    return _user_layer_info(server, config_path)[0]
 
 
 def configure(server, home, groups, journal, dry_run, with_hooks=True, codex_home=None):
     """Hooks, their trust and the task list in the user's config.toml, through `server` (an AppServer)."""
-    codex_home = Path(codex_home) if codex_home else Path(home) / ".codex"
+    codex_home = Path(codex_home).expanduser() if codex_home else Path(home).expanduser() / ".codex"
     config_path = codex_home / "config.toml"
-    config = user_layer(server, config_path)
+    config, layer_file = _user_layer_info(server, config_path)
     current = config.get("hooks") if isinstance(config.get("hooks"), dict) else {}
     changes = merged_hooks(current, groups) if with_hooks else removed_hooks(current)
     edits = [{"keyPath": "hooks." + ev, "value": lst, "mergeStrategy": "replace"} for ev, lst in sorted(changes.items())]
@@ -292,8 +349,8 @@ def configure(server, home, groups, journal, dry_run, with_hooks=True, codex_hom
     elif with_hooks and update_plan.get("enabled") is False:
         journal.append("codex: [tools.update_plan] enabled = false set by the user: task list hooks have no task tool")
     if edits:
-        journal.append("codex: %s ~/.codex/config.toml (%s)" % (
-            "would update" if dry_run else "updated", ", ".join(e["keyPath"] for e in edits)))
+        journal.append("codex: %s %s (%s)" % (
+            "would update" if dry_run else "updated", config_path, ", ".join(e["keyPath"] for e in edits)))
         if not dry_run:
             server.request("config/batchWrite", {"edits": edits, "reloadUserConfig": True})
     if not with_hooks:
@@ -305,12 +362,12 @@ def configure(server, home, groups, journal, dry_run, with_hooks=True, codex_hom
     expected = [h["command"] for g in groups.values() for h in g["hooks"]]
     try:
         listing = server.request("hooks/list", {"cwds": [str(home)]})
-        trust = trust_updates(listing.get("data"), expected, config_path)
+        trust = trust_updates(listing.get("data"), expected, layer_file or config_path)
         if trust:
             server.request("config/batchWrite", {"edits": [{"keyPath": "hooks.state", "value": trust, "mergeStrategy": "upsert"}],
                                                  "reloadUserConfig": True})
     except RuntimeError as e:
-        raise RuntimeError("hooks written to config.toml but NOT approved, Codex will not run them (%s)" % e)
+        raise RuntimeError("hooks written to %s but NOT approved, Codex will not run them (%s)" % (config_path, e))
     if trust:
         journal.append("codex: approved %d agentkit hook(s) (hash computed by Codex)" % len(trust))
     entries = [h for e in listing.get("data") or [] for h in e.get("hooks") or [] if h.get("command") in expected]
@@ -324,14 +381,17 @@ def configure(server, home, groups, journal, dry_run, with_hooks=True, codex_hom
 # ---------------------------------------------------------------------------- full install
 
 def install(src_root, tmp_root, state_dir, bridge_bin, hook_manifest, with_hooks, personal_index, journal, dry_run,
-            home=None, codex_bin=None, server_factory=AppServer):
-    home = Path(home) if home else Path.home()
+            home=None, codex_home=None, codex_bin=None, server_factory=AppServer):
+    explicit_home = home is not None
+    home = Path(home).expanduser() if explicit_home else Path.home()
     codex_bin = codex_bin or shutil.which("codex")
     gen_home = Path(tmp_root) / "codex-home"
     gen_home.mkdir(parents=True)
+    rulesync_env = {k: v for k, v in os.environ.items() if k != "CODEX_HOME"}
+    rulesync_env["HOME"] = str(gen_home)
     r = subprocess.run(
         ["rulesync", "generate", "--global", "--targets", "codexcli", "--features", "rules,skills,subagents"],
-        cwd=src_root, env={**os.environ, "HOME": str(gen_home)}, capture_output=True, text=True, timeout=120,
+        cwd=src_root, env=rulesync_env, capture_output=True, text=True, timeout=120,
     )
     if r.returncode != 0:
         raise SystemExit("rulesync codexcli failed: %s" % (r.stderr or r.stdout))
@@ -342,7 +402,12 @@ def install(src_root, tmp_root, state_dir, bridge_bin, hook_manifest, with_hooks
     except (OSError, ValueError):
         previous = {}
 
-    codex_dir = Path(os.environ["CODEX_HOME"]) if os.environ.get("CODEX_HOME") else home / ".codex"
+    if codex_home is not None:
+        codex_dir = Path(codex_home).expanduser()
+    elif not explicit_home and os.environ.get("CODEX_HOME"):
+        codex_dir = Path(os.environ["CODEX_HOME"]).expanduser()
+    else:
+        codex_dir = home / ".codex"
     rules = gen_home / ".codex" / "AGENTS.md"
     body = rules.read_text(encoding="utf-8") if rules.is_file() else ""
     if personal_index:
@@ -353,12 +418,7 @@ def install(src_root, tmp_root, state_dir, bridge_bin, hook_manifest, with_hooks
     if new_md != old_md:
         journal.append("codex: %s %s" % ("would write" if dry_run else "wrote", target_md))
         if not dry_run:
-            codex_dir.mkdir(parents=True, exist_ok=True)
-            tmp = target_md.with_name("AGENTS.md.%d.tmp" % os.getpid())
-            tmp.write_text(new_md, encoding="utf-8")
-            if target_md.is_file():
-                shutil.copymode(target_md, tmp)
-            os.replace(tmp, target_md)
+            _write_private(target_md, new_md, preserve_mode=True)
 
     skills, agents, done = [], [], False
     try:
@@ -379,9 +439,9 @@ def install(src_root, tmp_root, state_dir, bridge_bin, hook_manifest, with_hooks
     manifest_path = codex_dir / MANIFEST_NAME
     hooks_wanted = bool(with_hooks and (hook_manifest or {}).get("hooks"))
     if hooks_wanted and not dry_run:
-        codex_dir.mkdir(parents=True, exist_ok=True)
         _write_private(manifest_path, json.dumps(hook_manifest, indent=2, ensure_ascii=False) + "\n")
 
+    hooks_configured = False
     if not codex_bin:
         journal.append("codex: `codex` not found, hooks and task list not configured")
     else:
@@ -390,10 +450,12 @@ def install(src_root, tmp_root, state_dir, bridge_bin, hook_manifest, with_hooks
             server = server_factory(codex_bin)
             configure(server, home, hook_groups(bridge_bin, manifest_path, hook_manifest), journal, dry_run, hooks_wanted,
                       codex_home=codex_dir)
+            hooks_configured = hooks_wanted
         except RuntimeError as e:
-            journal.append("codex: config.toml not updated (%s)" % e)
+            msg = str(e)
+            journal.append("codex: %s" % (msg if msg.startswith("hooks written to ") else "config.toml not updated (%s)" % msg))
         finally:
             if server is not None:
                 server.close()
 
-    journal.append("installed Codex: %d skills, %d agents%s" % (len(skills), len(agents), ", hooks" if hooks_wanted else ""))
+    journal.append("installed Codex: %d skills, %d agents%s" % (len(skills), len(agents), ", hooks" if hooks_configured else ""))

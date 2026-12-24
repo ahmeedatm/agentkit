@@ -57,7 +57,16 @@ def test_apply_patch_gives_path_and_hunks():
     assert n["edits"] == [{"old": "ctx\n    assert f() == 1", "new": "ctx\n    pass"}]
     assert host.parse_patch("*** Begin Patch\n*** Add File: note.txt\n+salut\n*** End Patch") == [
         {"path": "note.txt", "kind": "add", "edits": [], "content": "salut\n"}]
+    assert host.parse_patch("*** Begin Patch\n*** Add File: note.txt\n+salut\n*** End Patch\n+after\n") == [
+        {"path": "note.txt", "kind": "add", "edits": [], "content": "salut\n"}]
     assert host.parse_patch("echo hi") is None and host.parse_patch(None) is None
+
+
+def test_to_claude_forwards_stop_hook_active():
+    n = host.normalize({**BASE, "hook_event_name": "Stop", "stop_hook_active": True}, "codex")
+    assert host.to_claude(n)["stop_hook_active"] is True
+    n_false = host.normalize({**BASE, "hook_event_name": "Stop", "stop_hook_active": False}, "codex")
+    assert host.to_claude(n_false)["stop_hook_active"] is False
 
 
 def test_multi_file_patch_shows_every_file():
@@ -187,7 +196,9 @@ def test_merge_keeps_a_sibling_handler_and_an_impostor():
     assert changes["PreToolUse"] == [{"hooks": [mine]}, impostor, ours["PreToolUse"]]
     assert codex_target.removed_hooks({"PreToolUse": [mixed, impostor]})["PreToolUse"] == [{"hooks": [mine]}, impostor]
     assert codex_target.is_our_handler({"type": "command", "command": "'/a b/agentkit-hook-bridge' --from codex --event Stop --manifest '/c d/m.json'"})
+    assert codex_target.is_our_handler({"type": "command", "command": "'/a'\"'\"'b/agentkit-hook-bridge' --from codex --event Stop --manifest '/c'\"'\"'d/m.json'"})
     assert not codex_target.is_our_handler({"type": "command", "command": "/b/agentkit-hook-bridge --from codex --event Stop --manifest /m; rm -rf ~"})
+    assert not codex_target.is_our_handler({"type": "command", "command": "/b/agentkit-hook-bridge --from codex --event Stop --manifest /m;cleanup"})
 
 
 def test_trust_only_agentkit_hooks_that_need_it():
@@ -354,3 +365,175 @@ def test_install_into_a_fake_home(tmp_path):
     assert any(m == "config/batchWrite" for m, _ in servers[0].calls)
     recorded = json.loads((state / codex_target.STATE_NAME).read_text(encoding="utf-8"))
     assert "debug" in recorded["skills"] and "orca-cli" not in recorded["skills"]
+
+
+def test_guard_delete_apply_patch_add_vs_move(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    work = Path.home() / ".agentkit-test-codex-gd" / tmp_path.name
+    work.mkdir(parents=True)
+    try:
+        (work / "brouillon.txt").write_text("important\n", encoding="utf-8")
+        guard_ed = entry("PreToolUse", 'python3 "%s"' % (PLUGIN / "hooks" / "guard-delete.py"), family=["edition"])
+        guard_sh = entry("PreToolUse", 'python3 "%s"' % (PLUGIN / "hooks" / "guard-delete.py"), family=["shell"])
+        m = manifest(tmp_path, guard_ed, guard_sh)
+        sess = {**BASE, "cwd": str(work), "session_id": "gd-patch-%d" % id(tmp_path)}
+        patch = ("*** Begin Patch\n*** Add File: neuf.txt\n+ok\n"
+                 "*** Update File: brouillon.txt\n*** Move to: deplace.txt\n@@\n-important\n+important2\n*** End Patch")
+        bridge.execute("codex", "PreToolUse", m, {**sess, "hook_event_name": "PreToolUse", "tool_name": "apply_patch",
+                                                  "tool_input": {"command": patch}})
+        (work / "neuf.txt").write_text("ok\n", encoding="utf-8")
+        (work / "deplace.txt").write_text("important2\n", encoding="utf-8")
+        assert bridge.execute("codex", "PreToolUse", m, {**sess, "hook_event_name": "PreToolUse", "tool_name": "Bash",
+                                                         "tool_input": {"command": "rm neuf.txt"}}) == {}
+        denied = bridge.execute("codex", "PreToolUse", m, {**sess, "hook_event_name": "PreToolUse", "tool_name": "Bash",
+                                                           "tool_input": {"command": "rm deplace.txt"}})
+        assert denied["hookSpecificOutput"]["permissionDecision"] == "deny"
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        try:
+            work.parent.rmdir()
+        except OSError:
+            pass
+
+
+def test_write_hook_runs_for_every_file_in_apply_patch(tmp_path, monkeypatch):
+    cfg = tmp_path / "cfg"
+    (cfg / "bin").mkdir(parents=True)
+    log = tmp_path / "seen.txt"
+    hook_script = cfg / "bin" / "before-write"
+    hook_script.write_text("#!/bin/sh\necho \"$1\" >> \"%s\"\n" % log, encoding="utf-8")
+    hook_script.chmod(0o755)
+    monkeypatch.setenv("AGENTKIT_CONFIG", str(cfg))
+    wh = entry("PreToolUse", 'python3 "%s" before' % (PLUGIN / "hooks" / "write-hook.py"), family=["edition"])
+    patch = ("*** Begin Patch\n*** Update File: a.txt\n@@\n-1\n+2\n*** Add File: b.txt\n+hi\n*** End Patch")
+    bridge.execute("codex", "PreToolUse", manifest(tmp_path, wh),
+                   {**BASE, "cwd": str(tmp_path), "hook_event_name": "PreToolUse", "tool_name": "apply_patch",
+                    "tool_input": {"command": patch}})
+    lines = log.read_text(encoding="utf-8").splitlines()
+    assert [Path(p).name for p in lines] == ["a.txt", "b.txt"]
+
+
+def test_configure_with_hooks_false_removes_ours_without_enabling_update_plan():
+    ours = codex_target.hook_groups("/b/agentkit-hook-bridge", "/m.json", {})
+    server, journal = FakeServer({"hooks": {"PreToolUse": [ORCA, ours["PreToolUse"]]}}, []), []
+    codex_target.configure(server, "/h", ours, journal, dry_run=False, with_hooks=False)
+    writes = [p for m, p in server.calls if m == "config/batchWrite"]
+    assert len(writes) == 1
+    assert writes[0]["edits"] == [{"keyPath": "hooks.PreToolUse", "value": [ORCA], "mergeStrategy": "replace"}]
+    assert all(m != "hooks/list" for m, _ in server.calls)
+
+
+def test_trust_updates_matches_symlinked_source_path(tmp_path):
+    real_dir = tmp_path / "dotfiles-codex"
+    real_dir.mkdir()
+    real_cfg = real_dir / "config.toml"
+    real_cfg.write_text("", encoding="utf-8")
+    link_dir = tmp_path / "codex-link"
+    link_dir.symlink_to(real_dir)
+    cmd = "/b/agentkit-hook-bridge --from codex --event PreToolUse --manifest /m.json"
+    listing = [{"hooks": [{"key": "k", "command": cmd, "trustStatus": "untrusted", "currentHash": "sha256:1",
+                           "sourcePath": str(real_cfg), "source": "user"}]}]
+    assert codex_target.trust_updates(listing, [cmd], link_dir / "config.toml") == {"k": {"trusted_hash": "sha256:1"}}
+
+
+def test_app_server_cleans_up_on_init_failure_and_skips_non_dict_lines(tmp_path):
+    bad = tmp_path / "bad-codex"
+    bad.write_text("#!/usr/bin/env python3\nimport sys, json\nprint('[]', flush=True)\nprint('null', flush=True)\n"
+                   "for line in sys.stdin:\n    m = json.loads(line)\n"
+                   "    if 'id' in m:\n        print(json.dumps({'id': m['id'], 'error': {'message': 'nope'}}), flush=True)\n",
+                   encoding="utf-8")
+    bad.chmod(0o755)
+    with pytest.raises(RuntimeError, match="nope"):
+        codex_target.AppServer(str(bad), timeout=5)
+
+    noisy = tmp_path / "noisy-codex"
+    noisy.write_text("#!/usr/bin/env python3\nimport sys, json\nfor line in sys.stdin:\n    m = json.loads(line)\n"
+                     "    if 'id' in m:\n        print('[]', flush=True)\n        print('null', flush=True)\n"
+                     "        print(json.dumps({'id': m['id'], 'result': {'ok': True}}), flush=True)\n",
+                     encoding="utf-8")
+    noisy.chmod(0o755)
+    srv = codex_target.AppServer(str(noisy), timeout=5)
+    try:
+        assert srv.request("ping", {}) == {"ok": True}
+    finally:
+        srv.close()
+
+
+def test_sync_entries_cleans_staging_on_failure(tmp_path, monkeypatch):
+    src, dest = tmp_path / "src", tmp_path / "dest"
+    (src / "debug").mkdir(parents=True)
+    (src / "debug" / "SKILL.md").write_text("new", encoding="utf-8")
+    dest.mkdir()
+    staging = dest / (".debug.agentkit-%d" % codex_target.os.getpid())
+    staging.write_text("leftover file", encoding="utf-8")
+
+    def boom(s, d, **k):
+        Path(d).mkdir(parents=True, exist_ok=True)
+        raise OSError("disk full")
+
+    monkeypatch.setattr(codex_target.shutil, "copytree", boom)
+    with pytest.raises(OSError):
+        codex_target.sync_entries(src, dest, [], "*", [], False, "skill")
+    assert not staging.exists()
+
+
+def test_install_ignores_codex_home_for_explicit_home_and_sets_0600(tmp_path, monkeypatch):
+    real_codex = tmp_path / "real-codex"
+    real_codex.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(real_codex))
+    seen_env = {}
+
+    def fake_run(cmd, cwd=None, env=None, **kw):
+        seen_env.update(env or {})
+        gen = Path(env["HOME"]) / ".codex"
+        gen.mkdir(parents=True, exist_ok=True)
+        (gen / "AGENTS.md").write_text("# Style\n", encoding="utf-8")
+        return type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+    monkeypatch.setattr(codex_target.subprocess, "run", fake_run)
+    src, home, state, tmp = tmp_path / "src", tmp_path / "home", tmp_path / "state", tmp_path / "tmp"
+    for d in (src, home, state, tmp):
+        d.mkdir()
+
+    class FailingServer(FakeServer):
+        def request(self, method, params):
+            if method == "hooks/list":
+                raise RuntimeError("boom")
+            return super().request(method, params)
+
+    journal = []
+    codex_target.install(src, tmp, state, "/b/agentkit-hook-bridge", {"hooks": [{"event": "PreToolUse"}]}, True, "Index",
+                         journal, False, home=home, codex_bin="codex", server_factory=lambda b: FailingServer({}, []))
+    assert "CODEX_HOME" not in seen_env
+    assert list(real_codex.iterdir()) == []
+    md = home / ".codex" / "AGENTS.md"
+    assert (md.stat().st_mode & 0o777) == 0o600
+    assert any(j.startswith("codex: hooks written to ") and "NOT approved" in j for j in journal)
+    assert not any(j.endswith(", hooks") for j in journal)
+
+
+def test_installer_codex_strips_personal_rules_without_mutating_src(tmp_path, monkeypatch):
+    installer = load_module("installer_codex_test", PLUGIN / "bin" / "installer.py")
+    src = tmp_path / "src"
+    rules = src / ".rulesync" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "10-agentkit-style.md").write_text("common", encoding="utf-8")
+    (rules / "30-agentkit-personal-secret.md").write_text("personal", encoding="utf-8")
+    seen = {}
+
+    def fake_install(codex_src, *a, **k):
+        seen["files"] = sorted(p.name for p in (codex_src / ".rulesync" / "rules").iterdir())
+
+    monkeypatch.setattr(installer.codex_target, "install", fake_install)
+    monkeypatch.setenv("AGENTKIT_PROFILE", "work")
+    args = type("A", (), {"no_hooks": True, "dry_run": False})()
+    installer._install_codex(args, src, tmp_path / "tmp1", {}, {"hooks": []}, [])
+    assert seen["files"] == ["10-agentkit-style.md"]
+    assert (rules / "30-agentkit-personal-secret.md").is_file()
+
+    monkeypatch.setenv("AGENTKIT_PROFILE", "personal")
+    args_hooks = type("A", (), {"no_hooks": False, "dry_run": False})()
+    manifest_personal = {"hooks": [{"event": "SessionStart", "command": "python3 hooks/context.py --all --personal-only"}]}
+    installer._install_codex(args_hooks, src, tmp_path / "tmp2", {}, manifest_personal, [])
+    assert seen["files"] == ["10-agentkit-style.md"]
+    assert (rules / "30-agentkit-personal-secret.md").is_file()

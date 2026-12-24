@@ -860,7 +860,7 @@ def on_write(entry):
     new = []
     for f in host.files(entry):
         path = os.path.join(entry["folder"] or os.getcwd(), f["path"]) if f["path"] else ""
-        if path and not os.path.lexists(path) and not temporary(path) and f.get("kind") != "delete":
+        if path and not os.path.lexists(path) and not temporary(path) and f.get("kind") not in ("delete", "move"):
             new.append(real(path))
     if new:
         s = load(entry["session"])
