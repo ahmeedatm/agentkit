@@ -5,7 +5,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { test } from 'node:test'
 
-const { localSkillPaths, oneSkillPathPerName } = await import('../extensions/skills.ts')
+const { default: skillsExtension, localSkillPaths, oneSkillPathPerName } = await import('../extensions/skills.ts')
 
 const skillFile = (dir, name, description) => {
   fs.mkdirSync(dir, { recursive: true })
@@ -36,4 +36,37 @@ test('two copies with the same name: the newest file, the unique skill stays', (
   assert.ok(paths.includes(newer))
   assert.ok(paths.includes(personal))
   assert.equal(paths.includes(older), false)
+})
+
+test('a skill pi already loaded is not handed over again', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-collision-'))
+  const product = skillFile(path.join(root, 'product'), 'product', 'also in ~/.agents/skills')
+  const only = skillFile(path.join(root, 'only-claude'), 'only-claude', 'exists in Claude only')
+  assert.deepEqual(localSkillPaths([root], os.homedir(), new Set(['product'])), [only])
+  assert.deepEqual(localSkillPaths([root], os.homedir()).sort(), [only, product].sort())
+})
+
+test('a skipped skill does not come back through its diagnostics', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-collision-'))
+  skillFile(path.join(root, 'long'), 'long', 'x'.repeat(1100))
+  assert.deepEqual(localSkillPaths([root], os.homedir(), new Set(['long'])), [])
+})
+
+test('resources_discover skips what pi lists as loaded, and only that', () => {
+  const config = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-collision-'))
+  const product = skillFile(path.join(config, 'skills', 'product'), 'product', 'also in ~/.agents/skills')
+  const previous = process.env.CLAUDE_CONFIG_DIR
+  process.env.CLAUDE_CONFIG_DIR = config
+  try {
+    const discover = (commands) => {
+      let handler
+      skillsExtension({ on: (event, fn) => event === 'resources_discover' && (handler = fn), getCommands: () => commands })
+      return handler({}, { cwd: config })?.skillPaths ?? []
+    }
+    assert.equal(discover([{ name: 'skill:product', source: 'skill' }]).includes(product), false)
+    assert.ok(discover([{ name: 'product', source: 'prompt' }]).includes(product))
+  } finally {
+    if (previous === undefined) delete process.env.CLAUDE_CONFIG_DIR
+    else process.env.CLAUDE_CONFIG_DIR = previous
+  }
 })

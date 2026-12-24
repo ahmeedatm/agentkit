@@ -105,17 +105,21 @@ export function oneSkillPathPerName(skills: { name: string; filePath: string }[]
   return [...chosen.values()].map((entry) => entry.filePath)
 }
 
-/** Let pi own discovery and validation; only remove Claude's managed sync cache. */
-export function localSkillPaths(roots: string[], home: string): string[] {
+/** Let pi own discovery and validation; only remove Claude's managed sync cache and the
+ * names pi already loaded by itself (`~/.agents/skills`, where the installer writes the Codex
+ * copies): pi keeps its own file and would warn about every second one. */
+export function localSkillPaths(roots: string[], home: string, loadedByPi: ReadonlySet<string> = new Set()): string[] {
   const kept: { name: string; filePath: string }[] = []
   const diagnosticPaths: string[] = []
+  const skipped = new Set<string>()
   for (const dir of roots) {
     const { skills, diagnostics } = loadSkillsFromDir({ dir, source: 'path' })
     for (const skill of skills) {
-      if (!isSyncedSkill(skill.filePath, home)) kept.push({ name: skill.name, filePath: skill.filePath })
+      if (loadedByPi.has(skill.name)) skipped.add(skill.filePath)
+      else if (!isSyncedSkill(skill.filePath, home)) kept.push({ name: skill.name, filePath: skill.filePath })
     }
     // Invalid skills still reach pi's loader so it retains their native diagnostics.
-    for (const diagnostic of diagnostics) if (diagnostic.path && !isSyncedSkill(diagnostic.path, home)) diagnosticPaths.push(diagnostic.path)
+    for (const diagnostic of diagnostics) if (diagnostic.path && !skipped.has(diagnostic.path) && !isSyncedSkill(diagnostic.path, home)) diagnosticPaths.push(diagnostic.path)
   }
   const paths = new Set(oneSkillPathPerName(kept))
   for (const filePath of diagnosticPaths) paths.add(filePath)
@@ -351,7 +355,9 @@ export default function skillsExtension(pi: ExtensionAPI) {
     // resources_discover fires after session_start, so the approval is already
     // resolved; reading it silently keeps a second trust dialog off the screen.
     const home = os.homedir()
-    const skillPaths = localSkillPaths(skillDirs(ctx.cwd, home, isProjectApprovedSilently(ctx)), home)
+    // What pi really loaded, not what is on disk: --no-skills or an excluded copy leaves Claude's.
+    const loadedByPi = new Set((pi.getCommands?.() ?? []).filter((command) => command.source === 'skill').map((command) => command.name.replace(/^skill:/, '')))
+    const skillPaths = localSkillPaths(skillDirs(ctx.cwd, home, isProjectApprovedSilently(ctx)), home, loadedByPi)
     return skillPaths.length > 0 ? { skillPaths } : undefined
   })
 
