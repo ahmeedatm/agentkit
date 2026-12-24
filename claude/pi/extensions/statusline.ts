@@ -90,19 +90,29 @@ function formatPacing(delta: number): string {
 	return `${FG_GREEN}▼${-delta}%${RESET}`;
 }
 
+/** The full name of a model, without its maker nor its provider: "Claude Haiku 5.5" -> "Haiku 5.5". */
 export function formatModelLabel(raw: string): string {
-	if (raw === "openrouter/free") return "free";
-	let name = raw.replace(/^Claude\s+/i, "");
-	// OpenRouter-style names: "Anthropic: Claude Haiku 4.5" or "google/gemini-4-neon"
-	name = name.replace(/^[^:]+:\s*/, "").replace(/^[^/]+\//, "").replace(/^Claude\s+/i, "");
-	// "Claude Opus 5.6" -> "Opus 5.6"; ids like claude-opus-5-6 -> "Opus 5.6"
-	name = name.replace(/^claude[- ]/i, "").replace(/-/g, " ");
-	name = name.replace(/\b(opus|sonnet|haiku|fable)\b/gi, (m) => m[0].toUpperCase() + m.slice(1).toLowerCase());
-	name = name.replace(/\bSonnet\b/i, "Son.").replace(/\bHaiku\b/i, "Hai.");
-	return name;
+	// "Anthropic: Claude Haiku 4.5" (OpenRouter), "GLM 5.3 Flash (Venice)"
+	const name = raw.replace(/^[^:/]+:\s+/, "").replace(/\s+\(Venice\)$/, "").replace(/^Claude\s+/i, "")
+		// The date stamp of a DeepSeek release, which the router leaves out too.
+		.replace(/^(DeepSeek .+?) \d{4}$/, "$1")
+		// "moonshotai/Kimi-K3": an id without a space keeps no provider.
+		.replace(/^[^\s/]+\/(?=\S+$)/, "");
+	if (/\s/.test(name) || name !== name.toLowerCase()) return name;
+	// Only an id is known: "claude-opus-5-6" -> "Opus 5.6"
+	return name
+		.replace(/^claude-/, "")
+		.replace(/(?<=-[a-z]*\d)-(?=\d(?![\da-z]))/g, ".")
+		.replace(/-/g, " ")
+		.replace(/\b(?:gpt|glm)\b/g, (word) => word.toUpperCase())
+		.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
-export function lastRoutedModel(branch: readonly { type: string; message?: Record<string, unknown> }[]): string | undefined {
+/** The model that answered last: its name when `nameOf` knows it, else its id. */
+export function lastRoutedModel(
+	branch: readonly { type: string; message?: Record<string, unknown> }[],
+	nameOf?: (provider: string, id: string) => string | undefined,
+): string | undefined {
 	for (let i = branch.length - 1; i >= 0; i--) {
 		const entry = branch[i];
 		if (entry.type !== "message" || !entry.message) continue;
@@ -110,7 +120,9 @@ export function lastRoutedModel(branch: readonly { type: string; message?: Recor
 		if (msg.role !== "assistant") continue;
 		if (msg.stopReason === "error" || msg.stopReason === "aborted") continue;
 		if (msg.api === "pi-virtual") continue;
-		if (typeof msg.model === "string" && msg.model.length > 0) return msg.model;
+		if (typeof msg.model === "string" && msg.model.length > 0) {
+			return (typeof msg.provider === "string" ? nameOf?.(msg.provider, msg.model) : undefined) ?? msg.model;
+		}
 	}
 	return undefined;
 }
@@ -124,13 +136,16 @@ export function modelDisplay(
 	const base = formatModelLabel(model.name || model.id);
 	if (model.api !== "pi-virtual") return base;
 	const target = routeStatus?.trim() || (lastPhysicalModel ? formatModelLabel(lastPhysicalModel) : undefined);
-	return target && target !== base ? `${base} → ${target}` : base;
+	return target && target !== base ? `${base} | ${target}` : base;
 }
 
 function modelShortName(ctx: ExtensionContext, routeStatus?: string): string {
 	const lastPhysical =
 		ctx.model?.api === "pi-virtual" && !routeStatus?.trim()
-			? lastRoutedModel(ctx.sessionManager.getBranch() as readonly { type: string; message?: Record<string, unknown> }[])
+			? lastRoutedModel(
+					ctx.sessionManager.getBranch() as readonly { type: string; message?: Record<string, unknown> }[],
+					(provider, id) => ctx.modelRegistry.find(provider, id)?.name,
+				)
 			: undefined;
 	return modelDisplay(ctx.model, routeStatus, lastPhysical);
 }
