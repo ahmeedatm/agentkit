@@ -285,6 +285,35 @@ function withoutUserConfigShellCommands(raw: string, source: string): string {
   return dropped ? JSON.stringify(parsed) : raw
 }
 
+/** Hooks the user does not want in pi, while Claude Code keeps them: `{"skipHooks": ["require-tasks.py", "jev branch"]}`
+ * in `pi.json` of the private folder (`AGENTKIT_CONFIG`, else `~/.config/agentkit`). File missing or unreadable: none. */
+export function readSkippedHooks(home: string, env: NodeJS.ProcessEnv = process.env): string[] {
+  try {
+    const folder = (env.AGENTKIT_CONFIG?.trim() || path.join(home, '.config', 'agentkit')).replace(/^~(?=\/|$)/, home)
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(folder, 'pi.json'), 'utf-8'))
+    if (!isRecord(parsed) || !Array.isArray(parsed.skipHooks)) return []
+    return parsed.skipHooks.filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+  } catch {
+    return []
+  }
+}
+
+/** Drop the hooks whose command holds one of these names, as whole words once the quotes are removed. */
+export function withoutSkippedHooks(config: HooksConfig, names: string[]): HooksConfig {
+  if (names.length === 0) return config
+  const patterns = names.map((name) => new RegExp(`(?<![\\w.-])${escapeRegExp(name.trim())}(?![\\w.-])`))
+  const skipped = (hook: HookCommand): boolean => {
+    if (typeof hook?.command !== 'string') return false
+    const line = [hook.command, ...(Array.isArray(hook.args) ? hook.args : [])].join(' ').replace(/["']/g, '')
+    return patterns.some((pattern) => pattern.test(line))
+  }
+  for (const matchers of Object.values(config)) {
+    // The entries stay the same objects: the source of each one is keyed by identity.
+    for (const matcher of matchers) if (matcher.hooks) matcher.hooks = matcher.hooks.filter((hook) => !skipped(hook))
+  }
+  return config
+}
+
 /** Each enabled plugin's hooks (hooks/hooks.json, then whatever the manifest declares),
  * with ${CLAUDE_PLUGIN_ROOT}/${CLAUDE_PLUGIN_DATA} substituted before parsing so a
  * hook can name its bundled scripts by real path. */

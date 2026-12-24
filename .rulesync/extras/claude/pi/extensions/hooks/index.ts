@@ -114,7 +114,7 @@ import { isSubagentPhaseEvent, SUBAGENT_CHANNEL } from '../internal/subagent-eve
 import { setSubagentStartHookRunner } from '../internal/subagent-hooks.ts'
 import { contentText, parseNumericEnv } from '../internal/values.ts'
 import { claudeToolInput, claudeToolName, claudeToolResponse, piToolOutput } from './claude-tools.ts'
-import { formatHooksSummary, type HookCommand, type HookMatcher, type HooksConfig, hookFiles, isBackgroundHook, loadHooks, loadManagedHooks, loadPluginHooks, mergeAgentEnvHooks, mergeSkillHooks, readAllowedHttpHookUrls, readDisableAllHooks, readSettingsDisableAllHooks } from './config.ts'
+import { formatHooksSummary, type HookCommand, type HookMatcher, type HooksConfig, hookFiles, isBackgroundHook, loadHooks, loadManagedHooks, loadPluginHooks, mergeAgentEnvHooks, mergeSkillHooks, readAllowedHttpHookUrls, readDisableAllHooks, readSettingsDisableAllHooks, readSkippedHooks, withoutSkippedHooks } from './config.ts'
 import { blockedToolCall, type HookDecision, jsonBlockVerdict, postToolFeedback, promptContext, runPreToolUse, runUserPromptSubmit, surfaceSystemMessages, tryParseJson } from './decisions.ts'
 import { allCommands, matchingCommands, passesIfFilter } from './matcher.ts'
 import { type HookRunner, type HookRunResult, noterEcran, runAgentHook, runHookCommand, runHttpHook, runMcpToolHook, runPromptHook, sessionEndTimeoutMs, timeoutMs } from './runners.ts'
@@ -569,10 +569,12 @@ export default function hooksExtension(pi: ExtensionAPI) {
   /** Merge the non-managed hook sources into the managed config resolveConfig loaded:
    * settings files, plugins, a subagent child's agent hooks, and this session's skill hooks. */
   function mergeNonManagedHooks(files: string[]): void {
-    for (const [eventName, matchers] of Object.entries(loadHooks(files, hookSources))) config[eventName] = [...(config[eventName] ?? []), ...matchers]
+    const declared = loadHooks(files, hookSources)
     // Plugins are user-installed and enabled by user settings (see installedPlugins),
     // so a checked-out repo cannot toggle which code-bearing plugin hooks run.
-    loadPluginHooks(config, installedPlugins(os.homedir()), hookSources)
+    loadPluginHooks(declared, installedPlugins(os.homedir()), hookSources)
+    // Only these two sources are filtered: a managed policy hook always runs.
+    for (const [eventName, matchers] of Object.entries(withoutSkippedHooks(declared, readSkippedHooks(os.homedir())))) config[eventName] = [...(config[eventName] ?? []), ...matchers]
     // Inside a subagent child, the parent passes the agent's frontmatter hooks via
     // env (Stop already converted to SubagentStop, per Claude); they run only for
     // this child process.

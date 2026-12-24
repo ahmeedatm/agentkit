@@ -114,6 +114,7 @@ installer approves its own hooks with the hash Codex computes (a hook Codex has 
 `claude/pi/` is a [pi](https://pi.dev) package shipped inside the plugin. It reads your existing Claude Code setup (enabled plugins,
 hooks, MCP servers, skills, agents, output style) and gives pi the same tool names and the same task list, so the hooks run unchanged.
 The installer adds it to `~/.pi/agent/settings.json` when pi is installed. Partly based on pi-code (MIT): see `claude/pi/AMONT.md`.
+To turn hooks off in pi only, name them in `~/.config/agentkit/pi.json`: `{"skipHooks": ["require-tasks.py", "jev branch"]}`.
 
 ## Repository layout
 
