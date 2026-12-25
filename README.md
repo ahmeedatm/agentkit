@@ -32,6 +32,9 @@ It is the daily driver of its author, extracted and published as a single instal
 
 ## What is inside
 
+agentkit detects where the session runs (T3 Code, Orca or a bare terminal) and injects the matching channel rule;
+`bin/ide` turns one set of verbs (session, open, state, clean) into that IDE's commands.
+
 | | Count | Highlights |
 |---|---|---|
 | **Skills** | 6 | `scope` (size a task or an idea, ask only what matters, design document when it is big), `autopilot` (one question batch, then silence until a tested and proven delivery), `debug` (root cause before any fix), `research` (multi-source research with verified citations), `learn` (turn a correction or a session retro into rules, without piling up), `go` (hand a task to a new session in its own worktree) |

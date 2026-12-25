@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Channel rule (orca or terminal) for the note of the session's first tool call: library of courier.py,
+"""Channel rule (t3, orca or terminal) for the note of the session's first tool call: library of courier.py,
 which replaced it as a hook; can still be run on its own.
 
 For hosts whose SessionStart is silent (Grok: its output is discarded), the channel cannot come from the starting

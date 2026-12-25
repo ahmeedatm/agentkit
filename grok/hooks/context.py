@@ -10,7 +10,7 @@ characters, and the hooks of one event add up. Empty chunk: no output.
 Front matter of a rule: `paths:` (never injected, the host loads it by path); `on-demand: <when to
 read it>` (one index line with its absolute path instead of the text, grouped at the end of the context); `if-path: <path>`
 (injected only if that path exists on the machine: rule specific to one workstation).
-Channel (orca or terminal): read from the environment. Its rule rules/channel/<channel>.md is injected after the others, except with --personal-only.
+Channel (t3, orca or terminal): read from the environment. Its rule rules/channel/<channel>.md is injected after the others, except with --personal-only.
 Log: ~/.local/state/agentkit/context.jsonl. Fail-open: error = common only, exit 0, one line on stderr.
 Python 3.9, standard library only.
 """
@@ -107,7 +107,11 @@ def detect(cwd, root, home=None, private_folder=None, env=None):
 
 
 def detect_channel(env):
-    """(channel, reason): orca or terminal."""
+    """(channel, reason): t3, orca or terminal. t3 first: a T3 session may inherit the ORCA_* variables."""
+    if env.get("T3CODE_THREAD_ID"):
+        return "t3", "T3CODE_THREAD_ID"
+    if env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code":   # set by T3 on the agents it starts
+        return "t3", "CLAUDE_CODE_ENTRYPOINT=t3-code"
     for key in sorted(env):
         if key.startswith("ORCA_") and env[key]:
             return "orca", key

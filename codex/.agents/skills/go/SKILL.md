@@ -2,8 +2,8 @@
 name: go
 description: >-
   Starts a task in a new worktree + session: an agent session receives the
-  request and carries it to a testable result, visible in the IDE (Orca or
-  terminal). Branch set to the repo's convention. Invoke with /agentkit:go
+  request and carries it to a testable result, visible in the IDE (T3 Code, Orca
+  or terminal). Branch set to the repo's convention. Invoke with /agentkit:go
   followed by the request, or when the user says "start this in a worktree",
   "start a session on…", "open a worktree for…", "do this in a separate
   session", "give this to another agent" (French: « lance ça dans un worktree »,
@@ -21,6 +21,8 @@ Answer in the user's language.
 This is a **handoff**: the new session owns the task. Do not implement it here,
 do not wait for it to finish. Only exception: the session is already running in a fresh
 worktree (step 0).
+
+Under T3 (`ide channel` prints `t3`): a handoff only when the user asks for a separate session; otherwise do the task in this thread (rule `channel/t3.md`).
 
 Headless session (the context line ends with `headless`): no new session, nobody would follow it. Do the task here.
 
@@ -94,6 +96,7 @@ Frame:
 
 `ide session` creates the worktree with git (`~/orca/workspaces/<repo>/<name>`, a neutral location: Orca or
 a terminal can pick up the session), then launches the agent in it according to the channel (Orca: `orca agent launch`;
+T3: no git worktree here, `t3 thread start --worktree` creates it and starts the thread, the JSON line adds `thread` and `link`;
 terminal: path printed, code 3 = open a session in it).
 The brief goes through a quoted heredoc: quotes and `$` in the request stay intact.
 Under Orca only, if `~/.orca/equipe/bin/agent-actif.sh` exists, use it to choose `--agent` and `--model`

@@ -43,7 +43,7 @@ class Base(unittest.TestCase):
             for n in names:
                 (self.plugin / "rules" / ctx / n).write_text("# %s/%s\nline one\nline two\n" % (ctx, n), encoding="utf-8")
         (self.plugin / "rules" / "channel").mkdir()
-        for c in ("orca", "terminal"):
+        for c in ("orca", "t3", "terminal"):
             (self.plugin / "rules" / "channel" / ("%s.md" % c)).write_text("# channel/%s\nchannel rule\n" % c, encoding="utf-8")
         (self.plugin / "work-dirs.txt").write_text("# work folders\n~/job\n", encoding="utf-8")
 
@@ -58,7 +58,7 @@ class Base(unittest.TestCase):
     def run_cmd(self, chunk, payload, plugin=None, cwd=None, env=None, args=()):
         # controlled environment: no IDE variable inherited from the workstation running the tests
         base = {k: v for k, v in os.environ.items()
-                if not (k.startswith("ORCA_") or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
+                if not (k.startswith(("ORCA_", "T3CODE_")) or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
         env = dict(base, HOME=str(self.home), **(env or {}))
         p = subprocess.run([sys.executable, str((plugin or self.plugin) / "hooks" / "context.py"), "--chunk", str(chunk)] + list(args),
                            input=payload if isinstance(payload, str) else json.dumps(payload),
@@ -120,7 +120,9 @@ class TestChannel(Base):
            ({"ORCA_CLI_COMMAND": "/x/orca"}, "orca"),
            ({"TERM_PROGRAM": "Orca"}, "orca"),
            ({"TERM_PROGRAM": "iTerm.app", "ORCA_TERMINAL_HANDLE": ""}, "terminal"),
-           ({}, "terminal"))
+           ({}, "terminal"),
+           ({"T3CODE_THREAD_ID": "th"}, "t3"),
+           ({"CLAUDE_CODE_ENTRYPOINT": "t3-code", "ORCA_CLI_COMMAND": "/x/orca"}, "t3"))
 
     def payload(self, **extra):
         return dict({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(self.tmp)}, **extra)
@@ -136,7 +138,7 @@ class TestChannel(Base):
             self.assertTrue(text.startswith("Context: personal ("), text[:60])
             self.assertIn(" \u00b7 channel %s \u00b7 part 01/01\n" % channel, text.splitlines()[0] + "\n")
             self.assertIn("# channel/%s\n" % channel, text, env)
-            for other in {"orca", "terminal"} - {channel}:
+            for other in {"orca", "t3", "terminal"} - {channel}:
                 self.assertNotIn("# channel/%s\n" % other, text, env)
             self.assertLess(text.index("# personal/p.md"), text.index("## Rules: channel/%s.md" % channel))
 
@@ -315,7 +317,7 @@ class TestRealPluginRules(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, str(tmp), True)
         base = {k: v for k, v in os.environ.items()
-                if not (k.startswith("ORCA_") or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
+                if not (k.startswith(("ORCA_", "T3CODE_")) or k in ("CLAUDE_CODE_ENTRYPOINT", "TERM_PROGRAM"))}
         env = dict(base, HOME=str(tmp), **env_channel)
         payload = json.dumps({"hook_event_name": "SessionStart", "session_id": "s1", "cwd": str(tmp)})
         chunks = []
@@ -336,6 +338,13 @@ class TestRealPluginRules(unittest.TestCase):
         text = self.startup_context({"ORCA_CLI_COMMAND": "/x/orca"})
         self.assertIn("channel orca", text)   # header only: the rule comes from the private folder (test_user_config.py)
         self.assertNotIn("## Rules: channel/", text)
+
+    def test_startup_under_t3(self):
+        text = self.startup_context({"T3CODE_THREAD_ID": "th"})
+        self.assertIn("channel t3", text)
+        self.assertIn("## Rules: channel/t3.md", text)
+        self.assertNotIn("## Rules: channel/terminal.md", text)
+        self.assertIn("t3_worktree_handoff", text)
 
     def test_headless_session_is_announced(self):
         self.assertIn("channel terminal · headless", self.startup_context({"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"}))

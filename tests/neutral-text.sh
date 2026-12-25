@@ -14,6 +14,8 @@ re=${re:-^$}
 tmp=$(mktemp)
 brut=$(git grep -IEn -f tests/neutral-text.patterns -- .rulesync tools agentkit-tasks install.sh install.ps1 ':!.rulesync/adapters' ':!agentkit-tasks/.orca')
 # ${CLAUDE_PLUGIN_ROOT} is tolerated: variable read by Claude and set as an alias by Grok, replaced by the generator for the other outputs
+# Same for one variable in one file: the exact name T3 Code sets on the agents it starts (channel detection)
+brut=$(echo "$brut" | sed -E '/^\.rulesync\/extras\/claude\/hooks\/context\.py:/ s/CLAUDE_CODE_ENTRYPOINT/T3_ENTRYPOINT/g')
 echo "$brut" | sed -E 's/^[^:]*:[0-9]+://; s/\$\{CLAUDE_PLUGIN_ROOT\}//g' | grep -En -f tests/neutral-text.patterns | cut -d: -f1 > "$tmp"
 found=$(echo "$brut" | awk -v f="$tmp" 'BEGIN{while((getline l < f)>0) k[l]=1} k[NR]')
 rm -f "$tmp"

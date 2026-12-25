@@ -8,6 +8,12 @@
 set -eu
 
 [ $# -eq 1 ] || { echo "usage: $0 <worktree path>" >&2; exit 2; }
+# T3 cleans up its own worktrees: nothing is deleted under them, even one already removed
+t3_root=$(cd "$HOME/.t3/worktrees" 2>/dev/null && pwd -P) || t3_root="$HOME/.t3/worktrees"
+path=$(cd "$1" 2>/dev/null && pwd -P) || path=$1
+case "$path" in
+  "$t3_root"/*|"$HOME"/.t3/worktrees/*) echo "T3 manages its worktrees: nothing is deleted ($path)"; exit 0 ;;
+esac
 path=$(cd "$1" && pwd -P)
 timeout=${CLEAN_TIMEOUT:-120}
 journal=/tmp/clean-worktree.log

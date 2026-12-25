@@ -39,8 +39,10 @@ UNKNOWN_REASON = (
 
 
 def channel(env=None) -> str:
-    """orca or terminal: same rule as hooks/context.py."""
+    """t3, orca or terminal: same rule as hooks/context.py."""
     env = os.environ if env is None else env
+    if env.get("T3CODE_THREAD_ID") or env.get("CLAUDE_CODE_ENTRYPOINT") == "t3-code":
+        return "t3"
     if any(k.startswith("ORCA_") and v for k, v in env.items()) or env.get("TERM_PROGRAM") == "Orca":
         return "orca"
     return "terminal"

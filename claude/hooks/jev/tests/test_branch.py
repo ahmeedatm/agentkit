@@ -11,7 +11,7 @@ WT = "/Users/test/orca/workspaces/proj/feat-proj-nas"
 @pytest.fixture(autouse=True)
 def orca_channel(monkeypatch):
     """The existing tests describe the guidance under Orca; the other channels have their test below."""
-    for key in [k for k in os.environ if k.startswith("ORCA_")]:
+    for key in [k for k in os.environ if k.startswith(("ORCA_", "T3CODE_"))]:
         monkeypatch.delenv(key)
     monkeypatch.delenv("CLAUDE_CODE_ENTRYPOINT", raising=False)
     monkeypatch.delenv("TERM_PROGRAM", raising=False)
@@ -133,6 +133,8 @@ def test_symlink_is_denied(tmp_path, ctx):
 
 @pytest.mark.parametrize("env", [
     {},
+    {"T3CODE_THREAD_ID": "th", "ORCA_CLI_COMMAND": "orca"},  # T3 started from an Orca terminal
+    {"CLAUDE_CODE_ENTRYPOINT": "t3-code"},
 ])
 def test_no_orca_guidance_outside_orca_channel(ctx, monkeypatch, env):
     monkeypatch.delenv("ORCA_CLI_COMMAND")

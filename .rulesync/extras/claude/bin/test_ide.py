@@ -70,7 +70,7 @@ def repo(tmp_path):
 
 def ide(args, home, env_extra=None, stdin=None, cwd=None):
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith("ORCA_") and k not in IDE_VARS}
+           if not k.startswith(("ORCA_", "T3CODE_")) and k not in IDE_VARS}
     env["HOME"] = str(home)
     env.update(env_extra or {})
     return subprocess.run([sys.executable, str(IDE)] + args, capture_output=True, text=True,
@@ -98,10 +98,23 @@ def test_verbose_channel_gives_reason(home):
 def test_detection_parity_with_context():
     ide_mod = load_module(IDE, "ide_mod")
     ctx = load_module(HOOKS / "context.py", "context_mod")
+    branch_mod = load_branch()
     envs = [{}, {"ORCA_X": "1"}, {"ORCA_X": ""}, {"TERM_PROGRAM": "Orca"}, {"TERM_PROGRAM": "iTerm"},
-            {"CLAUDE_CODE_ENTRYPOINT": "cli"}]
+            {"CLAUDE_CODE_ENTRYPOINT": "cli"}, {"T3CODE_THREAD_ID": "th"}, {"T3CODE_THREAD_ID": ""},
+            {"CLAUDE_CODE_ENTRYPOINT": "t3-code"}, {"T3CODE_THREAD_ID": "th", "ORCA_X": "1"},
+            {"OTHER_CODE_ENTRYPOINT": "t3-code"}]
     for env in envs:
         assert ide_mod.detect_channel(env) == ctx.detect_channel(env), env
+        assert branch_mod.channel(env) == ctx.detect_channel(env)[0], env
+
+
+def load_branch():
+    sys.path.insert(0, str(HOOKS))
+    try:
+        from jev import branch
+    finally:
+        sys.path.remove(str(HOOKS))
+    return branch
 
 
 # --- usage ---
@@ -318,3 +331,141 @@ def test_session_dry_run_creates_nothing(tmp_path, home, repo):
     assert any(l.startswith("git -C") and "worktree add" in l and str(path) in l for l in lines)
     assert any("agent launch" in l for l in lines)
     assert any("repo set" in l and "--external-worktree-visibility show" in l for l in lines)
+
+
+# --- t3 ---
+
+@pytest.mark.parametrize("env,expected", [
+    ({"T3CODE_THREAD_ID": "th"}, "t3"),
+    ({"T3CODE_THREAD_ID": "th", "ORCA_TERMINAL_HANDLE": "x", "TERM_PROGRAM": "Orca"}, "t3"),
+    ({"CLAUDE_CODE_ENTRYPOINT": "t3-code"}, "t3"),
+    ({"T3CODE_THREAD_ID": ""}, "terminal"),
+])
+def test_channel_t3(home, env, expected):
+    r = ide(["channel"], home, env)
+    assert (r.returncode, r.stdout.strip()) == (0, expected)
+
+
+def fake_t3(tmp_path, add_code=0, start_code=0, worktree=True):
+    """Fake t3: logs its argv; `thread show` returns the worktree (or null if worktree is False)."""
+    log = tmp_path / "t3.log"
+    script = tmp_path / "t3"
+    wt = str(tmp_path / "t3-worktree") if worktree else None
+    script.write_text(
+        "#!/usr/bin/env python3\nimport json, sys\n"
+        "open(%r, 'a').write(repr(sys.argv[1:]) + '\\n')\n"
+        "sub = ' '.join(sys.argv[1:3])\n"
+        "if sub == 'project add': sys.exit(%d)\n"
+        "if sub == 'thread start':\n"
+        "    if %d: sys.exit(%d)\n"
+        "    print(json.dumps({'threadId': 'th-1', 'projectId': 'p', 'runId': 'r'}))\n"
+        "if sub == 'thread show':\n"
+        "    wt = %r\n"
+        "    print(json.dumps({'thread': {'worktreePath': wt, 'branch': 'feat-x' if wt else None, 'link': 'https://t/th-1'}}))\n"
+        % (str(log), add_code, start_code, start_code, wt))
+    script.chmod(0o755)
+    return {"T3CODE_THREAD_ID": "me", "T3CODE_CLI_PATH": str(script), "AGENTKIT_T3_WAIT": "1"}, log, wt
+
+
+def test_session_t3(tmp_path, home, repo):
+    env, log, wt = fake_t3(tmp_path)
+    r = ide(["session", "--name", "Feat X", "--repo", str(repo), "--title", "Feat", BRIEF], home, env)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout.splitlines()[0]) == {
+        "channel": "t3", "path": wt, "branch": "feat-x", "thread": "th-1", "link": "https://t/th-1"}
+    add, start = calls(log)[:2]
+    assert add == ["project", "add", str(repo)]
+    assert start == ["thread", "start", str(repo), BRIEF, "--worktree", "main", "--branch", "feat-x",
+                     "--title", "Feat", "--json"]
+    assert not (home / "orca").exists()
+
+
+@pytest.mark.parametrize("args,expected", [
+    (["--agent", "claude", "--model", "m", "--effort", "high"],
+     ["--provider", "claudeAgent", "--model", "m", "--option", "effort=high"]),
+    (["--agent", "codex", "--model", "m", "--effort", "low"],
+     ["--provider", "codex", "--model", "m", "--option", "reasoningEffort=low"]),
+    (["--agent", "pi", "--model", "m", "--effort", "low"],
+     ["--provider", "pi", "--model", "m", "--option", "thinking=low"]),
+    (["--agent", "claude", "--effort", "high"], []),
+])
+def test_session_t3_model(tmp_path, home, repo, args, expected):
+    env, log, _ = fake_t3(tmp_path)
+    r = ide(["session", "--name", "m", "--repo", str(repo)] + args + ["b"], home, env)
+    assert r.returncode == 0, r.stderr
+    start = calls(log)[1]
+    if expected:
+        assert start[-len(expected) - 1:-1] == expected
+    else:
+        assert "--provider" not in start and "--option" not in start
+
+
+def test_session_t3_existing_project(tmp_path, home, repo):
+    env, log, _ = fake_t3(tmp_path, add_code=1)
+    assert ide(["session", "--name", "a", "--repo", str(repo), "b"], home, env).returncode == 0
+
+
+def test_session_t3_start_failure(tmp_path, home, repo):
+    env, log, _ = fake_t3(tmp_path, start_code=7)
+    assert ide(["session", "--name", "a", "--repo", str(repo), "b"], home, env).returncode == 7
+
+
+def test_session_t3_no_worktree_exits_4(tmp_path, home, repo):
+    env, log, _ = fake_t3(tmp_path, worktree=False)
+    r = ide(["session", "--name", "a", "--repo", str(repo), "b"], home, env)
+    assert r.returncode == 4 and "th-1" in r.stderr and "worktree" in r.stderr
+
+
+def test_open_t3(tmp_path, home):
+    env, log, _ = fake_t3(tmp_path)
+    r = ide(["open", "http://x"], home, env)
+    assert r.returncode == 3 and "preview_open" in r.stderr and not calls(log)
+
+
+def test_state_t3_publishes_nothing(tmp_path, home):
+    env, log, _ = fake_t3(tmp_path)
+    r = ide(["state", "x"], home, env)
+    assert r.returncode == 0 and "no card under t3" in r.stdout and not calls(log)
+
+
+@pytest.mark.parametrize("command", [[sys.executable, str(IDE), "clean"],
+                                     [str(BIN.parent / "scripts" / "clean-worktree.sh")]])
+def test_clean_t3_worktree_deletes_nothing(home, command):
+    wt = home / ".t3" / "worktrees" / "p" / "wt"
+    wt.mkdir(parents=True)
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith(("ORCA_", "T3CODE_"))}, HOME=str(home))
+    r = subprocess.run(command + [str(wt)], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "T3 manages" in r.stdout and wt.is_dir()
+
+
+def test_other_entrypoint_variable_is_not_t3(home):
+    assert ide(["channel"], home, {"OTHER_CODE_ENTRYPOINT": "t3-code"}).stdout.strip() == "terminal"
+
+
+def test_session_t3_missing_cli_exits_3(tmp_path, home, repo):
+    env = {"T3CODE_THREAD_ID": "me", "T3CODE_CLI_PATH": str(tmp_path / "absent")}
+    r = ide(["session", "--name", "a", "--repo", str(repo), "b"], home, env)
+    assert r.returncode == 3 and "Traceback" not in r.stderr
+
+
+def test_clean_t3_symlinked_storage_deletes_nothing(tmp_path, home):
+    real = tmp_path / "disk"
+    (real / "p" / "wt").mkdir(parents=True)
+    (home / ".t3").mkdir()
+    (home / ".t3" / "worktrees").symlink_to(real)
+    wt = home / ".t3" / "worktrees" / "p" / "wt"
+    env = dict(os.environ, HOME=str(home))
+    r = subprocess.run([str(BIN.parent / "scripts" / "clean-worktree.sh"), str(wt)], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "T3 manages" in r.stdout and wt.is_dir()
+
+
+def test_clean_t3_worktree_already_removed_exits_0(home):
+    env = dict(os.environ, HOME=str(home))
+    gone = str(home / ".t3" / "worktrees" / "p" / "gone")
+    r = subprocess.run([str(BIN.parent / "scripts" / "clean-worktree.sh"), gone], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "T3 manages" in r.stdout
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-1", "abc"])
+def test_t3_wait_stays_finite(value):
+    assert load_module(IDE, "ide_wait").t3_wait({"AGENTKIT_T3_WAIT": value}) == 120
