@@ -6,12 +6,14 @@ import * as path from 'node:path'
 import { test } from 'node:test'
 
 const { changeTask, createTask, taskDir, panelLines, readTasks } = await import('../extensions/tasks.ts')
-const { cut, diffLines, title } = await import('../extensions/tool-display.ts')
+const { cut, diffLines, headerDetail, title, default: toolDisplay } = await import('../extensions/tool-display.ts')
 const { agentModel, trackSession } = await import('../extensions/internal/tiers.ts')
 const { agentInvocationArgs } = await import('../extensions/subagent/child.ts')
 const { resolveModelOverride } = await import('../extensions/internal/model-lookup.ts')
 const { claudeToolName } = await import('../extensions/internal/claude-tool-names.ts')
 const { toInternal } = await import('../extensions/subagent/params.ts')
+
+const { visibleWidth } = await import('@earendil-works/pi-tui')
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tasks-'))
 const theme = { fg: (_c, t) => t, bold: (t) => t, strikethrough: (t) => t }
@@ -59,6 +61,43 @@ test('titles and previews', () => {
   assert.equal(title('mcp__plugin_a__go', { u: 1 }, '/p')[0], 'plugin_a - go (MCP)')
   assert.deepEqual(cut('1\n2\n3\n4\n5', false), { lines: ['1', '2', '3'], rest: 2 })
   assert.equal(diffLines('-1 a\n+1 b\n+2 c', theme).summary, 'Added 2 lines, removed 1 line')
+})
+
+test('long tool headers are cut, ctrl+o shows everything', () => {
+  const cmd = 'x'.repeat(60)
+  assert.equal(headerDetail('bash', cmd, false), `${'x'.repeat(49)}…`)
+  assert.equal(headerDetail('bash', 'x'.repeat(50), false), 'x'.repeat(50))
+  assert.equal(headerDetail('bash', 'ls\npwd', false), 'ls…')
+  assert.equal(headerDetail('monitor', `${cmd}\npwd`, false), `${'x'.repeat(49)}…`)
+  const file = `${'d/'.repeat(40)}tool-display.ts`
+  for (const tool of ['read', 'write', 'edit', 'ls']) assert.equal(headerDetail(tool, file, false), `…${file.slice(-49)}`)
+  for (const tool of ['grep', 'Agent', 'web_fetch', 'mcp__a__b']) assert.equal(headerDetail(tool, cmd, false), `${'x'.repeat(49)}…`)
+  assert.equal(headerDetail('bash', 'a\nb\nc', true), 'a\nb\nc')
+  assert.equal(title('bash', { command: 'a\nb\nc' }, '/p')[1], 'a\nb\nc')
+  for (const command of ['ls\n', '  ls  ', '\n ls']) assert.equal(title('bash', { command }, '/p')[1], command)
+  assert.equal(headerDetail('bash', 'ls\n', false), 'ls…')
+  assert.equal(headerDetail('bash', '  ls  ', false), '  ls  ')
+  assert.equal(title('web_search', { query: cmd }, '/p')[1], `"${cmd}"`)
+  assert.equal(title('mcp__a__b', { u: 'y'.repeat(200) }, '/p')[1], `u: "${'y'.repeat(200)}"`)
+})
+
+test('collapsed previews take one row each, errors and expanded results wrap', () => {
+  let resolve
+  toolDisplay({ registerToolRenderer: (r) => (resolve = r), registerMarkdownTransformer: () => {} })
+  const renderer = resolve('bash', () => undefined)
+  const result = { content: [{ type: 'text', text: 'z'.repeat(100) }] }
+  const rows = (expanded, isError) =>
+    renderer.renderResult(result, { expanded, isPartial: false }, theme, { args: {}, isError, keyText: () => 'ctrl+o' }).render(40)
+  assert.equal(rows(false, false).length, 1)
+  assert.match(rows(false, false)[0], /…/)
+  assert.ok(rows(true, false).length > 1)
+  assert.ok(rows(false, true).length > 1)
+  const two = { content: [{ type: 'text', text: `${'z'.repeat(100)}\n${'w'.repeat(100)}` }] }
+  for (const width of [1, 4, 5, 8, 12, 14, 40]) {
+    const narrow = renderer.renderResult(two, { expanded: false, isPartial: false }, theme, { args: {}, isError: false, keyText: () => 'ctrl+o' }).render(width)
+    assert.equal(narrow.length, 2)
+    for (const row of narrow) assert.ok(visibleWidth(row) <= width, `${width}: ${row}`)
+  }
 })
 
 test("an agent never leaves the session's provider", () => {

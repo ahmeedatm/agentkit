@@ -3,15 +3,18 @@
  *   ⏺ Bash(npm test)
  *     ⎿  first 3 lines
  *        … +12 lines (ctrl+o)
+ * Long headers and preview lines are cut; ctrl+o shows everything again.
  */
 import * as os from 'node:os'
 import * as path from 'node:path'
 import type { ExtensionAPI, Theme } from '@earendil-works/pi-coding-agent'
-import { type Component, Container, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
+import { type Component, Container, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
 import { claudeToolName } from './internal/claude-tool-names.ts'
 
 type Args = Record<string, unknown>
 const PREVIEW = 3
+const MAX_DETAIL = 50 // characters between the parentheses, "…" included
+const PATH_TOOLS = new Set(['read', 'write', 'edit', 'ls'])
 const HIDDEN = new Set(['TaskCreate', 'TaskUpdate', 'TaskList', 'TaskGet']) // the panel already shows them
 const KEEP_DEFAULT = new Set(['AskUserQuestion', 'ExitPlanMode'])
 
@@ -31,7 +34,7 @@ export function title(tool: string, a: Args, cwd: string): [string, string] {
   switch (tool) {
     case 'bash':
     case 'monitor':
-      return [tool === 'bash' ? 'Bash' : 'Monitor', s(a.command).split('\n').slice(0, 2).join('\n')]
+      return [tool === 'bash' ? 'Bash' : 'Monitor', s(a.command)]
     case 'edit':
       return ['Update', shortPath(file, cwd)]
     case 'read':
@@ -45,7 +48,7 @@ export function title(tool: string, a: Args, cwd: string): [string, string] {
     case 'Skill':
       return ['Skill', s(a.skill)]
     case 'Agent':
-      return [s(a.subagent_type) || 'Agent', s(a.description) || s(a.prompt).slice(0, 60)]
+      return [s(a.subagent_type) || 'Agent', s(a.description) || s(a.prompt)]
     case 'web_search':
       return ['Web Search', `"${s(a.query)}"`]
     case 'web_fetch':
@@ -53,7 +56,17 @@ export function title(tool: string, a: Args, cwd: string): [string, string] {
   }
   const mcp = /^mcp__(.+?)__(.+)$/.exec(tool)
   const raw = Object.entries(a).map(([k, v]) => `${k}: ${typeof v === 'string' ? `"${v}"` : JSON.stringify(v)}`).join(', ')
-  return [mcp ? `${mcp[1]} - ${mcp[2]} (MCP)` : (claudeToolName(tool) ?? tool), raw.length > 160 ? `${raw.slice(0, 160)}…` : raw]
+  return [mcp ? `${mcp[1]} - ${mcp[2]} (MCP)` : (claudeToolName(tool) ?? tool), raw]
+}
+
+/** Header argument on one short line. A path keeps its end, so the file name stays visible. */
+export function headerDetail(tool: string, detail: string, expanded: boolean): string {
+  if (expanded) return detail
+  const [first = '', ...more] = detail.split('\n')
+  const chars = [...first]
+  if (!more.length && chars.length <= MAX_DETAIL) return first
+  if (PATH_TOOLS.has(tool)) return `…${chars.slice(1 - MAX_DETAIL).join('')}`
+  return `${chars.slice(0, MAX_DETAIL - 1).join('')}…`
 }
 
 /** Text with a prefix on the first line and a matching indent on the following ones. */
@@ -61,15 +74,19 @@ class Indent implements Component {
   private readonly prefix: string
   private readonly lines: string[]
   private readonly top: number
-  constructor(prefix: string, lines: string[], top = 0) {
+  private readonly oneRow: boolean
+  constructor(prefix: string, lines: string[], top = 0, oneRow = false) {
     this.prefix = prefix
     this.lines = lines
     this.top = top
+    this.oneRow = oneRow
   }
   render(width: number): string[] {
     const margin = visibleWidth(this.prefix)
-    const body = this.lines.flatMap((l) => wrapTextWithAnsi(l, Math.max(10, width - margin)))
-    return [...Array(this.top).fill(''), ...body.map((l, i) => (i === 0 ? this.prefix : ' '.repeat(margin)) + l)]
+    const body = this.oneRow ? this.lines : this.lines.flatMap((l) => wrapTextWithAnsi(l, Math.max(10, width - margin)))
+    const rows = body.map((l, i) => (i === 0 ? this.prefix : ' '.repeat(margin)) + l)
+    // the prefix is cut too: a very narrow terminal has less room than the indent
+    return [...Array(this.top).fill(''), ...(this.oneRow ? rows.map((l) => truncateToWidth(l, width, '…')) : rows)]
   }
   invalidate(): void {}
 }
@@ -132,7 +149,8 @@ export default function toolDisplayExtension(pi: ExtensionAPI) {
     return {
       renderShell: 'self',
       renderCall: (args, theme, ctx) => {
-        const [name, detail] = title(tool, (args ?? {}) as Args, ctx.cwd)
+        const [name, full] = title(tool, (args ?? {}) as Args, ctx.cwd)
+        const detail = headerDetail(tool, full, ctx.expanded)
         const dot = theme.fg(ctx.isError ? 'error' : ctx.isPartial ? 'dim' : 'success', '⏺')
         return new Indent(`${dot} `, `${theme.bold(name)}${detail ? `(${detail})` : ''}`.split('\n'), 1)
       },
@@ -143,7 +161,7 @@ export default function toolDisplayExtension(pi: ExtensionAPI) {
         const color = ctx.isError ? 'error' : 'toolOutput'
         const out = lines.map((l) => (l.includes('\x1b[') ? l : theme.fg(color, l)))
         if (rest > 0) out.push(theme.fg('dim', `… +${plural(rest, 'line')} (${ctx.keyText('app.tools.expand') || 'ctrl+o'} to expand)`))
-        return new Indent('  ⎿  ', out)
+        return new Indent('  ⎿  ', out, 0, !options.expanded && !ctx.isError)
       },
     }
   })
