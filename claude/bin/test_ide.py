@@ -167,12 +167,6 @@ def test_clean_delegates_to_script(tmp_path, home):
     assert r.returncode == 0 and r.stdout.split() == [expected, str(tmp_path / "wt")]
 
 
-def test_clean_delegates_to_script(tmp_path, home):
-    r = ide(["clean", str(tmp_path / "wt"), "--dry-run"], home)
-    expected = str(BIN.parent / "scripts" / "clean-worktree.sh")
-    assert r.returncode == 0 and r.stdout.split() == [expected, str(tmp_path / "wt")]
-
-
 def test_clean_propagates_script_exit_code(tmp_path, home):
     # the script rejects a folder that is not a worktree: its exit code is passed through
     d = tmp_path / "not-git"

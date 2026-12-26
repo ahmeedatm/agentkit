@@ -1,6 +1,5 @@
 """Session goal: the user's last message, read from the end of the transcript (which can weigh megabytes)."""
 import json
-from pathlib import Path
 
 WINDOW = 4_000_000  # bytes read from the end; a message older than that is not found
 

@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -14,8 +15,9 @@ HOOK = Path(__file__).with_name("guard-delete.py")
 @pytest.fixture
 def box(tmp_path, monkeypatch):
     """A folder that the guard does not see as temporary, with files older than the session."""
-    base = Path.home() / ".agentkit-test-guard-delete" / tmp_path.name
-    base.mkdir(parents=True)
+    parent = Path.home() / ".agentkit-test-guard-delete"
+    parent.mkdir(exist_ok=True)
+    base = Path(tempfile.mkdtemp(dir=parent))   # its own name in each parallel pytest process
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     yield Box(base)
     subprocess.run(["rm", "-r", str(base)], check=True)

@@ -2,7 +2,6 @@
 Nothing raw is written there (no command, no result, no path)."""
 import hashlib
 import json
-import os
 import re
 import time
 from pathlib import Path

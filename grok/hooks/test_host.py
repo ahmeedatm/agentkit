@@ -5,7 +5,6 @@ Grok has no adapter in the source (it comes with the Grok output): the test adap
 fake plugin root (AGENTKIT_ROOT) that takes the real adapters and `models.json`.
 """
 import json
-import os
 import shutil
 import subprocess
 import sys

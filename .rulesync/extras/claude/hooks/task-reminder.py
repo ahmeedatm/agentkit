@@ -10,13 +10,11 @@
 Subagents, headless sessions and kill switch ignored (native_list.exempt). Fails open: any error
 → silent exit 0.
 """
-import json
 import os
 import subprocess
 import sys
-from pathlib import Path
-
 import time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import host  # noqa: E402
@@ -25,7 +23,7 @@ from native_list import state, exempt, identifier  # noqa: E402
 
 THRESHOLD = 12
 STEP_INTERVAL = 20
-REMINDER = ("[tasks] {n} tool calls without a list update. Update it now with {updated}: "
+REMINDER = ("[tasks] {n} tool calls without a list update. Update it with {updated}, in the same message as the next call: "
             "completed for what is finished and verified, in_progress for the current step, {create} for what "
             "gets added (rule task-list). If the current task holds several actions, split it into numbered "
             "sub-steps (\"3. Fix\", then \"3.1 …\", \"3.2 …\").")
