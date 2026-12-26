@@ -5,7 +5,7 @@ Every request that uses a tool has at least one task, even with a single step. T
 - Deferred tools: load them (command in the refusal from `require-tasks`). Still absent: keep the list in the message (`enable-native-tasks` enables them in the next session; `require-tasks` lets calls through after 10 refusals).
 - Create the list before the first tool, apart from tool loading, `Skill` and questions: the `require-tasks` hook refuses any other call as long as the request has no task. Refused: load the tools, create the list, first task `in_progress`, then retry the call.
 - Steps are counted over the whole request, done ones included: on the `[tasks]` reminder, create the list and set what is done to `completed`.
-- `in_progress` when starting, `completed` when finished and verified. List unchanged for ~12 calls: `[tasks]` reminder (non-blocking).
+- `in_progress` when starting, `completed` when finished and verified. Send the update in the same message as the next call: alone, it costs a full turn. List unchanged for ~12 calls: `[tasks]` reminder (non-blocking).
 - Remark during the work: create a task, answer "added at position n"; if it invalidates the current task, handle it first.
 - Do not stop while the list has open tasks (the Stop hook blocks stopping once).
 - Blocked task (access, 2FA, decision): `metadata: {"blocked": "reason"}`, never `completed`: it comes out as `⚠️` in the report. Task no longer needed: `deleted`.

@@ -330,11 +330,6 @@ def _user_layer_info(server, config_path):
     return {}, str(config_path)
 
 
-def user_layer(server, config_path):
-    """The user layer's config (dict) as Codex reads it."""
-    return _user_layer_info(server, config_path)[0]
-
-
 def configure(server, home, groups, journal, dry_run, with_hooks=True, codex_home=None):
     """Hooks, their trust and the task list in the user's config.toml, through `server` (an AppServer)."""
     codex_home = Path(codex_home).expanduser() if codex_home else Path(home).expanduser() / ".codex"

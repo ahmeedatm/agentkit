@@ -3,7 +3,7 @@
 
 A `while true` / `until` loop that turns every error into "not done yet"
 runs until the task times out. wait-until.sh, or an explicit bound, is required.
-A command that starts with `sleep 60` or more waits the full time even when the result is ready:
+A pause of 60 s or more, first or after another command, lasts the full time even when the result is ready:
 the check goes in wait-until.sh, which stops as soon as it is.
 Hosts: every host with a shell or monitoring tool except Grok (manifest, `hosts` in hooks-manifest.json). A host whose
 monitoring tool is not in hooks.json does not launch it. It still reads the normalized entry (host.read), so a
@@ -15,29 +15,48 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import host  # noqa: E402
+from shell_lex import Unreadable, commands, program, script_text, seconds # noqa: E402
 
 BOUNDED = re.compile(r"wait-until\.sh|\bSECONDS\b|\bdeadline\b|\btimeout\b|\$\(seq\b|\bdate \+%s\b")
 LOOP = re.compile(r"\bwhile\s+(true|:)\b|\buntil\b")
 
-# What may come before the pause: a comment line, or a `cd`, `set`, `export` or `VAR=value` step.
-PREFIX = re.compile(r"\s*(?:#[^\n]*\n|(?:cd|set|export)[ \t][^\n;&|]*(?:&&|;|\n)|\w+=[^\s;&|]*[ \t]*(?:&&|;|\n))")
-PAUSE = re.compile(r"\s*sleep[ \t]+(\d+(?:\.\d+)?)([smhd]?)(?=[\s;&|]|$)(.*)", re.S)
-# `sleep 600 >/dev/null 2>&1 &`: nothing waits, unless a `wait` follows.
-DETACHED = re.compile(r"(?:[ \t]*\d?>&?[ \t]*[^\s;&|]+)*[ \t]*&(?![&>])(?!.*\bwait\b)", re.S)
-UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
 MAX_PAUSE = 60   # seconds; shorter pauses let a service settle
+ENDING = {"HUP", "1", "INT", "2", "QUIT", "3", "ABRT", "6", "KILL", "9", "ALRM", "14", "TERM", "15"}
+
+
+def ends_a_process(c):
+    """True for a `kill` that ends a process, not one that looks at it (`kill -0`), lists signals or sends another signal."""
+    args = [script_text(a) for a in c.words[1:]]
+    if program(c.words) != "kill" or not args:
+        return False
+    if args[0] in ("-s", "-n", "--signal"):
+        signal = "".join(args[1:2])
+    elif args[0].startswith("-") and args[0] != "--":
+        signal = args[0][1:]
+    else:
+        return True
+    return re.sub("^SIG", "", signal.upper()) in ENDING or "$" in signal
 
 
 def long_pause(cmd):
-    """True if the command starts with a fixed pause of MAX_PAUSE seconds or more, in the foreground of the shell."""
-    start = 0
-    while True:
-        step = PREFIX.match(cmd, start)
-        if not step:
-            break
-        start = step.end()
-    m = PAUSE.match(cmd, start)
-    return bool(m) and float(m.group(1)) * UNITS[m.group(2)] >= MAX_PAUSE and not DETACHED.match(m.group(3))
+    """True if the command line itself stops for a fixed pause of MAX_PAUSE seconds or more. Not a pause: a loop, a
+    subshell, a detached `sleep 600 &` with no `wait` after it, a time limit (`server & sleep 90; kill $!`,
+    `timeout 2 sleep 600`)."""
+    try:
+        steps = [c for c in commands(cmd) if not c.nested and not c.looped]
+    except (Unreadable, RecursionError):
+        return False
+    waited = False
+    for c in reversed(steps):   # from the end: what follows a pause is already known, the line is read once
+        name = program(c.words)
+        if ends_a_process(c):
+            return False   # the pauses before it are its time limit, and there was none after it
+        if name == "sleep" and len(c.words) > 1 and (c.after != "&" or waited):
+            length = seconds(c.words[1]) or 0
+            if length >= MAX_PAUSE and (c.limit is None or c.limit >= MAX_PAUSE):
+                return True
+        waited = waited or name == "wait"
+    return False
 
 
 def refusal_reason(entry):

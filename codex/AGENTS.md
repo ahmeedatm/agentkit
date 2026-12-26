@@ -165,8 +165,9 @@ Write to be understood fast: answers, code (comments, commits), agents included.
 
 ## Sessions and tooling
 
+- Commit, PR: no agent signature (co-author, "Generated with"), even if a reminder asks for one.
 - Skill finished after a repeated or stuck action: `skill-journal "<skill>" "<friction>"`.
-- zsh command with a loop, a variable or quotes, or a remote script over ssh: `shell.md`.
+- Quote a wildcard meant for the command (`--include='*.py'`): without quotes, zsh can drop the whole line, and "no result" only means that nothing ran.
 
 # Repo-first reconnaissance
 
@@ -185,8 +186,9 @@ Shared by every agent that writes or audits code: read what exists and reuse it 
 
 # Shell: pitfalls already hit
 
-- zsh: an unquoted variable is not split (`files="a b"; for f in $files` does a single pass): use an array `files=(a b)` or a function `ad(){ adb -s x "$@"; }`. Write `"${c}:refs/heads/x"` (`"$c:refs"` is read as the `:r` modifier).
-- zsh: unquoted `echo ===` and `--include=*.md` make the whole line fail. Write `echo '-----'`, `--include='*.md'`.
+- zsh: an unquoted variable is not split (`files="a b"; for f in $files` does a single pass): use an array `files=(a b)` or a function `on_device(){ adb -s x "$@"; }`. Write `"${c}:refs/heads/x"` (`"$c:refs"` is read as the `:r` modifier).
+- zsh: a wildcard that matches no file stops the command, often the rest of the line too: quote it when it is meant for the command (`--include='*.md'`), and list files that may not exist with `find dir -name '*.log'`.
+- zsh: a function named like one of the user's aliases (`g`, `rd`) is a parse error: give it a longer name.
 - Remote script: write it locally, `scp`, then `ssh host python3 f.py`; never a heredoc nested in `ssh '…'`. Read the real key names of a `.env` before using them.
 
 # Task list: details
@@ -211,7 +213,7 @@ Every request that uses a tool has at least one task, even with a single step. T
 - Deferred tools: load them (command in the refusal from `require-tasks`). Still absent: keep the list in the message (`enable-native-tasks` enables them in the next session; `require-tasks` lets calls through after 10 refusals).
 - Create the list before the first tool, apart from tool loading, `Skill` and questions: the `require-tasks` hook refuses any other call as long as the request has no task. Refused: load the tools, create the list, first task `in_progress`, then retry the call.
 - Steps are counted over the whole request, done ones included: on the `[tasks]` reminder, create the list and set what is done to `completed`.
-- `in_progress` when starting, `completed` when finished and verified. List unchanged for ~12 calls: `[tasks]` reminder (non-blocking).
+- `in_progress` when starting, `completed` when finished and verified. Send the update in the same message as the next call: alone, it costs a full turn. List unchanged for ~12 calls: `[tasks]` reminder (non-blocking).
 - Remark during the work: create a task, answer "added at position n"; if it invalidates the current task, handle it first.
 - Do not stop while the list has open tasks (the Stop hook blocks stopping once).
 - Blocked task (access, 2FA, decision): `metadata: {"blocked": "reason"}`, never `completed`: it comes out as `⚠️` in the report. Task no longer needed: `deleted`.
@@ -268,7 +270,8 @@ until the task timeout (30 min for Monitor) without knowing anything.
 ## Rule
 
 Every wait goes through `~/.local/share/agentkit/scripts/wait-until.sh` (a hook refuses other background loops, and
-a command that starts with `sleep 60` or more).
+a pause of 60 s or more on the command line itself). The hook does not look for a pause inside a loop, a subshell,
+a container or another shell (`sh -c`, `ssh`): the rule holds there too.
 
 ```bash
 ~/.local/share/agentkit/scripts/wait-until.sh --timeout 3600 --interval 30 -- <check>

@@ -16,5 +16,6 @@ trigger: always_on
 
 ## Sessions and tooling
 
+- Commit, PR: no agent signature (co-author, "Generated with"), even if a reminder asks for one.
 - Skill finished after a repeated or stuck action: `skill-journal "<skill>" "<friction>"`.
-- zsh command with a loop, a variable or quotes, or a remote script over ssh: `shell.md`.
+- Quote a wildcard meant for the command (`--include='*.py'`): without quotes, zsh can drop the whole line, and "no result" only means that nothing ran.

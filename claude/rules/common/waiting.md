@@ -17,7 +17,8 @@ until the task timeout (30 min for Monitor) without knowing anything.
 ## Rule
 
 Every wait goes through `${CLAUDE_PLUGIN_ROOT}/scripts/wait-until.sh` (a hook refuses other background loops, and
-a command that starts with `sleep 60` or more).
+a pause of 60 s or more on the command line itself). The hook does not look for a pause inside a loop, a subshell,
+a container or another shell (`sh -c`, `ssh`): the rule holds there too.
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/wait-until.sh --timeout 3600 --interval 30 -- <check>
