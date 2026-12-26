@@ -9,10 +9,12 @@ until the task timeout (30 min for Monitor) without knowing anything.
 - Swallowed error: `2>/dev/null`, `except: print('unknown')`. A missing token, a binary off the PATH
   or a wrong host becomes "not finished yet", forever.
 - No time limit.
+- Fixed pause (`sleep 598; tail log`): it lasts the full time even when the result came after 1 minute.
 
 ## Rule
 
-Every wait goes through `~/.local/share/agentkit/scripts/wait-until.sh` (a hook refuses other background loops).
+Every wait goes through `~/.local/share/agentkit/scripts/wait-until.sh` (a hook refuses other background loops, and
+a command that starts with `sleep 60` or more).
 
 ```bash
 ~/.local/share/agentkit/scripts/wait-until.sh --timeout 3600 --interval 30 -- <check>

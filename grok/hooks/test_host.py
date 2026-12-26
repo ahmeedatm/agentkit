@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -329,6 +330,25 @@ def test_guard_unbounded_wait_on_native_claude_payloads(env_claude):
     monitor = {"hook_event_name": "PreToolUse", "tool_name": "Monitor", "tool_input": {"command": loop}}
     assert run_cmd("guard-unbounded-wait.py", monitor, env_claude)["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert run_cmd("guard-unbounded-wait.py", {**bash, "tool_input": {"command": "ls", "run_in_background": True}}, env_claude) is None
+
+
+def test_guard_unbounded_wait_denies_a_long_fixed_pause(env_claude):
+    def denied(command, **extra):
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command, **extra}}
+        out = run_cmd("guard-unbounded-wait.py", payload, env_claude)
+        return out is not None and "Fixed pause" in out["hookSpecificOutput"]["permissionDecisionReason"]
+    for command in ("sleep 60", "sleep 598; tail out.log", "sleep 10m && ls", "cd /tmp && sleep 120; ls",
+                    "S=/tmp/x; sleep 90\nls $S", "# wait\nsleep 600", "set -e; export A=1; sleep 600",
+                    "cd /a &&\n\n A=1 ;\n sleep 90", "sleep 300 & wait", "sleep 1d"):
+        assert denied(command), command
+    assert denied("sleep 300; ls", run_in_background=True)
+    for command in ("sleep 45; curl -s localhost", "sleep 59", "sleep 0.5", "echo sleep 600", "ssh host 'sleep 90; ls'",
+                    "wait-until.sh --timeout 300 --interval 60 -- ls", "for i in 1 2; do ls && break; sleep 60; done",
+                    "sleep 3600 & echo $!", "sleep 600 >/dev/null 2>&1 &", "nohup sh -c 'sleep 900; ls' &"):
+        assert not denied(command), command
+    start = time.monotonic()
+    assert not denied("a=1\n\n\n" * 3000 + "ls")   # many blank lines: no exponential matching
+    assert time.monotonic() - start < 5
 
 
 def test_guard_unbounded_wait_wired_to_bash_and_monitor_in_hooks_json():
