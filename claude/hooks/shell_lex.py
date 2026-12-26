@@ -208,11 +208,37 @@ def tokens(text):
     return out
 
 
-# words: marked as in `tokens`, without the keywords and assignments before them. after: the operator that follows.
-# nested: runs in a subshell, a substitution or another shell. looped: inside a loop.
-Command = namedtuple("Command", "words after nested looped")
 ASSIGNMENT = re.compile(r"\w+=")
-SSH_VALUED = re.compile(r"-[BbcDEeFIiJLlmOopQRSWw]$")   # ssh options followed by a value
+DURATION = re.compile(r"(\d+(?:\.\d+)?)([smhd]?)$")
+UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
+
+# Options followed by a value, for the programs that run the command given after their options.
+VALUED = {
+    "sudo": {*"ugpCDhRrTUt", "--user", "--group", "--prompt", "--close-from", "--chdir", "--host", "--chroot", "--role",
+             "--command-timeout", "--other-user", "--type"},
+    "env": {*"uCSP", "--unset", "--chdir", "--split-string"},
+    "time": {*"fo", "--format", "--output"},
+    "exec": {"a"},
+    "nice": {"n", "--adjustment"},
+    "timeout": {*"ks", "--kill-after", "--signal"},
+    "stdbuf": {*"ioe", "--input", "--output", "--error"},
+    "caffeinate": {*"tw"},
+    "xargs": {*"IJLnPRSsEad", "--max-args", "--max-procs", "--max-chars", "--delimiter", "--arg-file", "--process-slot-var"},
+    "ssh": {*"BbcDEeFIiJLlmOopQRSWw"},
+}
+VALUED["gtimeout"] = VALUED["timeout"]
+
+# `docker exec box <command>`, `kubectl exec pod -- <command>`. Most of their options take a value: the others are listed.
+CONTAINERS = {"docker", "docker-compose", "podman", "podman-compose", "nerdctl", "container", "crictl", "kubectl", "oc", "k3s",
+              "lxc", "incus"}
+MACHINES = {"tart", "limactl", "multipass", "prlctl"}   # virtual machines: out of reach of the processes of this computer
+DASHED = {"kubectl", "oc", "k3s", "lxc", "incus", "multipass"}   # the command comes after `--`
+VERBS = {"exec", "run", "shell"}
+GROUPS = {"compose", "container", "kubectl"}   # docker compose exec, docker container exec, k3s kubectl exec
+UNVALUED = {*"ditqTPD", "--detach", "--interactive", "--tty", "--no-tty", "--no-TTY", "--quiet", "--stdin", "--rm", "--rmi",
+            "--init", "--privileged", "--read-only", "--publish-all", "--no-healthcheck", "--replace", "--build", "--no-deps",
+            "--quiet-pull", "--remove-orphans", "--service-ports", "--use-aliases", "--command", "--debug", "--verbose", "--tls",
+            "--tlsverify", "--dry-run", "--insecure-skip-tls-verify"}
 
 
 def script_text(word):
@@ -220,59 +246,175 @@ def script_text(word):
     return unquote(word).replace(QUOTED_DOLLAR, "$")
 
 
+def program(words):
+    return os.path.basename(unquote(words[0]))
+
+
+def seconds(word):
+    """Length of a duration such as 90, 0.5 or 2m; None for anything else (a variable)."""
+    m = DURATION.match(unquote(word))
+    return float(m.group(1)) * UNITS[m.group(2)] if m else None
+
+
+def after_options(words, i, valued):
+    """Index of the first word from i on that is neither an option nor the value of one. valued: tells whether an option
+    ("u" for -u, "--user") takes a value."""
+    while i < len(words) and words[i].startswith("-") and words[i] != "-":
+        option = unquote(words[i])
+        i += 1
+        if option == "--":
+            break
+        if option.startswith("--"):
+            i += "=" not in option and valued(option)
+        else:   # -itu root: the first letter with a value takes the rest of the word, or the next word
+            i += next((at == len(option) for at, letter in enumerate(option[1:], 2) if valued(letter)), False)
+    return min(i, len(words))
+
+
+def unwrap(words):
+    """(the command without the sudo, env, timeout… before it; the seconds `timeout` gives it, or None).
+    `command -v x` looks x up without running it: it stays whole."""
+    limits, start = [], 0
+    while program(words[start:start + 1] or [""]) in WRAPPERS:
+        name = program(words[start:start + 1])
+        i = after_options(words, start + 1, VALUED.get(name, ()).__contains__)
+        if name == "command" and any(re.match(r"-\w*[vV]", w) for w in words[start + 1:i]):
+            break
+        if name in ("timeout", "gtimeout") and i < len(words):
+            limits.append(seconds(words[i]) if seconds(words[i]) is not None else 1)   # unreadable: taken for a short one
+            i += 1
+        while i < len(words) and ASSIGNMENT.match(words[i]):
+            i += 1
+        start = i
+    return words[start:], min(filter(None, limits), default=None)   # 0: no limit
+
+
+def launched(words):
+    """(the command that xargs, a container or a virtual machine runs, or []; whether it is a virtual machine)."""
+    name = program(words)
+    if name == "xargs":
+        return words[after_options(words, 1, VALUED[name].__contains__):], False
+    if name not in CONTAINERS | MACHINES:
+        return [], False
+
+    def skip(words, i):
+        return after_options(words, i, lambda option: option not in UNVALUED)
+    i = skip(words, 1)
+    while i < len(words) and words[i] in GROUPS:
+        i = skip(words, i + 1)
+    if i >= len(words) or words[i] not in VERBS:
+        return [], False
+    rest = words[i + 1:]
+    if name in DASHED and "--" in rest:
+        return rest[rest.index("--") + 1:], name in MACHINES
+    target = skip(rest, 0)
+    return rest[skip(rest, target + 1):], name in MACHINES
+
+
+def shell_script(args):
+    """What `bash <args>` runs, as `inner` gives it. Nothing with -n, which only checks the syntax."""
+    flags, i = set(), 0
+    while i < len(args) and re.match(r"[-+].", args[i]):
+        option = unquote(args[i])
+        i += 1
+        if option == "--":
+            break
+        if option.startswith("--"):
+            i += option in ("--rcfile", "--init-file")
+            continue
+        for letter in option[1:]:
+            if letter in "oO":   # -euo pipefail: the name is the next word
+                letter = "n" if args[i:i + 1] == ["noexec"] else ""
+                i += 1
+            if option[0] == "-":
+                flags.add(letter)
+    if "n" in flags and "i" not in flags:   # an interactive shell ignores -n
+        return None, False
+    if "c" in flags:
+        return script_text("".join(args[i:i + 1])), False
+    return None, "s" in flags or i >= len(args) or args[i] in ("-", "/dev/stdin")
+
+
 def inner(words):
     """(script that a shell, `eval` or `ssh` runs, or None; whether it reads one from its input)."""
-    name, args = os.path.basename(unquote(words[0])), words[1:]
+    name, args = program(words), words[1:]
     if name == "eval":
         return " ".join(map(script_text, args)), False
     if name == "ssh":
-        i = 0
-        while i < len(args) and args[i].startswith("-"):
-            i += 2 if SSH_VALUED.match(args[i]) else 1
-        return (" ".join(map(script_text, args[i + 1:])) or None), len(args) == i + 1
+        host = after_options(args, 0, VALUED[name].__contains__)
+        start = after_options(args, host + 1, VALUED[name].__contains__)
+        return " ".join(map(script_text, args[start:])) or None, host < len(args) <= start
     if name in SHELLS:
-        at = next((i for i, a in enumerate(args) if re.match(r"-\w*c$", a)), None)
-        if at is not None:
-            return script_text("".join(args[at + 1:at + 2])), False
-        return None, all(a.startswith("-") for a in args)
+        return shell_script(args)
     return None, False
 
 
-def commands(text, nested=False, depth=0):
-    """Every simple command of a line, those of substitutions and inner scripts included. Raises Unreadable."""
-    if depth > 4:
+def printed(words):
+    """Text that `echo` or `printf` writes, or None for another command."""
+    name, args = program(words), [script_text(w) for w in words[1:]]
+    if name == "echo":
+        return " ".join(args[1:] if args and re.match(r"-[neE]+$", args[0]) else args)
+    return "\n".join(args) if name == "printf" else None
+
+
+# words: marked as in `tokens`, without the keywords, assignments and wrappers before them.
+# before, after: the operators around it on its own line. An inner script has its own; "" for a command that another launches.
+# nested: runs in a subshell, a substitution, another shell or a container. looped: inside a loop.
+# limit: seconds given by `timeout`, or None. reads: a shell that reads its script from its input.
+# machine: runs in a virtual machine.
+MAX_DEPTH = 4   # shells and containers inside one another
+Command = namedtuple("Command", "words before after nested looped limit reads machine")
+
+
+def commands(text, nested=False, depth=0, machine=False):
+    """Every simple command of a line, those of substitutions, inner scripts and containers included. Raises Unreadable."""
+    if depth > MAX_DEPTH:
         return
-    words, bodies, redirected, groups, loops, listening = [], [], False, 0, 0, False
+    words, bodies, redirected, groups, loops, before = [], [], "", 0, 0, ""
+    readers = []   # one per shell of the line that reads its input: whether it is in a virtual machine
     for kind, value in tokens(text) + [("op", "\n")]:
         if kind == "word":
             if not redirected:
                 words.append(value)
-            redirected = False
+            elif redirected == "<<<":
+                bodies.append(script_text(value))
+            redirected = ""
         elif kind == "sub":
-            yield from commands(value, True, depth + 1)
+            yield from commands(value, True, depth + 1, machine)
         elif kind == "body":
             bodies.append(value)
         elif value[0] in "<>":
-            redirected = True
+            redirected = value
         elif "[[" in words and "]]" not in words and value != "\n":
             pass   # && || ( ) inside a test
         else:
+            # a line break after `;` or `&&` changes nothing, and `(` separates nothing
+            separates = value != "(" and (value != "\n" or words or before == ")")
             while words and (words[0] in KEYWORDS or words[0] == "done" or ASSIGNMENT.match(words[0])):
                 loops += {"while": 1, "until": 1, "done": -1}.get(words.pop(0), 0)
-            while words and words[0] in WRAPPERS:
-                words.pop(0)
-                while words and re.match(r"-|\d|\w+=", words[0]):
-                    words.pop(0)
+            words, limit = unwrap(words)
             if words:
                 loops += words[0] in ("for", "select")
-                yield Command(words, value, nested or groups > 0, loops > 0)
-                script, listens = inner(words)
-                listening = listening or listens
-                if script:
-                    yield from commands(script, True, depth + 1)
-            words, redirected = [], False
+                if value == "|" and printed(words):
+                    bodies.append(printed(words))
+            around, inside, there, level = (before, value), nested or groups > 0, machine, depth
+            while words and level <= MAX_DEPTH:
+                script, reads = inner(words)
+                yield Command(words, *around, inside, loops > 0, limit, reads, there)
+                if reads:
+                    readers.append(there)
+                for c in commands(script, True, level + 1, there) if script else ():
+                    if c.reads:
+                        readers.append(c.machine)
+                    yield c
+                words, other = launched(words)   # the command given to a container is read in turn
+                words, limit = unwrap(words)
+                around, inside, there, level = ("", ""), True, there or other, level + 1
+            if separates:
+                before = value
+            words, redirected = [], ""
             groups = max(0, groups + {"(": 1, ")": -1}.get(value, 0))
             if value == "\n":
-                for body in bodies if listening else []:
-                    yield from commands(body, True, depth + 1)
-                bodies, listening = [], False
+                for body in bodies if readers else ():
+                    yield from commands(body, True, depth + 1, all(readers))
+                bodies, readers = [], []

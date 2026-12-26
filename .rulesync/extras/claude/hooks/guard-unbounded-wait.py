@@ -15,29 +15,47 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import host  # noqa: E402
-from shell_lex import Unreadable, commands  # noqa: E402
+from shell_lex import Unreadable, commands, program, script_text, seconds # noqa: E402
 
 BOUNDED = re.compile(r"wait-until\.sh|\bSECONDS\b|\bdeadline\b|\btimeout\b|\$\(seq\b|\bdate \+%s\b")
 LOOP = re.compile(r"\bwhile\s+(true|:)\b|\buntil\b")
 
-DURATION = re.compile(r"(\d+(?:\.\d+)?)([smhd]?)$")
-UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
 MAX_PAUSE = 60   # seconds; shorter pauses let a service settle
+ENDING = {"HUP", "1", "INT", "2", "QUIT", "3", "ABRT", "6", "KILL", "9", "ALRM", "14", "TERM", "15"}
+
+
+def ends_a_process(c):
+    """True for a `kill` that ends a process, not one that looks at it (`kill -0`), lists signals or sends another signal."""
+    args = [script_text(a) for a in c.words[1:]]
+    if program(c.words) != "kill" or not args:
+        return False
+    if args[0] in ("-s", "-n", "--signal"):
+        signal = "".join(args[1:2])
+    elif args[0].startswith("-") and args[0] != "--":
+        signal = args[0][1:]
+    else:
+        return True
+    return re.sub("^SIG", "", signal.upper()) in ENDING or "$" in signal
 
 
 def long_pause(cmd):
     """True if the command line itself stops for a fixed pause of MAX_PAUSE seconds or more. Not a pause: a loop, a
-    subshell, a detached `sleep 600 &` with no `wait` after it, a time limit (`server & sleep 90; kill $!`)."""
+    subshell, a detached `sleep 600 &` with no `wait` after it, a time limit (`server & sleep 90; kill $!`,
+    `timeout 2 sleep 600`)."""
     try:
         steps = [c for c in commands(cmd) if not c.nested and not c.looped]
     except (Unreadable, RecursionError):
         return False
-    for i, c in enumerate(steps):
-        d = DURATION.match(c.words[1]) if c.words[0] == "sleep" and len(c.words) > 1 else None
-        later = {s.words[0] for s in steps[i + 1:]}
-        if d and float(d.group(1)) * UNITS[d.group(2)] >= MAX_PAUSE and "kill" not in later \
-                and (c.after != "&" or "wait" in later):
-            return True
+    waited = False
+    for c in reversed(steps):   # from the end: what follows a pause is already known, the line is read once
+        name = program(c.words)
+        if ends_a_process(c):
+            return False   # the pauses before it are its time limit, and there was none after it
+        if name == "sleep" and len(c.words) > 1 and (c.after != "&" or waited):
+            length = seconds(c.words[1]) or 0
+            if length >= MAX_PAUSE and (c.limit is None or c.limit >= MAX_PAUSE):
+                return True
+        waited = waited or name == "wait"
     return False
 
 
