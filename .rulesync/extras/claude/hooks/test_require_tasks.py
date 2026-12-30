@@ -113,6 +113,8 @@ def test_title_exemptions_and_circuit_breaker(tmp_path):
     assert title(tmp_path, TOO_MANY, agent_id="a1") == ""
     for ep in ["sdk-cli", "sdk-ts", "sdk-py"]:
         assert title(tmp_path, TOO_MANY, env={"CLAUDE_CODE_ENTRYPOINT": ep}) == "", ep
+    for ep in ["cli", "orca", ""]:
+        assert title_denial(title(tmp_path, f"Fix {ep or 'x'}, test and commit", env={"CLAUDE_CODE_ENTRYPOINT": ep})), ep
     assert title(tmp_path, TOO_MANY, env={"AGENTKIT_TASKS_FREE": "1"}) == ""
     (tmp_path / "state" / "agentkit" / "tasks").mkdir(parents=True, exist_ok=True)
     (tmp_path / "state" / "agentkit" / "tasks" / "free").touch()

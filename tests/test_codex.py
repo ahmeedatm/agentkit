@@ -159,6 +159,7 @@ def test_require_tasks_checks_only_update_plan_titles(tmp_path, monkeypatch):
                "tool_input": {"plan": [{"step": "Fix a, test b, ship c", "status": "pending"}]}}
     denied = bridge.execute("codex", "PreToolUse", path, several)
     assert denied["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "3 actions" in denied["hookSpecificOutput"]["permissionDecisionReason"]
     plan = {**session, "hook_event_name": "PreToolUse", "tool_name": "update_plan",
             "tool_input": {"plan": [{"step": "Lister", "status": "in_progress"}]}}
     assert bridge.execute("codex", "PreToolUse", path, plan) == {}

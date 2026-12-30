@@ -448,7 +448,7 @@ def test_installer_does_not_delete_a_real_dir(tmp_path, monkeypatch):
 
 def test_task_hooks_manifest_for_hosts_with_a_task_tool(tmp_path):
     """OpenCode has `todowrite` and Codex `update_plan`: the task hooks are installed there. agy has no task tool
-    (`tasks: false`): they would deny all its tools, the entry does not take it. Stop only reaches Codex's bridge.
+    (`tasks: false`): they would have nothing to do, the entry does not take it. Stop only reaches Codex's bridge.
     The hook that writes the native host's settings is installed nowhere."""
     m = sync_lib.build_hook_manifest(tmp_path, [("agentkit", ROOT / "claude")])
     cmds = [h["command"] for h in m["hooks"]]

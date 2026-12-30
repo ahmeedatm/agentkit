@@ -5,11 +5,11 @@ on-demand: Task panel (/task-panel), time and tokens per task, exemptions, kill 
 
 ## Exempt
 
-Subagents, and sessions without an interface (non-interactive mode, SDK: entrypoint `sdk-*`) whose tool list is restricted: the hook lets them through. Bots and interactive sessions launched by other sessions (any entrypoint other than `sdk-*`) are subject to the rule like the others.
+Subagents and sessions without an interface (non-interactive mode, SDK: entrypoint `sdk-*`): no title check, no update reminder. Bots and interactive sessions launched by other sessions (any entrypoint other than `sdk-*`) are subject to the rule like the others.
 
 ## Kill switch
 
-`export AGENTKIT_TASKS_FREE=1` before launching the session, or `touch ~/.local/state/agentkit/tasks/free` (delete it to turn the rule back on): the hook lets everything through.
+`export AGENTKIT_TASKS_FREE=1` before launching the session, or `touch ~/.local/state/agentkit/tasks/free` (delete it to turn them back on): no title check, no update reminder. The Stop hook stays active when a list has open tasks.
 
 ## Panel and sub-steps
 

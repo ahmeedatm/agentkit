@@ -21,8 +21,8 @@ from native_list import state, exempt, identifier  # noqa: E402
 THRESHOLD = 12
 STEP_INTERVAL = 20
 REMINDER = ("[tasks] {n} tool calls without a list update. Update it with {updated}, in the same message as the next call: "
-            "completed for what is finished and verified, in_progress for the current step, {create} for what "
-            "gets added (rule task-list). If the current task holds several actions, split it into numbered "
+            "completed for what is finished and verified, in_progress for the current step, {create} for a step "
+            "added to the plan (rule task-list). If the current task holds several actions, split it into numbered "
             "sub-steps (\"3. Fix\", then \"3.1 …\", \"3.2 …\").")
 
 

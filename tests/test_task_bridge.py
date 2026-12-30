@@ -71,6 +71,6 @@ def test_stop_with_open_task_blocks_on_bridge_v2_payload(manifest, tmp_path):
 
 def test_agy_has_no_task_hook_and_other_guards_remain(manifest, tmp_path):
     edition = {"conversationId": "a1", "cwd": "/tmp", "toolCall": {"name": "edit_file", "args": {"Path": "/tmp/x.py", "Target": "a", "Replacement": "b"}}}
-    assert bridge.execute("agy", "PreToolUse", manifest, edition) == {}   # no "without a task" denial
+    assert bridge.execute("agy", "PreToolUse", manifest, edition) == {}   # no task hook
     push = {"conversationId": "a1", "cwd": "/tmp", "toolCall": {"name": "run_command", "args": {"CommandLine": "git push --" + "force origin x"}}}
     assert bridge.execute("agy", "PreToolUse", manifest, push).get("decision") == "deny"

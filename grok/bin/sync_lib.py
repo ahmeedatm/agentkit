@@ -540,7 +540,7 @@ def build_rulesync_staging(src_root, claude_dir, plugins, journal):
 _JEV_MODEL = re.compile(r"hooks/jev['\"]?\s+model\b")
 # Specific to the native host's session (writes its settings): never installed elsewhere.
 _NATIVE_TASKS = re.compile(r"/enable-native-tasks\.py\b")
-# Task list hooks: they would deny every tool of a host without a task tool (`tasks: false`);
+# Task list hooks: useless on a host without a task tool (`tasks: false`);
 # so the entry carries `hosts`: the hosts whose adapter has one (none: the entry is omitted).
 _TASKS = re.compile(r"/(?:require-tasks|task-reminder|stop-tasks)\.py\b")
 BRIDGE_HOSTS = ("agy", "opencode", "codex")

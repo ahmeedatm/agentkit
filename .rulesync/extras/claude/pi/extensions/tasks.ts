@@ -184,7 +184,7 @@ export default function tasksExtension(pi: ExtensionAPI) {
   pi.registerTool({
     name: 'TaskCreate',
     label: 'TaskCreate',
-    description: 'Create a task in the session task list. Use it before the first tool of any request that needs tools: one task per verifiable step, imperative subject. Tasks start as pending.',
+    description: 'Create a task in the session task list. Only for a large task with an implementation plan: create the whole list before the first change, one task per plan step, imperative subject. No task for a small request. Tasks start as pending.',
     parameters: Type.Object({
       subject: Type.String({ description: 'Brief title, imperative form' }),
       description: Type.String({ description: 'What needs to be done' }),

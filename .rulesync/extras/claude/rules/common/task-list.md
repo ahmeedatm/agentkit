@@ -4,7 +4,7 @@ The native task list is only for a large task: one that has an implementation pl
 
 - Create the whole list in one go, once the plan is settled and before the first change: one task per plan step, same order, same numbers. Exploring, asking questions and writing the plan come before the list and are not tasks.
 - Task tools deferred: load them through the tool search. Still absent: keep the list in the message (`enable-native-tasks` enables them in the next session).
-- The list follows the plan: a step added, dropped or reordered is changed in the plan file first, then in the list. A small remark during the work is handled without a new task.
+- The list follows the plan: a step added, dropped or reordered is changed in the plan first (and its file, if any), then in the list. A small remark during the work is handled without a new task.
 - `in_progress` when starting a step, `completed` when it is finished and verified. Send the update in the same message as the next call: alone, it costs a full turn. List unchanged for ~12 calls: `[tasks]` reminder (non-blocking).
 - Do not stop while the list has open tasks (the Stop hook blocks stopping once).
 - Blocked task (access, 2FA, decision): `metadata: {"blocked": "reason"}`, never `completed`: it comes out as `⚠️` in the report. Task no longer needed: `deleted`.
