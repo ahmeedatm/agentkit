@@ -171,7 +171,7 @@ def test_grok_plugin_has_no_workflows_style_or_foreign_agent_field(tmp_path):
 def test_claude_keeps_modules_and_matchers_after_adding_grok():
     claude = json.loads(generate.build_hooks_json(_manifest(), generate.load_adapters()["claude"]))
     assert claude["modules"] == ["./register.tsx"]
-    assert "todo_write" not in json.dumps(claude)
+    assert "todo_write" not in json.dumps(claude["hooks"]["PostToolUse"])   # Grok-only group
 
 
 def test_published_plugin_also_names_tools_grok_calls():
@@ -184,5 +184,6 @@ def test_published_plugin_also_names_tools_grok_calls():
     def names(script):
         return next(g["matcher"].split("|") for g in pre if any(script in h["command"] for h in g["hooks"]))
 
+    assert {"TaskCreate", "TaskUpdate", "todo_write"} <= set(names("require-tasks.py"))
     assert "Bash" in names("guard-bash.py") and "run_terminal_command" in names("guard-bash.py")
     assert {"Edit", "Write", "search_replace", "write", "hashline_edit"} <= set(names("guard-test-weaken.py"))

@@ -72,14 +72,9 @@ def test_subagent_and_invalid_input_ignored(tmp_path):
     assert r.returncode == 0 and r.stdout == ""
 
 
-def test_user_message_without_open_task_reminds_before_first_tool(tmp_path):
-    ctx = context(call(tmp_path, hook_event_name="UserPromptSubmit", prompt="do x"))
-    assert ctx["hookEventName"] == "UserPromptSubmit" and "TaskCreate" in ctx["additionalContext"]
-    assert "2 steps" not in ctx["additionalContext"] and "ignore" not in ctx["additionalContext"]
-
-
-def test_user_message_with_open_task_is_silent(tmp_path):
-    task_list(tmp_path, [{"subject": "a", "status": "in_progress"}])
+def test_user_message_is_silent_with_or_without_a_list(tmp_path):
+    assert call(tmp_path, hook_event_name="UserPromptSubmit", prompt="do x") == ""
+    open_list(tmp_path)
     assert call(tmp_path, hook_event_name="UserPromptSubmit", prompt="do x") == ""
 
 
@@ -88,11 +83,6 @@ def test_user_message_does_not_count_as_a_tool(tmp_path):
     for _ in range(11):
         call(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
     assert reminders(tmp_path, 12) == [12]
-
-
-def test_user_message_sets_the_request_marker(tmp_path):
-    call(tmp_path, hook_event_name="UserPromptSubmit", prompt="x")
-    assert float((tmp_path / "state" / "agentkit" / "tasks" / "s1.landmark").read_text()) > 0
 
 
 def test_headless_session_is_ignored(tmp_path):

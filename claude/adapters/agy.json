@@ -25,7 +25,6 @@
     ]
   },
   "response_envelope": "error",
-  "never_denied": [],
   "tasks": false,
   "events": {
     "session_start": "SessionStart",

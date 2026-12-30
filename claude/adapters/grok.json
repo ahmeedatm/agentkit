@@ -45,14 +45,6 @@
       "web_search"
     ]
   },
-  "never_denied": [
-    "todo_write",
-    "ask_user_question",
-    "skill",
-    "search_tool",
-    "enter_plan_mode",
-    "exit_plan_mode"
-  ],
   "silent_events": [
     "prompt"
   ],
@@ -179,7 +171,6 @@
   },
   "agent_command": "grok -p {instruction} --tools read_file,grep,list_dir",
   "instructions": {
-    "load_tasks": "",
     "create_tasks": "`todo_write` (merge=false to rewrite the list)",
     "tasks_update": "`todo_write` (merge=true, id + status)",
     "tasks_block": "prefix \"[blocked: reason]\" in the title"

@@ -39,11 +39,6 @@
       "skill"
     ]
   },
-  "never_denied": [
-    "todowrite",
-    "question",
-    "skill"
-  ],
   "journal": {
     "mode": "task_list",
     "default_merge": false
@@ -151,7 +146,6 @@
   },
   "agent_command": null,
   "instructions": {
-    "load_tasks": "",
     "create_tasks": "`todowrite` (sends the whole list: each send replaces it)",
     "tasks_update": "`todowrite` (sends the whole list)",
     "tasks_block": "title \"[blocked: reason]\" in `todowrite`"

@@ -7,7 +7,7 @@ Statuses: pending, in_progress, completed, cancelled. `blocked`: the reason, abs
     apply_event(session, entry)  normalized entry (host.read) of a task tool call -> log updated
     load(session)                tasks from the log ([] if it is missing or unreadable)
     read(session)                the session's tasks: the host's native list if it exists (it stays the source), else the log
-    last_change, is_open, counter: like `native_list`, on either shape of task
+    is_open, counter: like `native_list`, on either shape of task
 
 Two call shapes, chosen by the adapter's `journal.mode`:
 - "call" (default if the adapter has a `title` entry): one task per call. Creation: `subject`; update:
@@ -82,16 +82,6 @@ def load(session="") -> list[dict]:
 def read(session="") -> list[dict]:
     """The host's native list if it has tasks (it stays the source), else the log."""
     return native_list.load(session) or load(session)
-
-
-def last_change(session="") -> float:
-    """Last creation or change: the latest of the log and the native list; 0 with neither."""
-    path = file(session)
-    try:
-        journal = path.stat().st_mtime if path else 0.0
-    except OSError:
-        journal = 0.0
-    return max(journal, native_list.last_change(session))
 
 
 def is_blocked(t: dict) -> bool:

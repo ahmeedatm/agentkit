@@ -32,12 +32,6 @@
       "web_search"
     ]
   },
-  "never_denied": [
-    "update_plan",
-    "tool_search",
-    "list_agents",
-    "wait_agent"
-  ],
   "journal": {
     "mode": "task_list",
     "default_merge": false
@@ -147,7 +141,6 @@
   },
   "agent_command": "codex exec --skip-git-repo-check --sandbox read-only {instruction}",
   "instructions": {
-    "load_tasks": "",
     "create_tasks": "`update_plan` (sends the whole list: each call replaces it)",
     "tasks_update": "`update_plan` (sends the whole list, with the new status of each step)",
     "tasks_block": "step text \"[blocked: reason]\" in `update_plan`"

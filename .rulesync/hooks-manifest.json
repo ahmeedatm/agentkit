@@ -170,15 +170,6 @@
           ]
         },
         {
-          "script": "hooks/task-reminder.py",
-          "interpreter": "python3",
-          "timeout": 5,
-          "hosts": [
-            "claude",
-            "grok"
-          ]
-        },
-        {
           "script": "hooks/guard-delete.py",
           "interpreter": "python3",
           "timeout": 10,
@@ -193,7 +184,9 @@
     },
     {
       "event": "before_tool",
-      "all_tools": true,
+      "family": [
+        "task"
+      ],
       "hooks": [
         {
           "script": "hooks/require-tasks.py",
@@ -203,7 +196,13 @@
             "claude",
             "grok"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "event": "before_tool",
+      "all_tools": true,
+      "hooks": [
         {
           "script": "hooks/courier.sh",
           "timeout": 10,

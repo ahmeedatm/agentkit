@@ -48,17 +48,6 @@
     ]
   },
   "hook_modules": true,
-  "never_denied": [
-    "ToolSearch",
-    "TaskCreate",
-    "TaskUpdate",
-    "TaskList",
-    "TaskGet",
-    "TaskStop",
-    "AskUserQuestion",
-    "Skill",
-    "EndConversation"
-  ],
   "events": {
     "session_start": "SessionStart",
     "prompt": "UserPromptSubmit",
@@ -202,7 +191,6 @@
   },
   "agent_command": "claude -p {instruction} --add-dir {folder} --allowedTools Read Grep Glob Skill",
   "instructions": {
-    "load_tasks": "`ToolSearch` with the query `select:TaskCreate,TaskUpdate`",
     "create_tasks": "`TaskCreate`",
     "tasks_update": "`TaskUpdate`",
     "tasks_block": "TaskUpdate metadata {\"blocked\": \"reason\"}",

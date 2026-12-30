@@ -90,11 +90,6 @@
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/task-reminder.py\"",
-            "timeout": 5
-          },
-          {
-            "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-delete.py\"",
             "timeout": 10
           }
@@ -103,13 +98,18 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "*",
+        "matcher": "TaskCreate|TaskUpdate|todo_write",
         "hooks": [
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/require-tasks.py\"",
             "timeout": 10
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/courier.sh\"",

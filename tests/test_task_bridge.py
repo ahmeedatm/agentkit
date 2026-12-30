@@ -43,16 +43,16 @@ def journal(tmp_path):
 EDIT = oc("PreToolUse", "edit", {"filePath": "/tmp/x.py", "oldString": "a", "newString": "b"})
 
 
-def test_opencode_edit_denied_without_task_then_allowed(manifest, tmp_path):
-    denial = bridge.execute("opencode", "PreToolUse", manifest, EDIT)
-    assert denial.get("decision") == "deny" and "todowrite" in denial["reason"]
+def test_opencode_edit_needs_no_task_and_a_list_is_logged(manifest, tmp_path):
+    assert bridge.execute("opencode", "PreToolUse", manifest, EDIT) == {}
+    several = oc("PreToolUse", "todowrite", {"todos": [{"content": "Fix a, test b, ship c", "status": "pending", "priority": "high"}]})
+    assert "3 actions" in bridge.execute("opencode", "PreToolUse", manifest, several)["reason"]
     todos = [{"content": "Fix x", "status": "in_progress", "priority": "high"},
              {"content": "Test x", "status": "pending", "priority": "medium"}]
     call = oc("PostToolUse", "todowrite", {"todos": todos}, response="ok")
-    assert bridge.execute("opencode", "PreToolUse", manifest, {**call, "response": None}) == {}   # todowrite itself is not denied
+    assert bridge.execute("opencode", "PreToolUse", manifest, {**call, "response": None}) == {}   # one action per title: accepted
     bridge.execute("opencode", "PostToolUse", manifest, call)
     assert journal(tmp_path) == [("1", "Fix x", "in_progress"), ("2", "Test x", "pending")]
-    assert bridge.execute("opencode", "PreToolUse", manifest, EDIT) == {}
     # each send replaces the list (no id in OpenCode)
     bridge.execute("opencode", "PostToolUse", manifest, oc("PostToolUse", "todowrite", {"todos": [
         {"content": "Fix x", "status": "completed", "priority": "high"}]}, response="ok"))

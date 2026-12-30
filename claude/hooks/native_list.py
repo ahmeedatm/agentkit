@@ -22,7 +22,7 @@ UNRESTRICTED = "AGENTKIT_TASKS_FREE"
 
 
 def state() -> Path:
-    """State folder of the task hooks (counters, request landmark, `free` kill switch)."""
+    """State folder of the task hooks (counters, `free` kill switch)."""
     base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
     return Path(base) / "agentkit" / "tasks"
 
@@ -46,20 +46,6 @@ def exempt(entry: dict) -> bool:
                 or headless(host_name=entry.get("host"))
                 or os.environ.get(UNRESTRICTED) == "1"
                 or (state() / "free").exists())
-
-
-def last_change(session_id: str = "") -> float:
-    """Date of the last creation or change of a task (deleted ones excluded); 0 without a list."""
-    d = folder(session_id)
-    if d is None or not d.is_dir():
-        return 0.0
-    dates = []
-    for f in d.glob("*.json"):
-        try:
-            dates.append(f.stat().st_mtime)
-        except OSError:
-            continue
-    return max(dates, default=0.0)
 
 
 def folder(session_id: str = "") -> Path | None:

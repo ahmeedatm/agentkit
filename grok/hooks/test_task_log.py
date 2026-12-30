@@ -19,7 +19,6 @@ import task_log as j  # noqa: E402
 GROK = {
     "schema": 1, "name": "grok", "detection": {"env": ["GROK_HOOK_EVENT"], "default": False}, "model_column": "grok",
     "tools": {"shell": ["run_terminal_command"], "task": ["todo_write"]},
-    "never_denied": ["todo_write"],
     "events": {"prompt": "UserPromptSubmit", "before_tool": "PreToolUse", "after_tool": "PostToolUse", "stop": "Stop"},
     "entry": {"session": ["sessionId"], "command": ["toolInput.command"], "subagent": ["subagentType"],
                "stop_in_progress": ["stopHookActive"], "end_of_turn": ["reason=end_turn"], "response": ["toolResult"],
@@ -138,8 +137,6 @@ def test_read_prefers_native_list_and_falls_back_to_log(state):
     d.mkdir(parents=True)
     (d / "1.json").write_text(json.dumps({"id": "1", "subject": "Native", "status": "pending"}), encoding="utf-8")
     assert [t["subject"] for t in j.read("s")] == ["Native"]
-    assert j.last_change("s") >= j.file("s").stat().st_mtime
-    assert j.last_change("unknown") == 0.0
 
 
 # --- the three hooks on a session without a native list (Grok)
@@ -180,8 +177,6 @@ def test_todo_write_calls_then_stop_blocked_by_open_task(env_grok):
 def test_require_tasks_reads_log_and_checks_only_new_titles(env_grok):
     long = "Fix a, test b and deliver c"
     write([{"id": "1", "content": long, "status": "in_progress"}], env_grok, merge=False)   # recorded without going through the check
-    shell = {"toolName": "run_terminal_command", "sessionId": "g1", "toolInput": {"command": "ls"}}
-    assert run_cmd("require-tasks.py", shell, env_grok) is None     # open task in the log
     resend = {"toolName": "todo_write", "sessionId": "g1", "toolInput": {"todos": [{"id": "1", "content": long, "status": "completed"}]}}
     assert run_cmd("require-tasks.py", resend, env_grok) is None    # unchanged title: no denial
     new_title = {**resend, "toolInput": {"todos": [{"id": "2", "content": "Proofread x, fix y and test z", "status": "pending"}]}}
@@ -191,11 +186,11 @@ def test_require_tasks_reads_log_and_checks_only_new_titles(env_grok):
 
 
 def test_adapter_without_task_tool_denies_nothing(env_grok, tmp_path):
-    without = {**GROK, "name": "without", "tasks": False, "never_denied": []}
+    without = {**GROK, "name": "without", "tasks": False}
     root = Path(env_grok["AGENTKIT_ROOT"])
     (root / "adapters" / "without.json").write_text(json.dumps(without), encoding="utf-8")
     env = {**env_grok, "AGENTKIT_HOST": "without"}
-    shell = {"toolName": "run_terminal_command", "sessionId": "g2", "toolInput": {"command": "ls"}}
-    assert run_cmd("require-tasks.py", shell, env_grok)["decision"] == "deny"   # same payload, adapter with a task tool
-    assert run_cmd("require-tasks.py", shell, env) is None
-    assert run_cmd("task-reminder.py", {"hookEventName": "UserPromptSubmit", "sessionId": "g2", "prompt": "x"}, env) is None
+    todos = {"toolName": "todo_write", "sessionId": "g2",
+             "toolInput": {"todos": [{"id": "1", "content": "Fix a, test b, ship c", "status": "pending"}]}}
+    assert run_cmd("require-tasks.py", todos, env) is None
+    assert run_cmd("require-tasks.py", todos, env_grok)["decision"] == "deny"   # same payload, adapter with a task tool

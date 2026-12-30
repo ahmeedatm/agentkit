@@ -21,7 +21,6 @@ GROK = {
     "schema": 1, "name": "grok", "detection": {"env": ["GROK_HOOK_EVENT"], "default": False}, "model_column": "grok",
     "tools": {"shell": ["run_terminal_command"], "edition": ["search_replace", "write"], "reading": ["read_file"],
                "subagent": ["spawn_subagent"], "task": ["todo_write"], "question": ["ask_user_question"]},
-    "never_denied": ["todo_write", "ask_user_question"],
     "events": {"session_start": "SessionStart", "prompt": "UserPromptSubmit", "before_tool": "PreToolUse",
                    "after_tool": "PostToolUse", "stop": "Stop"},
     "entry": {"session": ["sessionId", "session_id"], "folder": ["cwd"], "command": ["toolInput.command"],
@@ -33,7 +32,7 @@ GROK = {
     "output": {"deny": {"decision": "deny", "reason": "{reason}"}, "block_stop": {"decision": "block", "reason": "{reason}"},
                "note": {"hookSpecificOutput": {"hookEventName": "{event}", "additionalContext": "{note}"}}},
     "session_variables": {"interactive": None, "headless": None},
-    "instructions": {"load_tasks": "", "create_tasks": "`todo_write` (merge=false to rewrite the list)",
+    "instructions": {"create_tasks": "`todo_write` (merge=false to rewrite the list)",
                   "tasks_update": "`todo_write` (merge=true, id + status)",
                   "tasks_block": "\"[blocked: reason]\" prefix in the title"},
     "forbidden_signatures": [],
@@ -124,8 +123,8 @@ def test_guards_deny_claude_payload_even_with_other_tool_host(env_claude, inheri
     env = {**env_claude, "AGENTKIT_HOST": inherited_host}
     output = run_cmd("guard-bash.py", {"tool_name": "Bash", "tool_input": {"command": "pkill -f foo"}}, env)
     assert "PID" in output["hookSpecificOutput"]["permissionDecisionReason"]
-    without_task = {"tool_name": "Bash", "session_id": "s7", "tool_input": {"command": "ls"}}
-    assert "TaskCreate" in run_cmd("require-tasks.py", without_task, env)["hookSpecificOutput"]["permissionDecisionReason"]
+    title = {"tool_name": "TaskCreate", "session_id": "s7", "tool_input": {"subject": "Fix a, test b, ship c"}}
+    assert "3 actions" in run_cmd("require-tasks.py", title, env)["hookSpecificOutput"]["permissionDecisionReason"]
 
 
 @pytest.mark.parametrize("inherited_host", ["agy", "opencode"])
@@ -248,10 +247,8 @@ def test_guard_test_weaken_grok_rewrite_counts_existing_file(env_grok, tmp_path)
 
 # --- require-tasks
 
-def test_require_tasks_denies_without_task_on_grok_payload(env_grok):
-    output = run_cmd("require-tasks.py", {"toolName": "run_terminal_command", "sessionId": "g1", "toolInput": {"command": "ls"}}, env_grok)
-    assert output["decision"] == "deny" and "todo_write" in output["reason"] and "ToolSearch" not in output["reason"]
-    assert run_cmd("require-tasks.py", {"toolName": "ask_user_question", "sessionId": "g1"}, env_grok) is None
+def test_require_tasks_never_asks_for_a_task_on_grok_payload(env_grok):
+    assert run_cmd("require-tasks.py", {"toolName": "run_terminal_command", "sessionId": "g1", "toolInput": {"command": "ls"}}, env_grok) is None
 
 
 def test_require_tasks_denies_three_action_title_on_grok_payload(env_grok):
@@ -262,23 +259,18 @@ def test_require_tasks_denies_three_action_title_on_grok_payload(env_grok):
 
 
 def test_require_tasks_on_v2_payload(env_claude):
-    payload = {"v": 2, "host": "claude", "event": "before_tool", "session": "s9", "tool": "Bash", "family": "shell"}
+    payload = {"v": 2, "host": "claude", "event": "before_tool", "session": "s9", "tool": "TaskCreate", "family": "task",
+               "tasks": [{"id": "1", "title": "Fix a, test b, ship c", "state": "to_do"}]}
     output = run_cmd("require-tasks.py", payload, env_claude)
-    assert (output["v"], output["decision"]) == (2, "deny") and "TaskCreate" in output["reason"]
+    assert (output["v"], output["decision"]) == (2, "deny") and "3 actions" in output["reason"]
     assert run_cmd("require-tasks.py", {**payload, "subagent": True}, env_claude) is None
 
 
 # --- task-reminder
 
-def test_task_reminder_on_message_with_grok_payload(env_grok):
-    output = run_cmd("task-reminder.py", {"hookEventName": "UserPromptSubmit", "sessionId": "g1", "prompt": "do x"}, env_grok)
-    hso = output["hookSpecificOutput"]
-    assert hso["hookEventName"] == "UserPromptSubmit" and "todo_write" in hso["additionalContext"]
-
-
-def test_task_reminder_on_v2_payload(env_claude):
-    output = run_cmd("task-reminder.py", {"v": 2, "host": "claude", "event": "prompt", "session": "s1"}, env_claude)
-    assert (output["v"], output["decision"]) == (2, "allow") and "TaskCreate" in output["note"]
+def test_task_reminder_is_silent_on_a_user_message(env_grok, env_claude):
+    assert run_cmd("task-reminder.py", {"hookEventName": "UserPromptSubmit", "sessionId": "g1", "prompt": "do x"}, env_grok) is None
+    assert run_cmd("task-reminder.py", {"v": 2, "host": "claude", "event": "prompt", "session": "s1"}, env_claude) is None
 
 
 # --- stop-tasks

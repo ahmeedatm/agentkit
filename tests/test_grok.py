@@ -125,15 +125,15 @@ def hook(home, script, event, tool, entry, **more):
     return json.loads(r.stdout) if r.stdout.strip() else {}
 
 
-def test_grok_task_list_denies_logs_then_holds_the_stop(home):
-    """Denial of a call without a task (PreToolUse format: 10-hooks.md:285-292), todo_write never denied, log fed by
+def test_grok_task_list_checks_titles_logs_then_holds_the_stop(home):
+    """Denial of a title with 3 actions only (PreToolUse format: 10-hooks.md:285-292), log fed by
     PostToolUse, stop blocked while a task is open (10-hooks.md:358-366)."""
     todos = {"todos": [{"id": "1", "content": "Write the test", "status": "in_progress"}], "merge": False}
-    denial = hook(home, "require-tasks.py", "PreToolUse", "run_terminal_command", {"command": "ls"})
-    assert denial["decision"] == "deny" and "todo_write" in denial["reason"] and "TaskCreate" not in denial["reason"]
+    assert hook(home, "require-tasks.py", "PreToolUse", "run_terminal_command", {"command": "ls"}) == {}   # no list: nothing asked
+    several = {"todos": [{"id": "1", "content": "Fix a, test b, ship c", "status": "pending"}], "merge": False}
+    assert hook(home, "require-tasks.py", "PreToolUse", "todo_write", several)["decision"] == "deny"
     assert hook(home, "require-tasks.py", "PreToolUse", "todo_write", todos) == {}
     hook(home, "task-reminder.py", "PostToolUse", "todo_write", todos, toolResult={"ok": True})
-    assert hook(home, "require-tasks.py", "PreToolUse", "run_terminal_command", {"command": "ls"}) == {}
     stop = hook(home, "stop-tasks.py", "Stop", None, {}, reason="end_turn", stopHookActive=False)
     assert stop["decision"] == "block" and "Write the test" in stop["reason"]
     assert hook(home, "stop-tasks.py", "Stop", None, {}, reason="end_turn", stopHookActive=True) == {}   # already relaunched: let it finish

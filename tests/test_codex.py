@@ -148,16 +148,17 @@ def test_bridge_stop_block_and_notes(tmp_path):
     assert out == {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "Règles agentkit"}}
 
 
-def test_require_tasks_denies_then_lets_update_plan_through(tmp_path, monkeypatch):
+def test_require_tasks_checks_only_update_plan_titles(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("HOME", str(tmp_path))
     req = entry("PreToolUse", 'python3 "%s"' % (PLUGIN / "hooks" / "require-tasks.py"), hosts=["opencode", "codex"])
     path = manifest(tmp_path, req)
     session = {**BASE, "session_id": "codex-sess-%d" % id(tmp_path)}
-    bridge.execute("codex", "UserPromptSubmit", path, {**session, "hook_event_name": "UserPromptSubmit", "prompt": "fais X"})
-    denied = bridge.execute("codex", "PreToolUse", path, {**BASH_PUSH, **session, "tool_input": {"command": "ls"}})
+    assert bridge.execute("codex", "PreToolUse", path, {**BASH_PUSH, **session, "tool_input": {"command": "ls"}}) == {}
+    several = {**session, "hook_event_name": "PreToolUse", "tool_name": "update_plan",
+               "tool_input": {"plan": [{"step": "Fix a, test b, ship c", "status": "pending"}]}}
+    denied = bridge.execute("codex", "PreToolUse", path, several)
     assert denied["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert "update_plan" in denied["hookSpecificOutput"]["permissionDecisionReason"]
     plan = {**session, "hook_event_name": "PreToolUse", "tool_name": "update_plan",
             "tool_input": {"plan": [{"step": "Lister", "status": "in_progress"}]}}
     assert bridge.execute("codex", "PreToolUse", path, plan) == {}
